@@ -281,6 +281,11 @@
     animation-delay: calc(var(--intro-wait, 0ms) + 260ms + var(--i, 0) * 70ms);
   }
 
+  .hero-photo {
+    animation: hero-photo 1800ms var(--ease-out) backwards;
+    animation-delay: var(--intro-wait, 0ms);
+  }
+
   .page-enter {
     animation: page-enter 320ms ease;
   }
@@ -296,6 +301,12 @@
   from {
     opacity: 0;
     transform: translateY(14px);
+  }
+}
+
+@keyframes hero-photo {
+  from {
+    transform: scale(1.05);
   }
 }
 

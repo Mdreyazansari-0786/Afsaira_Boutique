@@ -1,4 +1,5 @@
 import type { StaticImageData } from "next/image";
+import heroLehenga from "@/assets/photos/hero-lehenga.webp";
 import bridal from "@/assets/silk/bridal.webp";
 import ethnic from "@/assets/silk/ethnic.webp";
 import festive from "@/assets/silk/festive.webp";
@@ -12,6 +13,17 @@ export const hero = {
   text: "Made-to-measure ethnic, festive and bridal wear for women and girls. Bring your own fabric or let us find it, and we will cut it to your measurements.",
   primary: { label: "Book Your Custom Stitching", href: "/custom-stitching" },
   secondary: { label: "Explore Collections", href: "#collections" },
+  /**
+   * To use a photograph of AFSAIRA's own work, put it in src/assets/photos,
+   * import it above and set `placeholder` to false. `position` is the part of
+   * the picture to keep in view when it is cropped.
+   */
+  photo: {
+    image: heroLehenga,
+    alt: "Woman in a red velvet lehenga with gold embroidery, holding a sheer gold-edged dupatta",
+    position: "60% 14%",
+    placeholder: true,
+  },
 };
 
 export const intro = {

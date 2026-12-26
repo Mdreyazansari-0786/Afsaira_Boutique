@@ -34,10 +34,13 @@ Missing contact details show as "To be added" until they are filled in.
 
 - `src/app`: pages. `[...slug]` serves the "coming soon" pages; a real page at the same address replaces it automatically.
 - `src/components/home`: one file per homepage section.
-- `src/components/three/silk.ts`: the 3D cloth, generated in code. `home/hero-silk.tsx` shows a still picture first and switches to live 3D only on devices that can run it smoothly.
+- `src/components/home/hero.tsx`: the homepage photograph and headline. Change the picture in `src/content/home.ts` under `hero.photo`.
+- `src/components/three/silk.ts`, `home/hero-silk.tsx`: the 3D cloth. Not shown at present; kept for a possible later section.
 - `src/components/motion/scroll-effects.tsx`: every scroll effect, switched on with `data-*` attributes.
 
 The fabric pictures in `src/assets/silk` were rendered from the same cloth. They are placeholders for photographs of AFSAIRA's own work.
+
+`src/assets/photos/hero-lehenga.webp` is a stock photograph by [Simran Sood](https://unsplash.com/photos/a-woman-in-a-red-and-gold-lehenga-0XS_oZrq5HM), used under the Unsplash License. It is not AFSAIRA's work and is labelled as a sample. That licence does not cover the rights of the person pictured, so replace it, or get the model's permission, before launch.
 
 ## Policies are drafts
 
