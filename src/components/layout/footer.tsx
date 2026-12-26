@@ -1,0 +1,52 @@
+import Image from "next/image";
+import Link from "next/link";
+import logo from "@/assets/logo.webp";
+import { ContactList } from "@/components/ui/contact-list";
+import { exploreNav, policyNav, type NavLink } from "@/config/navigation";
+import { site } from "@/config/site";
+import { newsletter } from "@/content/home";
+
+function LinkColumn({ title, links }: { title: string; links: NavLink[] }) {
+  return (
+    <nav aria-label={title}>
+      <h2 className="text-xl">{title}</h2>
+      <ul className="mt-4">
+        {links.map((link) => (
+          <li key={link.href}>
+            <Link href={link.href} className="group text-muted inline-flex min-h-10 items-center">
+              <span className="stitch-link">{link.label}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
+
+export function Footer() {
+  return (
+    <footer className="on-espresso">
+      <div className="wrap grid gap-x-10 gap-y-14 py-20 md:grid-cols-2 lg:grid-cols-[1.1fr_1fr_1fr_1.3fr] lg:py-28">
+        <div>
+          <Image src={logo} alt={site.fullName} sizes="240px" className="w-52 lg:w-60" />
+        </div>
+        <LinkColumn title="Explore" links={exploreNav} />
+        <LinkColumn title="Policies" links={policyNav} />
+        <div className="space-y-10">
+          <section>
+            <h2 className="text-xl">Contact</h2>
+            <ContactList className="mt-5" />
+          </section>
+          <section>
+            <h2 className="text-xl">{newsletter.title}</h2>
+            <p className="text-muted mt-3 max-w-[38ch]">{newsletter.text}</p>
+          </section>
+        </div>
+      </div>
+      <div className="wrap border-line text-muted flex flex-wrap justify-between gap-x-8 gap-y-2 border-t border-dashed py-7 text-[0.9375rem]">
+        <p>© {new Date().getFullYear()} {site.fullName}</p>
+        <p>{site.people.map((p) => `${p.role}: ${p.name}`).join("  ·  ")}</p>
+      </div>
+    </footer>
+  );
+}

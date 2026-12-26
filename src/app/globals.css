@@ -1,0 +1,353 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+@custom-variant hoverable (@media (hover: hover) and (pointer: fine));
+
+@theme {
+  --color-champagne: #d6bd91;
+  --color-ivory: #f7f3eb;
+  --color-burgundy: #551d31;
+  --color-espresso: #211916;
+  --color-gold: #b99a64;
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --breakpoint-xs: 26rem;
+}
+
+@theme inline {
+  --font-serif: var(--font-bodoni), "Bodoni 72", Didot, "Times New Roman", serif;
+  --font-sans: var(--font-instrument), system-ui, sans-serif;
+
+  --color-page: var(--page);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-line: var(--line);
+}
+
+/* Gold is ornament only: on ivory it is too pale for text. */
+:root {
+  color-scheme: light;
+  --page: #f7f3eb;
+  --ink: #211916;
+  --muted: #64544b;
+  --accent: #551d31;
+  --on-accent: #f7f3eb;
+  --line: #d9cbb2;
+  --gutter: clamp(1.25rem, 5vw, 5rem);
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #211916;
+  --ink: #f7f3eb;
+  --muted: #cbbdac;
+  --accent: #d6bd91;
+  --on-accent: #211916;
+  --line: #4b3c33;
+}
+
+@layer base {
+  html {
+    background: var(--page);
+    scroll-padding-top: 5.5rem;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+
+  body {
+    background: var(--page);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 1.0625rem;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    transition:
+      background-color 300ms ease,
+      color 300ms ease;
+  }
+
+  h1,
+  h2,
+  h3,
+  .font-serif {
+    font-family: var(--font-serif);
+    font-weight: 400;
+    /* Bodoni's thin strokes fade away on screens at its large optical size */
+    font-variation-settings: "opsz" 20;
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 4px;
+  }
+
+  ::selection {
+    background: var(--color-burgundy);
+    color: var(--color-ivory);
+  }
+}
+
+@utility wrap {
+  width: 100%;
+  max-width: 96rem;
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+@utility display-1 {
+  font-size: clamp(3.75rem, 2rem + 7.4vw, 9rem);
+  line-height: 0.95;
+  letter-spacing: -0.025em;
+}
+
+@utility display-2 {
+  font-size: clamp(2.5rem, 1.6rem + 3.6vw, 5rem);
+  line-height: 1.04;
+  letter-spacing: -0.02em;
+}
+
+@utility display-3 {
+  font-size: clamp(1.5rem, 1.3rem + 0.9vw, 2.125rem);
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+
+/* Deep sections use one fixed palette in both themes. */
+@utility on-burgundy {
+  --page: #551d31;
+  --ink: #f7f3eb;
+  --muted: #e5d3c3;
+  --accent: #d6bd91;
+  --on-accent: #211916;
+  --line: #7d4254;
+  background: var(--page);
+  color: var(--ink);
+}
+
+@utility on-espresso {
+  --page: #1b1411;
+  --ink: #f7f3eb;
+  --muted: #cbbdac;
+  --accent: #d6bd91;
+  --on-accent: #211916;
+  --line: #43352d;
+  background: var(--page);
+  color: var(--ink);
+}
+
+@layer components {
+  /* Running stitch: the brand's recurring line */
+  .stitch-link {
+    position: relative;
+    display: inline-block;
+  }
+
+  .stitch-link::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    bottom: -0.2em;
+    height: 1.5px;
+    background: repeating-linear-gradient(90deg, currentColor 0 7px, transparent 7px 11px);
+    clip-path: inset(0 100% 0 0);
+    transition: clip-path 260ms var(--ease-out);
+  }
+
+  .stitch-link[data-on]::after,
+  .stitch-link[aria-current="page"]::after {
+    clip-path: inset(0);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .stitch-link:hover::after,
+    .group:hover .stitch-link::after {
+      clip-path: inset(0);
+    }
+  }
+
+  .btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 3.5rem;
+    padding: 0.875rem 1.875rem;
+    font-weight: 500;
+    text-align: center;
+    background: var(--accent);
+    color: var(--on-accent);
+    transition: transform 160ms var(--ease-out);
+  }
+
+  .btn::before {
+    content: "";
+    position: absolute;
+    inset: 5px;
+    border: 1px dashed currentColor;
+    opacity: 0.45;
+    transition:
+      opacity 200ms ease,
+      inset 200ms var(--ease-out);
+  }
+
+  .btn:active {
+    transform: scale(0.975);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .btn:hover::before {
+      opacity: 0.95;
+      inset: 7px;
+    }
+  }
+
+  .rise {
+    display: block;
+  }
+
+  .placeholder-tag {
+    display: inline-block;
+    border: 1px dashed currentColor;
+    padding: 0.125rem 0.5rem;
+    font-size: 0.875rem;
+    line-height: 1.4;
+  }
+}
+
+/* Hero entrance: plain CSS, so it never waits for JavaScript. */
+@media (prefers-reduced-motion: no-preference) {
+  .rise {
+    overflow: clip;
+    overflow-clip-margin: 0.12em;
+  }
+
+  .rise > span {
+    display: block;
+    animation: rise 900ms var(--ease-out) backwards;
+    animation-delay: calc(var(--intro-wait, 0ms) + var(--i, 0) * 80ms);
+  }
+
+  .settle {
+    animation: settle 700ms var(--ease-out) backwards;
+    animation-delay: calc(var(--intro-wait, 0ms) + 260ms + var(--i, 0) * 70ms);
+  }
+
+  .page-enter {
+    animation: page-enter 320ms ease;
+  }
+}
+
+@keyframes rise {
+  from {
+    transform: translateY(105%);
+  }
+}
+
+@keyframes settle {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+@keyframes page-enter {
+  from {
+    opacity: 0;
+  }
+}
+
+/*
+ * Logo reveal. Shown only when the inline script in the page head has set
+ * data-intro="play" (first visit of the session, motion allowed). It ignores
+ * the pointer and removes itself with CSS alone, so it can never trap a visitor.
+ */
+.intro {
+  display: none;
+}
+
+[data-intro="play"] {
+  --intro-wait: 1750ms;
+}
+
+[data-intro="play"] .intro {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  background: #f7f3eb;
+  pointer-events: none;
+  animation: intro-lift 700ms var(--ease-in-out) 1600ms forwards;
+}
+
+.intro-mark {
+  position: relative;
+  width: min(62vw, 21rem);
+  aspect-ratio: 1;
+  animation: intro-mark-out 380ms var(--ease-out) 1500ms forwards;
+}
+
+.intro-mark img {
+  animation: intro-open 1050ms var(--ease-in-out) 180ms backwards;
+}
+
+.intro-mark svg {
+  position: absolute;
+  inset: -7%;
+  width: 114%;
+  height: 114%;
+  rotate: -90deg;
+}
+
+.intro-mark circle {
+  animation: intro-stitch 1200ms var(--ease-in-out) backwards;
+}
+
+@keyframes intro-open {
+  from {
+    clip-path: circle(0% at 50% 48%);
+    scale: 1.08;
+  }
+  to {
+    clip-path: circle(75% at 50% 48%);
+    scale: 1;
+  }
+}
+
+@keyframes intro-stitch {
+  from {
+    stroke-dashoffset: 100;
+  }
+}
+
+@keyframes intro-mark-out {
+  to {
+    opacity: 0;
+    transform: translateY(-24px);
+  }
+}
+
+@keyframes intro-lift {
+  to {
+    transform: translateY(-101%);
+    visibility: hidden;
+  }
+}
+
+/* Lines created by the scroll script for headings that rise into place */
+.split-line-mask {
+  overflow: clip !important;
+  overflow-clip-margin: 0.14em;
+}

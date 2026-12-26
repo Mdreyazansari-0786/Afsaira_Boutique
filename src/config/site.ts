@@ -1,0 +1,34 @@
+/**
+ * Business details. Fill a value in here and it appears everywhere on the
+ * site; while it is null, the site shows "To be added" instead.
+ */
+type Maybe = string | null;
+
+export const site = {
+  name: "AFSAIRA",
+  fullName: "AFSAIRA Boutique & Fashion Designer",
+  tagline: "Dress, Style, Shine",
+  description:
+    "Made-to-measure ethnic, festive and bridal wear for women and girls. Custom stitching with your fabric or ours.",
+  url: process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
+  people: [
+    { name: "Naseem Ansari", role: "Designer" },
+    { name: "Roshni", role: "Owner" },
+  ],
+  contact: {
+    /** With country code, e.g. "+91 98765 43210" */
+    phone: null as Maybe,
+    /** With country code, e.g. "+91 98765 43210" */
+    whatsapp: null as Maybe,
+    email: null as Maybe,
+    address: null as Maybe,
+    hours: null as Maybe,
+  },
+  social: {
+    /** Full link, e.g. "https://www.instagram.com/..." */
+    instagram: null as Maybe,
+  },
+} as const;
+
+/** Search engines are kept out until launch. */
+export const isIndexable = process.env.SITE_INDEXABLE === "true";
