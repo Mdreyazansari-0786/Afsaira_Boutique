@@ -13,7 +13,6 @@ import lehengaSeated from "@/assets/photos/lehenga-seated.webp";
 import gownRed from "@/assets/photos/gown-red.webp";
 import tapeHands from "@/assets/photos/tape-hands.webp";
 import veilRed from "@/assets/photos/veil-red.webp";
-import { galleryItems } from "./gallery";
 
 /** All homepage wording and pictures. Edit text here; no layout code needed. */
 
@@ -126,8 +125,9 @@ export const categories: { title: string; note: string; items: Category[] } = {
 export const gallery = {
   title: "Design gallery",
   text: "Shapes, colours and borders to start a conversation. These are sample photographs, and pictures of AFSAIRA pieces will take their place.",
+  /** Used once every picture is AFSAIRA's own. */
+  ownText: "Shapes, colours and borders from outfits we have made, to start a conversation about yours.",
   link: { label: "Visit the design gallery", href: "/gallery" },
-  items: galleryItems.slice(0, 5),
 };
 
 export const howItWorks = {

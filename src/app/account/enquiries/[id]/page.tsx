@@ -5,7 +5,7 @@ import { PhotoStack } from "@/components/three-d/photo-stack";
 import { StageFlow } from "@/components/three-d/stage-flow";
 import { garmentPhotos } from "@/content/garment-photos";
 import { fabricPhotos, occasionPhotos } from "@/content/stitching-form";
-import { isStage } from "@/lib/orders/stages";
+import { deliveryMethods, isStage } from "@/lib/orders/stages";
 import { formatDay, formatRupees, getEnquiry, type EnquiryView, type QuotationView } from "@/lib/server/orders";
 import { requireCustomer } from "@/lib/server/session";
 
@@ -16,7 +16,7 @@ const answers: Record<QuotationView["status"], string> = {
   approved: "You approved this",
   "changes-requested": "You asked for changes",
   declined: "You declined this",
-  replaced: "Replaced by a newer quotation",
+  replaced: "No longer valid",
 };
 
 /** The price, on a swing tag like the one tied to a finished garment. */
@@ -114,6 +114,20 @@ export default async function EnquiryPage({ params }: PageProps<"/account/enquir
           <dl className="mt-10 grid max-w-2xl grid-cols-[auto_1fr] gap-x-8 gap-y-2.5">
             {order.stage !== "delivered" && order.stage !== "cancelled" && <><dt className="text-muted">Ready by about</dt><dd>{formatDay(order.expectedBy)}</dd></>}
             <dt className="text-muted">Total</dt><dd>{formatRupees(order.total)}</dd>
+            {order.paid > 0 && (
+              <>
+                <dt className="text-muted">Received</dt><dd>{formatRupees(order.paid)}</dd>
+                {order.stage !== "cancelled" && <><dt className="text-muted">Left to pay</dt><dd>{formatRupees(order.total - order.paid)}</dd></>}
+              </>
+            )}
+            {order.delivery && (order.stage === "dispatched" || order.stage === "delivered") && (
+              <>
+                <dt className="text-muted">Delivery</dt>
+                <dd className="break-words">
+                  {[order.delivery.courier ?? deliveryMethods[order.delivery.method], order.delivery.tracking && `tracking number ${order.delivery.tracking}`].filter(Boolean).join(", ")}
+                </dd>
+              </>
+            )}
             {order.stage === "awaiting-advance" && (
               <><dt className="text-muted">Advance</dt><dd>{formatRupees(order.advance)}. We contact you to arrange it. You cannot pay on this website yet.</dd></>
             )}

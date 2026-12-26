@@ -1,0 +1,36 @@
+import type { Metadata } from "next";
+import { AdminPage, Empty, More, Panel, Row, Rows } from "@/components/admin/ui";
+import { listPayments, ordersAt, orderViews } from "@/lib/server/admin/orders";
+import { requireStaff } from "@/lib/server/admin/staff";
+import { formatDay, formatRupees } from "@/lib/server/orders";
+
+export const metadata: Metadata = { title: "Payments" };
+
+export default async function PaymentsPage({ searchParams }: PageProps<"/admin/payments">) {
+  await requireStaff("/admin/payments", "money");
+  const { after } = await searchParams;
+  const [{ rows, more }, open] = await Promise.all([listPayments(typeof after === "string" ? after : undefined), ordersAt([...orderViews.open.stages, "delivered"])]);
+  const due = open.filter((o) => (o.stage === "awaiting-advance" || o.stage === "ready" || o.stage === "dispatched" || o.stage === "delivered") && o.paid < o.total);
+  return (
+    <AdminPage title="Payments" lead={<p>Money you have received and noted here. The website does not take payments yet. To record one, open the order.</p>}>
+      <Panel title="Due now" className="mt-10">
+        {due.length === 0 && <p className="text-muted">Nobody owes a payment right now.</p>}
+        <Rows>
+          {due.map((o) => <Row key={o.id} garment={o.garmentType} href={`/admin/orders/${o.id}`} title={`${o.garment} for ${o.name}`} meta={[o.reference, o.label]} state={formatRupees(o.stage === "awaiting-advance" ? o.advance - o.paid : o.total - o.paid)} extra={o.stage === "awaiting-advance" ? "Advance" : "Balance"} />)}
+        </Rows>
+      </Panel>
+      <Panel title="Recorded" className="mt-14">
+        {rows.length === 0 && <Empty>No payment has been recorded yet.</Empty>}
+        <Rows>
+          {rows.map((p) => (
+            <Row
+              key={p.id} href={`/admin/orders/${p.order}`} title={`${p.kind === "refund" ? "Refund to" : "From"} ${p.name}`} meta={[p.reference, p.method, formatDay(p.paidOn), p.note]}
+              state={`${p.kind === "refund" ? "−" : ""}${formatRupees(p.amount)}`} extra={p.voided ? "Crossed out" : `By ${p.by}`}
+            />
+          ))}
+        </Rows>
+        <More href={more && `/admin/payments?after=${more}`} />
+      </Panel>
+    </AdminPage>
+  );
+}

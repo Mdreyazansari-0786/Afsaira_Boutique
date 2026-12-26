@@ -1,35 +1,13 @@
 rules_version = '2';
 
-// The website's server writes with admin rights and is not limited by these
-// rules. They decide what a signed-in browser may do. Anything not listed
-// here is refused.
+// No browser may read or write the database, not even one where a member of
+// staff is signed in. Everything goes through the website's server, which
+// checks who is asking and what they may do (src/lib/server/session.ts and
+// src/lib/server/admin/staff.ts), and is not limited by these rules.
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Set only from the server, never by the user: { role: "owner" } or { role: "staff" }
-    function isStaff() {
-      return request.auth != null && request.auth.token.get("role", "") in ["owner", "staff"];
-    }
-
-    // Customers see their own records only through the website's server, which
-    // leaves out staff notes and other internal fields.
-    match /enquiries/{id} {
-      allow read: if isStaff();
-      match /quotations/{quotation} {
-        allow read: if isStaff();
-      }
-    }
-    match /orders/{id} {
-      allow read: if isStaff();
-    }
-    match /appointments/{id} {
-      allow read: if isStaff();
-    }
-    match /customers/{uid} {
-      allow read: if isStaff();
-    }
-
     match /{document=**} {
-      allow write: if false;
+      allow read, write: if false;
     }
   }
 }

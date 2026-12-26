@@ -37,7 +37,7 @@ export async function addEnquiry(id, { customerUid = null, reference, status = "
   });
 }
 
-/** Saves a quotation as staff will from the admin dashboard, and makes it the current one. */
+/** Saves a quotation as staff do from the admin dashboard, and makes it the current one. */
 export async function addQuotation(enquiry, id, change = {}) {
   const ref = db.collection("enquiries").doc(enquiry);
   await ref.collection("quotations").doc(id).set({
@@ -50,7 +50,7 @@ export async function addQuotation(enquiry, id, change = {}) {
   if ((change.status ?? "sent") === "sent") await ref.update({ status: "quoted", quotationId: id });
 }
 
-export async function addOrder(id, { customerUid, reference, stage = "stitching", garment = "suit" }) {
+export async function addOrder(id, { customerUid, reference, stage = "stitching", garment = "suit", ...rest }) {
   const stages = ["confirmed", "cutting", "stitching", "finishing", "ready", "dispatched", "delivered"];
   const reached = stages.slice(0, stages.indexOf(stage) + 1);
   await db.collection("orders").doc(id).set({
@@ -58,6 +58,14 @@ export async function addOrder(id, { customerUid, reference, stage = "stitching"
     contact: { name: "Asha Sample", phone: "+919876543210", email: null }, garment: { type: garment, other: null, wearer: "woman" },
     address: { name: "Asha Sample", phone: "+919876543210", line1: "12 Sample Street", line2: "", city: "Delhi", state: "Delhi", pincode: "110001" },
     history: reached.map((s, i) => ({ stage: s, at: ago((reached.length - i) * 3) })),
-    createdAt: ago(20), updatedAt: ago(3),
+    createdAt: ago(20), updatedAt: ago(3), ...rest,
   });
 }
+
+export const addStaff = (uid, { role = "staff", areas = [], name = "Sample Staff", email = "staff@example.com" } = {}) =>
+  db.collection("staff").doc(uid).set({ name, email, role, areas, addedBy: "sample", updatedAt: FieldValue.serverTimestamp() });
+
+export const addPayment = (order, reference, { amount = 8000, method = "upi", days = 20 } = {}) =>
+  db.collection("payments").add({
+    order, reference, name: "Asha Sample", kind: "received", amount, method, paidOn: inDays(-days), note: null, by: "Sample Owner", byUid: "sample", voided: null, createdAt: ago(days),
+  });

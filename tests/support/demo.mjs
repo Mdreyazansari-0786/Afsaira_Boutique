@@ -2,7 +2,7 @@
 // leaves the computer, and everything disappears when it stops.
 import { spawn } from "node:child_process";
 import { cloudinaryUrl, startCloudinary } from "./cloudinary.mjs";
-import { addEnquiry, addOrder, addQuotation, addUser, inDays, db } from "./sample.mjs";
+import { addEnquiry, addOrder, addPayment, addQuotation, addStaff, addUser, inDays, db } from "./sample.mjs";
 
 const uid = await addUser({ email: "asha@example.com" });
 await addEnquiry("sample-lehenga", { customerUid: uid, reference: "AF-2345678", garment: "lehenga" });
@@ -17,14 +17,38 @@ await db.collection("appointments").doc("sample-visit").set({
   preferredDate: inDays(6), preferredTime: "morning", note: null, status: "confirmed", confirmed: { date: inDays(7), time: "11:00 am", place: "Sample address" },
 });
 
+// More orders at other stages, so the admin pages have something to show
+const more = [
+  ["sample-gown", "AF-6789234", "gown", "ready", 2, 21000, 60],
+  ["sample-kurti", "AF-7892345", "kurti", "cutting", -2, 8000, 40],
+  ["sample-festive", "AF-8923456", "lehenga", "awaiting-advance", 35, 0, 6],
+  ["sample-first", "AF-9234567", "blouse", "delivered", -30, 21000, 75],
+];
+for (const [id, reference, garment, stage, due, paid, days] of more) {
+  await addEnquiry(id, { customerUid: uid, reference, garment, status: "approved", quotationId: "q1", days });
+  await addQuotation(id, "q1", { status: "approved" });
+  await addOrder(id, { customerUid: uid, reference, garment, stage, paid, expectedBy: inDays(due), ...(stage === "delivered" && { delivery: { method: "courier", courier: "Sample Courier", tracking: "SAMPLE123" } }) });
+  if (paid) await addPayment(id, reference, { amount: paid, days: Math.max(1, days - 5) });
+}
+await addPayment("sample-suit", "AF-3456789", { days: 18 });
+await db.collection("appointments").doc("sample-request").set({
+  customerUid: uid, enquiryId: "sample-blouse", reference: "AF-4567892", customer: { name: "Asha Sample", phone: "+919876543210" }, purpose: "measurement",
+  preferredDate: inDays(3), preferredTime: "afternoon", note: "After 3 pm, please.", status: "requested", confirmed: null,
+});
+await addStaff(await addUser({ email: "owner@example.com", name: "Sample Owner" }), { role: "owner", name: "Sample Owner", email: "owner@example.com" });
+await addStaff(await addUser({ email: "tailor@example.com", name: "Sample Tailor" }), { areas: ["orders"], name: "Sample Tailor", email: "tailor@example.com" });
+
 const CLOUD = 3198;
 await startCloudinary(CLOUD);
 console.log(`
   AFSAIRA demo, with sample data only
 
   Open       http://localhost:3000/login
-  Email      asha@example.com
-  Password   sample-pass-1
+  Password   sample-pass-1 for everyone
+
+  Customer   asha@example.com
+  Owner      owner@example.com   then open http://localhost:3000/admin
+  Tailor     tailor@example.com  sees only orders
 
   Track an order, or add this one to the account:
   Reference  AF-5678923

@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { Frame } from "@/components/layout/frame";
 import { Footer } from "@/components/layout/footer";
 import { Header } from "@/components/layout/header";
 import { TiltEffects } from "@/components/motion/tilt-effects";
@@ -46,12 +47,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         >
           Skip to content
         </a>
-        <LogoReveal />
-        <Header />
-        <main id="main" tabIndex={-1} className="outline-none">
-          {children}
-        </main>
-        <Footer />
+        <Frame header={<><LogoReveal /><Header /></>} footer={<Footer />}>{children}</Frame>
         <TiltEffects />
       </body>
     </html>

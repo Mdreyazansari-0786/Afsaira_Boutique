@@ -26,7 +26,7 @@ export function logFailure(what: string, error: unknown) {
   console.error(`${what}:`, error instanceof Error ? error.message : ((error as { message?: string })?.message ?? "unknown error"));
 }
 
-async function readJson(request: Request) {
+export async function readJson(request: Request) {
   if (!request.headers.get("content-type")?.startsWith("application/json")) return undefined;
   const text = await request.text();
   if (text.length > 10_000) return undefined;

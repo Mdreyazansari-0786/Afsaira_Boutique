@@ -15,6 +15,8 @@ const call = async (token, method, path, fields) => {
     headers: { "Content-Type": "application/json", ...(token && { Authorization: `Bearer ${token}` }) },
     body: fields && JSON.stringify({ fields }),
   });
+  // The emulator answers "busy" while another test holds a record. That is not its verdict.
+  if (response.status === 409) return call(token, method, path, fields);
   return response.status;
 };
 const text = (stringValue) => ({ stringValue });
@@ -43,12 +45,10 @@ test("Firestore rules", async (t) => {
       assert.equal(await call(other, "GET", path), 403, path);
     }
   });
-  await t.test("staff and owner can read and list", async () => {
+  await t.test("staff read nothing directly either, whatever their sign-in claims", async () => {
     for (const token of [staff, owner]) {
-      for (const path of kinds) assert.equal(await call(token, "GET", path), 200, path);
-      assert.equal(await call(token, "GET", "enquiries"), 200);
+      for (const path of [...kinds, "enquiries", "staff/s1", "payments/one", "activity/one"]) assert.equal(await call(token, "GET", path), 403, path);
     }
-    assert.equal(await call(signedIn("x", { role: "customer" }), "GET", "enquiries/one"), 403);
   });
   await t.test("no browser can write, not even staff", async () => {
     for (const token of [null, asha, staff, owner]) {
@@ -61,5 +61,6 @@ test("Firestore rules", async (t) => {
   await t.test("everything else is closed", async () => {
     assert.equal(await call(owner, "GET", "rateLimits/x"), 403);
     assert.equal(await call(owner, "PATCH", "settings/any", { a: text("b") }), 403);
+    assert.equal(await call(asha, "PATCH", "staff/asha", { role: text("owner") }), 403);
   });
 });

@@ -1,6 +1,7 @@
 import { StitchingForm } from "@/components/stitching/stitching-form";
 import { ContactList } from "@/components/ui/contact-list";
 import { stitchingPage } from "@/content/stitching-form";
+import { garmentChoices } from "@/lib/enquiry/options";
 import { pageMetadata } from "@/lib/page-metadata";
 import { accountsAreOpen, bookingIsOpen } from "@/lib/server/services";
 import { getCustomer } from "@/lib/server/session";
@@ -14,7 +15,8 @@ export const metadata = pageMetadata({
 /** Checked on every visit, so booking can be opened or closed without a new build. */
 export const dynamic = "force-dynamic";
 
-export default async function CustomStitchingPage() {
+export default async function CustomStitchingPage({ searchParams }: PageProps<"/custom-stitching">) {
+  const { garment } = await searchParams;
   const open = bookingIsOpen();
   const customer = await getCustomer();
   return (
@@ -34,6 +36,7 @@ export default async function CustomStitchingPage() {
       </header>
       <StitchingForm
         open={open}
+        garment={garmentChoices.find((id) => id === garment)}
         accounts={accountsAreOpen()}
         customer={customer && { name: customer.name, phone: customer.phone ?? "", email: customer.email }}
       />

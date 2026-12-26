@@ -46,6 +46,14 @@ export const appointmentStatuses = {
   cancelled: "Cancelled",
 } as const;
 
+export const deliveryMethods = {
+  courier: "Courier",
+  hand: "Delivered by AFSAIRA",
+  pickup: "Collected in person",
+} as const;
+
+export const paymentMethods = { upi: "UPI", cash: "Cash", bank: "Bank transfer", card: "Card machine", other: "Other" } as const;
+
 const own = <T extends object>(options: T, id: unknown): id is keyof T => typeof id === "string" && Object.hasOwn(options, id);
 
 /** Unknown values fall back to something true rather than breaking the page. */

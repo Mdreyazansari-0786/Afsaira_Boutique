@@ -1,0 +1,414 @@
+// The admin area: who may open it, and every change staff can make. Against the
+// built website with local emulators. Run with: npm run test:backend
+import assert from "node:assert/strict";
+import { execFile } from "node:child_process";
+import { randomUUID } from "node:crypto";
+import { after, before, test } from "node:test";
+import { promisify } from "node:util";
+import { newReference, visit } from "./support/client.mjs";
+import { cloudinaryUrl, startCloudinary } from "./support/cloudinary.mjs";
+import { addEnquiry, addOrder, addQuotation, addStaff, addUser, auth, db, inDays } from "./support/sample.mjs";
+import { startSite } from "./support/site.mjs";
+
+const PORT = 3177;
+const CLOUD = 3176;
+const site = `http://localhost:${PORT}`;
+const { call, person } = visit(site);
+
+let server;
+let cloud;
+let owner;
+const staff = {};
+before(async () => {
+  cloud = await startCloudinary(CLOUD);
+  server = await startSite(PORT, {
+    ENQUIRIES_OPEN: "true", ACCOUNTS_OPEN: "true", FIREBASE_PROJECT_ID: process.env.GCLOUD_PROJECT ?? "demo-afsaira",
+    FIREBASE_WEB_API_KEY: "test-key", CLOUDINARY_URL: cloudinaryUrl(CLOUD),
+  });
+  owner = await person({ name: "Test Owner" });
+  await addStaff(owner.uid, { role: "owner", name: "Test Owner", email: owner.email });
+  for (const area of ["enquiries", "orders", "money", "website"]) {
+    staff[area] = await person({ name: `Staff ${area}` });
+    await addStaff(staff[area].uid, { areas: [area], email: staff[area].email });
+  }
+});
+after(() => {
+  server?.removeAllListeners("exit");
+  server?.kill();
+  cloud?.server.close();
+});
+
+const act = (who, action, data) => call("POST", "/api/admin/actions", { action, ...data }, { cookie: who?.cookie });
+const page = (who, path) => call("GET", path, undefined, { cookie: who?.cookie });
+const get = async (path) => (await db.doc(path).get()).data();
+const ok = (result) => assert.equal(result.status, 200, result.text);
+const no = (result, status, code) => assert.deepEqual([result.status, result.code], [status, code]);
+
+async function enquiry(change = {}) {
+  const id = randomUUID();
+  const reference = newReference();
+  await addEnquiry(id, { reference, ...change });
+  return { id, reference };
+}
+async function order(change = {}) {
+  const { id, reference } = await enquiry({ status: "approved", quotationId: "q1" });
+  await addQuotation(id, "q1", { status: "approved" });
+  await addOrder(id, { customerUid: null, reference, paid: 0, ...change });
+  return { id, reference };
+}
+const quote = (id, change = {}) => ({
+  enquiry: id, replaces: null, items: [{ label: "Silk", amount: "₹9,500" }, { label: "Stitching", amount: "5500" }],
+  advance: "5,000", expectedBy: inDays(30), validUntil: inDays(10), message: "", ...change,
+});
+const pay = (id, amount, change = {}) => ({ id: randomUUID(), order: id, kind: "received", amount: String(amount), method: "upi", paidOn: inDays(0), note: "", ...change });
+
+const pages = {
+  "/admin/enquiries": ["enquiries"], "/admin/quotations": ["enquiries"], "/admin/appointments": ["enquiries"], "/admin/measurements": ["enquiries"], "/admin/customers": ["enquiries"],
+  "/admin/orders": ["orders", "money"], "/admin/production": ["orders"], "/admin/delivery": ["orders"], "/admin/payments": ["money"], "/admin/reports": ["money"],
+  "/admin/gallery": ["website"], "/admin/catalogue": ["website"], "/admin/staff": [],
+};
+
+test("only the right staff can open each page", async () => {
+  const customer = await person();
+  const e = await enquiry();
+  const o = await order();
+  const all = { ...pages, [`/admin/enquiries/${e.id}`]: ["enquiries"], [`/admin/customers/guest-${e.id}`]: ["enquiries"], [`/admin/orders/${o.id}`]: ["orders", "money"] };
+  await Promise.all(
+    Object.entries(all).map(async ([path, areas]) => {
+      const out = await page(null, path);
+      assert.equal(out.status, 307, path);
+      assert.match(out.headers.get("location"), /^\/login\?next=%2Fadmin/);
+      assert.equal((await page(customer, path)).status, 404, `customer ${path}`);
+      const mine = await page(owner, path);
+      assert.equal(mine.status, 200, `owner ${path}`);
+      assert.match(mine.text, /noindex/);
+      for (const [area, who] of Object.entries(staff)) assert.equal((await page(who, path)).status, areas.includes(area) ? 200 : 404, `${area} ${path}`);
+    }),
+  );
+  const refused = await page(customer, `/admin/enquiries/${e.id}`);
+  assert.ok(!refused.text.includes(e.reference) && !refused.text.includes("/admin/payments"));
+  assert.equal((await page(null, "/admin")).status, 307);
+  assert.equal((await page(customer, "/admin")).status, 404);
+  assert.equal((await page(owner, "/admin/enquiries/nothing-here")).status, 404);
+  assert.equal((await page(owner, "/admin/none")).status, 404);
+});
+
+test("the overview shows only what someone may open", async () => {
+  await enquiry();
+  const website = await page(staff.website, "/admin");
+  assert.equal(website.status, 200);
+  assert.ok(!/to answer|Next appointments|Due within/.test(website.text));
+  assert.ok(!website.text.includes('href="/admin/payments"') && website.text.includes('href="/admin/gallery"'));
+  assert.match((await page(staff.enquiries, "/admin")).text, /to answer/);
+});
+
+test("changes need the right person, this website and a known action", async () => {
+  const customer = await person();
+  const { id } = await enquiry();
+  const note = { enquiry: id, note: "x" };
+  no(await act(null, "enquiry.note", note), 401, "signed-out");
+  no(await act(customer, "enquiry.note", note), 404, "not-found");
+  no(await act(staff.orders, "enquiry.note", note), 403, "not-allowed");
+  no(await act(staff.orders, "payment.add", {}), 403, "not-allowed");
+  no(await act(staff.money, "order.stage", {}), 403, "not-allowed");
+  no(await act(staff.enquiries, "staff.add", {}), 403, "not-allowed");
+  no(await act(staff.enquiries, "quotation.usual", {}), 403, "not-allowed");
+  no(await call("POST", "/api/admin/actions", { action: "enquiry.note", ...note }, { cookie: owner.cookie, headers: { Origin: "https://elsewhere.example" } }), 403, "refused");
+  for (const action of ["nothing", "constructor", "__proto__", 5]) no(await act(owner, action, note), 400, "unreadable");
+  no(await act(owner, "enquiry.note", { ...note, status: "approved" }), 422, "invalid");
+  assert.equal((await get(`enquiries/${id}`)).staffNote, undefined);
+  ok(await act(staff.enquiries, "enquiry.note", note));
+  assert.equal((await get(`enquiries/${id}`)).staffNote, "x");
+});
+
+test("access ends at once when it is taken away, and unconfirmed emails never get in", async () => {
+  const someone = await person();
+  await addStaff(someone.uid, { areas: ["enquiries"] });
+  assert.equal((await page(someone, "/admin/enquiries")).status, 200);
+  ok(await act(owner, "staff.remove", { uid: someone.uid }));
+  assert.equal((await page(someone, "/admin/enquiries")).status, 404);
+
+  const unconfirmed = await person({ emailVerified: false });
+  await addStaff(unconfirmed.uid, { role: "owner" });
+  assert.equal((await page(unconfirmed, "/admin")).status, 404);
+  no(await act(unconfirmed, "staff.remove", { uid: owner.uid }), 404, "not-found");
+  await db.doc(`staff/${unconfirmed.uid}`).delete();
+});
+
+test("staff sign in again after twelve hours, while their customer pages stay open", async () => {
+  // The emulator accepts unsigned cookies, so an older sign-in can be played
+  const [name, value] = owner.cookie.split("=");
+  const [head, body] = value.split(".");
+  const signedIn = (hours) => {
+    const claims = { ...JSON.parse(Buffer.from(body, "base64url")), auth_time: Math.floor(Date.now() / 1000 - hours * 3600) };
+    return { cookie: `${name}=${head}.${Buffer.from(JSON.stringify(claims)).toString("base64url")}.` };
+  };
+  // Accounts made a moment ago refuse older sign-ins, so give this one a longer past
+  await fetch(`http://${process.env.FIREBASE_AUTH_EMULATOR_HOST}/identitytoolkit.googleapis.com/v1/accounts:update`, {
+    method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer owner" }, body: JSON.stringify({ localId: owner.uid, validSince: "1000000000" }),
+  });
+  assert.equal((await page(signedIn(11), "/admin")).status, 200);
+  const old = signedIn(13);
+  assert.equal((await page(old, "/admin")).status, 307);
+  no(await act(old, "staff.remove", { uid: "x" }), 401, "signed-out");
+  assert.equal((await page(old, "/account")).status, 200);
+  // The sign-in page shows its form instead of sending them round in circles
+  assert.equal((await page(old, "/login?next=%2Fadmin")).status, 200);
+});
+
+test("the set-up script makes an owner only of a confirmed account", async () => {
+  const email = `first-${randomUUID().slice(0, 8)}@example.com`;
+  const script = () => promisify(execFile)(process.execPath, ["scripts/make-owner.mjs", email], { env: { ...process.env, FIREBASE_PROJECT_ID: process.env.GCLOUD_PROJECT ?? "demo-afsaira", FIREBASE_CLIENT_EMAIL: "", FIREBASE_PRIVATE_KEY: "" } });
+  await assert.rejects(script(), /no account/);
+  const uid = await addUser({ email, emailVerified: false });
+  await assert.rejects(script(), /not confirmed/);
+  await auth.updateUser(uid, { emailVerified: true });
+  await script();
+  assert.equal((await get(`staff/${uid}`)).role, "owner");
+  await db.doc(`staff/${uid}`).delete();
+});
+
+test("owners manage staff by the email of a confirmed account", async () => {
+  const email = `helper-${randomUUID().slice(0, 8)}@example.com`;
+  const add = (change = {}) => act(owner, "staff.add", { email, role: "staff", areas: ["orders"], ...change });
+  no(await add(), 409, "no-account");
+  const uid = await addUser({ email, emailVerified: false });
+  no(await add(), 409, "no-account");
+  await auth.updateUser(uid, { emailVerified: true });
+  assert.ok((await add({ areas: [] })).errors.areas);
+  no(await add({ areas: ["everything"] }), 422, "invalid");
+  ok(await add());
+  assert.deepEqual((await get(`staff/${uid}`)).areas, ["orders"]);
+  ok(await add({ role: "owner", areas: ["orders"] }));
+  assert.deepEqual([(await get(`staff/${uid}`)).role, (await get(`staff/${uid}`)).areas], ["owner", []]);
+  no(await act(owner, "staff.add", { email: owner.email, role: "staff", areas: ["orders"] }), 409, "yourself");
+  no(await act(owner, "staff.remove", { uid: owner.uid }), 409, "yourself");
+  ok(await act(owner, "staff.remove", { uid }));
+  assert.match((await page(owner, "/admin/staff")).text, /Took away access from/);
+});
+
+test("a quotation reaches the customer, who alone can approve it", async () => {
+  const customer = await person();
+  const { id } = await enquiry({ customerUid: customer.uid });
+  ok(await act(staff.enquiries, "quotation.send", quote(id)));
+  const saved = await get(`enquiries/${id}/quotations/q1`);
+  assert.deepEqual([saved.total, saved.advance, saved.status, saved.number, saved.message], [15000, 5000, "sent", 1, null]);
+  assert.equal((await get(`enquiries/${id}`)).status, "quoted");
+  assert.match((await page(customer, `/account/enquiries/${id}`)).text, /₹15,000/);
+  no(await act(owner, "enquiry.status", { enquiry: id, to: "approved" }), 422, "invalid");
+
+  ok(await act(staff.enquiries, "quotation.send", quote(id, { replaces: "q1", advance: "0" })));
+  assert.equal((await get(`enquiries/${id}/quotations/q1`)).status, "replaced");
+  const address = { name: "Asha Sample", phone: "98765 43210", line1: "12 Sample Street", line2: "", city: "Delhi", state: "Delhi", pincode: "110001" };
+  const approve = (quotation) => call("POST", "/api/account/quotation", { answer: "approve", enquiry: id, quotation, total: 15000, address, agreed: true }, { cookie: customer.cookie });
+  assert.notEqual((await approve("q1")).status, 200);
+  ok(await approve("q2"));
+  assert.equal((await get(`orders/${id}`)).stage, "confirmed");
+  no(await act(staff.enquiries, "quotation.send", quote(id, { replaces: "q2" })), 409, "changed");
+  no(await act(staff.enquiries, "enquiry.status", { enquiry: id, to: "closed" }), 409, "changed");
+});
+
+test("two colleagues cannot both send a quotation, and mistakes in it are named", async () => {
+  const { id } = await enquiry();
+  const results = await Promise.all([1, 2, 3].map(() => act(owner, "quotation.send", quote(id))));
+  assert.deepEqual(results.map((r) => r.status).sort(), [200, 409, 409]);
+  assert.equal((await db.collection(`enquiries/${id}/quotations`).get()).size, 1);
+
+  const bad = await enquiry();
+  const errors = async (change) => (await act(owner, "quotation.send", quote(bad.id, change))).errors;
+  assert.ok((await errors({ advance: "15001" })).advance);
+  assert.ok((await errors({ expectedBy: inDays(-1) })).expectedBy);
+  assert.ok((await errors({ items: [{ label: "Silk", amount: "12.50" }] }))["items.0.amount"]);
+  assert.ok((await errors({ items: [{ label: "Silk", amount: "-5" }] }))["items.0.amount"]);
+  assert.ok((await errors({ items: [{ label: "Gift", amount: "0" }], advance: "0" })).form);
+  assert.ok((await errors({ items: [] })).items);
+  assert.equal((await get(`enquiries/${bad.id}`)).status, "new");
+});
+
+test("closing an enquiry ends its quotation, and it can be opened again", async () => {
+  const { id } = await enquiry();
+  await addQuotation(id, "q1");
+  ok(await act(owner, "enquiry.status", { enquiry: id, to: "closed" }));
+  assert.equal((await get(`enquiries/${id}/quotations/q1`)).status, "replaced");
+  no(await act(owner, "quotation.send", quote(id, { replaces: "q1" })), 409, "changed");
+  ok(await act(owner, "enquiry.status", { enquiry: id, to: "in-review" }));
+  ok(await act(owner, "quotation.send", quote(id, { replaces: "q1" })));
+  assert.equal((await get(`enquiries/${id}`)).quotationId, "q2");
+});
+
+test("measurements are checked and kept beside the customer's own", async () => {
+  const { id } = await enquiry();
+  const save = (values, unit = "in") => act(staff.enquiries, "enquiry.measure", { enquiry: id, unit, values, note: "Over a kurta" });
+  assert.ok((await save({ bust: "360" })).errors["values.bust"]);
+  assert.ok((await save({ bust: " " })).errors.form);
+  no(await save({ secret: "5" }), 422, "invalid");
+  ok(await save({ bust: "36,5", waist: "" }));
+  const saved = await get(`enquiries/${id}`);
+  assert.deepEqual(saved.measured.values, { bust: 36.5 });
+  assert.deepEqual(saved.measurement.values, { bust: 36, waist: 30, hip: 38 });
+  assert.match((await page(owner, `/admin/enquiries/${id}`)).text, /36\.5/);
+});
+
+test("an advance has to arrive before work starts, unless someone who handles money allows it", async () => {
+  const { id } = await order({ stage: "awaiting-advance" });
+  const start = { order: id, from: "awaiting-advance", to: "confirmed" };
+  no(await act(staff.orders, "order.stage", start), 409, "advance-first");
+  ok(await act(staff.money, "payment.add", pay(id, 3000)));
+  assert.equal((await get(`orders/${id}`)).stage, "awaiting-advance");
+  const rest = pay(id, "5,000");
+  const twice = await Promise.all([act(staff.money, "payment.add", rest), act(staff.money, "payment.add", rest)]);
+  assert.deepEqual(twice.map((r) => r.status), [200, 200]);
+  assert.deepEqual([(await get(`orders/${id}`)).stage, (await get(`orders/${id}`)).paid], ["confirmed", 8000]);
+  // Crossing out the payment stops the order again
+  ok(await act(staff.money, "payment.void", { payment: rest.id, reason: "Wrong order" }));
+  assert.deepEqual([(await get(`orders/${id}`)).stage, (await get(`orders/${id}`)).paid], ["awaiting-advance", 3000]);
+  assert.equal((await get(`payments/${rest.id}`)).voided.reason, "Wrong order");
+  ok(await act(staff.money, "payment.void", { payment: rest.id, reason: "Again" }));
+  assert.equal((await get(`orders/${id}`)).paid, 3000);
+  no(await act(staff.orders, "order.waive", { order: id }), 403, "not-allowed");
+  ok(await act(staff.money, "order.waive", { order: id }));
+  assert.equal((await get(`orders/${id}`)).stage, "confirmed");
+});
+
+test("payments stay within the total, and refunds within what was paid", async () => {
+  const { id } = await order();
+  no(await act(owner, "payment.add", pay(id, 21001)), 409, "too-much");
+  no(await act(owner, "payment.add", pay(id, 1, { kind: "refund" })), 409, "refund-too-much");
+  assert.ok((await act(owner, "payment.add", pay(id, 100, { paidOn: inDays(1) }))).errors.paidOn);
+  assert.ok((await act(owner, "payment.add", pay(id, 0))).errors.amount);
+  const race = await Promise.all([1, 2, 3].map(() => act(owner, "payment.add", pay(id, 15000))));
+  assert.deepEqual(race.map((r) => r.status).sort(), [200, 409, 409]);
+  ok(await act(owner, "payment.add", pay(id, 5000, { kind: "refund" })));
+  assert.equal((await get(`orders/${id}`)).paid, 10000);
+});
+
+test("orders move step by step, and a stale screen changes nothing", async () => {
+  const customer = await person();
+  const { id, reference } = await order({ stage: "stitching", customerUid: customer.uid });
+  await db.doc(`enquiries/${id}`).update({ customerUid: customer.uid });
+  const move = (from, to) => act(staff.orders, "order.stage", { order: id, from, to });
+  no(await move("cutting", "finishing"), 409, "changed");
+  no(await move("stitching", "delivered"), 409, "changed");
+  no(await move("stitching", "dispatched"), 409, "changed");
+  no(await act(staff.orders, "order.dispatch", { order: id, method: "hand", courier: "", tracking: "" }), 409, "changed");
+  ok(await move("stitching", "finishing"));
+  ok(await move("finishing", "cutting"));
+  assert.deepEqual((await get(`orders/${id}`)).history.map((h) => h.stage), ["confirmed", "cutting"]);
+  ok(await move("cutting", "ready"));
+  assert.ok((await act(staff.orders, "order.dispatch", { order: id, method: "courier", courier: "", tracking: "" })).errors.courier);
+  ok(await act(staff.orders, "order.dispatch", { order: id, method: "courier", courier: "Test Courier", tracking: "TRACK-99" }));
+  const seen = (await page(customer, `/account/enquiries/${id}`)).text;
+  assert.ok(seen.includes("Test Courier") && seen.includes("TRACK-99"));
+  assert.ok(!(await call("POST", "/api/track", { reference, phone: "9876543210" })).text.includes("TRACK-99"));
+  no(await act(staff.orders, "order.cancel", { order: id, reason: "Too late" }), 409, "changed");
+  ok(await move("dispatched", "delivered"));
+});
+
+test("a cancelled order keeps its records, takes refunds only, and can be opened again", async () => {
+  const customer = await person();
+  const { id } = await order({ stage: "cutting", customerUid: customer.uid });
+  await db.doc(`enquiries/${id}`).update({ customerUid: customer.uid });
+  ok(await act(owner, "payment.add", pay(id, 8000)));
+  assert.ok((await act(owner, "order.cancel", { order: id, reason: "" })).errors.reason);
+  ok(await act(owner, "order.cancel", { order: id, reason: "SECRET-REASON" }));
+  no(await act(owner, "payment.add", pay(id, 100)), 409, "changed");
+  ok(await act(owner, "payment.add", pay(id, 8000, { kind: "refund" })));
+  assert.ok(!(await page(customer, `/account/enquiries/${id}`)).text.includes("SECRET-REASON"));
+  ok(await act(owner, "order.stage", { order: id, from: "cancelled", to: "confirmed" }));
+  // The advance was given back, so it is needed again
+  assert.equal((await get(`orders/${id}`)).stage, "awaiting-advance");
+});
+
+test("appointments are confirmed with a day, time and place", async () => {
+  const customer = await person();
+  const id = randomUUID();
+  await db.doc(`appointments/${id}`).set({
+    customerUid: customer.uid, enquiryId: null, reference: null, customer: { name: "Asha Sample", phone: "+919876543210" }, purpose: "fitting",
+    preferredDate: inDays(4), preferredTime: "morning", note: null, status: "requested", confirmed: null,
+  });
+  no(await act(staff.enquiries, "appointment.finish", { appointment: id, to: "completed" }), 409, "changed");
+  assert.ok((await act(staff.enquiries, "appointment.confirm", { appointment: id, date: inDays(4), time: "25:00", place: "Studio" })).errors.time);
+  ok(await act(staff.enquiries, "appointment.confirm", { appointment: id, date: inDays(4), time: "15:30", place: "Test Studio" }));
+  assert.equal((await get(`appointments/${id}`)).confirmed.time, "3:30 pm");
+  assert.match((await page(customer, "/account/appointments")).text, /Test Studio/);
+  ok(await act(staff.enquiries, "appointment.finish", { appointment: id, to: "completed" }));
+  no(await act(staff.enquiries, "appointment.finish", { appointment: id, to: "cancelled" }), 409, "changed");
+});
+
+test("private pictures open only for staff who need them", async () => {
+  const { id } = await enquiry({ pictures: [{ publicId: `afsaira/enquiries/x/0`, format: "jpg" }] });
+  const path = `/api/admin/pictures/${id}/0`;
+  const status = async (who, at = path) => (await page(who, at)).status;
+  assert.deepEqual([await status(null), await status(await person()), await status(staff.website), await status(staff.money)], [404, 404, 404, 404]);
+  assert.deepEqual([await status(staff.enquiries), await status(staff.orders), await status(owner, `/api/admin/pictures/${id}/7`)], [302, 302, 404]);
+});
+
+test("lists and searches find records, and customer pages keep numbers out of addresses", async () => {
+  const phone = `+9198${String(Date.now()).slice(-8)}`;
+  const { id, reference } = await enquiry({ phone });
+  for (const q of [reference, reference.slice(3).toLowerCase(), phone.slice(3), phone]) {
+    assert.ok((await page(owner, `/admin/enquiries?q=${encodeURIComponent(q)}`)).text.includes(id), q);
+  }
+  assert.ok((await page(owner, "/admin/enquiries?q=nothing&view=__proto__&after=../x")).text.includes("Nothing found"));
+  const guests = (await page(owner, "/admin/customers?view=guests")).text;
+  assert.ok(guests.includes(`/admin/customers/guest-${id}`) && !guests.includes(`customers/${phone}`));
+});
+
+test("the payments file is for money staff and cannot carry formulas", async () => {
+  const { id, reference } = await order();
+  ok(await act(owner, "payment.add", pay(id, 4321, { note: '=HYPERLINK("x")' })));
+  assert.equal((await page(staff.orders, "/api/admin/payments.csv")).status, 404);
+  assert.equal((await page(null, "/api/admin/payments.csv")).status, 404);
+  const file = await page(staff.money, `/api/admin/payments.csv?since=${inDays(-1)}`);
+  const line = file.text.split("\r\n").find((l) => l.includes(reference));
+  assert.ok(line.includes('"4321"') && line.includes(`"'=HYPERLINK(""x"")"`), line);
+  // The report adds up exactly what the payments say
+  const all = (await db.collection("payments").get()).docs.map((d) => d.data()).filter((p) => !p.voided && p.byUid !== "sample");
+  const total = all.reduce((sum, p) => sum + (p.kind === "received" ? p.amount : -p.amount), 0);
+  assert.ok((await page(staff.money, "/admin/reports")).text.includes(`₹${total.toLocaleString("en-IN")}`));
+});
+
+const jpeg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(200, 1)]);
+const upload = (who, details, bytes = jpeg) => {
+  const form = new FormData();
+  form.set("details", JSON.stringify(details));
+  form.set("picture", new Blob([bytes], { type: "image/jpeg" }), "p.jpg");
+  return call("POST", "/api/admin/showcase", form, { cookie: who?.cookie });
+};
+
+test("gallery pictures reach visitors only once published", async () => {
+  const id = randomUUID();
+  const caption = `Test sari ${id.slice(0, 6)}`;
+  const details = { kind: "gallery", id, permission: true, details: { caption, occasion: "Bridal" } };
+  assert.equal((await upload(null, details)).status, 401);
+  assert.equal((await upload(staff.orders, details)).status, 403);
+  assert.ok((await upload(staff.website, { ...details, permission: false })).errors.permission);
+  assert.ok((await upload(staff.website, details, Buffer.from("<svg onload=alert(1)>"))).errors.picture);
+  assert.equal(cloud.uploads.has(`afsaira/gallery/${id}`), false);
+  assert.equal((await upload(staff.website, details)).status, 201);
+  assert.equal((await upload(staff.website, details)).status, 201);
+  const visitors = async (path) => (await call("GET", path)).text;
+  assert.ok(!(await visitors("/gallery")).includes(caption));
+  ok(await act(staff.website, "showcase.publish", { kind: "gallery", item: id, published: true }));
+  assert.ok((await visitors("/gallery")).includes(caption));
+  assert.ok((await visitors("/")).includes(caption));
+  ok(await act(staff.website, "gallery.edit", { item: id, details: { caption: `${caption} two`, occasion: "Festive" } }));
+  assert.ok((await visitors("/gallery")).includes(`${caption} two`));
+  ok(await act(staff.website, "showcase.remove", { kind: "gallery", item: id }));
+  assert.ok(!(await visitors("/gallery")).includes(caption));
+  assert.ok(cloud.removed.includes(`afsaira/gallery/${id}`));
+});
+
+test("catalogue pieces show on their collection, lead to the form and never promise a price", async () => {
+  const id = randomUUID();
+  const name = `Test kurti ${id.slice(0, 6)}`;
+  const details = { name, text: "Block print on soft cotton.", collection: "women", garment: "kurti", price: "4,500" };
+  assert.ok((await upload(owner, { kind: "products", id, permission: true, details: { ...details, price: "cheap" } })).errors["details.price"]);
+  assert.equal((await upload(owner, { kind: "products", id, permission: true, details })).status, 201);
+  ok(await act(owner, "showcase.publish", { kind: "products", item: id, published: true }));
+  const women = (await call("GET", "/collections/women")).text;
+  assert.ok(women.includes(name) && women.includes("4,500") && women.includes("/custom-stitching?garment=kurti") && women.includes("Prices are a starting point"));
+  assert.ok(!(await call("GET", "/collections/girls")).text.includes(name));
+  ok(await act(owner, "showcase.remove", { kind: "products", item: id }));
+  assert.ok(!(await call("GET", "/collections/women")).text.includes(name));
+});

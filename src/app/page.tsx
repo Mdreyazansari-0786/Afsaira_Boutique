@@ -11,6 +11,9 @@ import { Testimonials } from "@/components/home/testimonials";
 
 export const metadata: Metadata = { alternates: { canonical: "/" } };
 
+/** Rebuilt when staff change the gallery, and once a day in any case. */
+export const revalidate = 86400;
+
 export default function HomePage() {
   return (
     <>

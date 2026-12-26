@@ -28,6 +28,8 @@ export type Customer = {
   name: string;
   phone: string | null;
   address: Address | null;
+  /** When the password was last entered, in milliseconds. */
+  signedInAt: number;
 };
 
 /** Returns false when the proof is invalid or older than five minutes. */
@@ -94,6 +96,7 @@ export const getCustomer = cache(async (): Promise<Customer | null> => {
     name: doc.get("name") ?? "",
     phone: doc.get("phone") ?? null,
     address: doc.get("address") ?? null,
+    signedInAt,
   };
 });
 
@@ -106,4 +109,4 @@ export async function requireCustomer(path: string) {
 
 /** Only our own pages, so a link cannot send someone to another website after signing in. */
 export const safeNext = (value: unknown) =>
-  typeof value === "string" && /^\/(account|custom-stitching)(\/[\w-]+)*$/.test(value) ? value : "/account";
+  typeof value === "string" && /^\/(account|custom-stitching|admin)(\/[\w-]+)*$/.test(value) ? value : "/account";

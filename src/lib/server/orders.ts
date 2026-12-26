@@ -7,7 +7,7 @@ import {
 import { todayInIndia, type Enquiry } from "@/lib/enquiry/schema";
 import { quotationShape, type Address, type Answer, type Quotation } from "@/lib/orders/schema";
 import {
-  appointmentPurposes, appointmentStatuses, enquiryStatus, enquiryStatuses, isStage, orderState, orderWords, stageIds,
+  appointmentPurposes, appointmentStatuses, deliveryMethods, enquiryStatus, enquiryStatuses, isStage, orderState, orderWords, stageIds,
   type EnquiryStatus, type OrderState,
 } from "@/lib/orders/stages";
 import { pictures as cloudinary, database } from "./services";
@@ -23,15 +23,15 @@ const enquiries = () => database().collection("enquiries");
 const orders = () => database().collection("orders");
 const appointments = () => database().collection("appointments");
 
-const when = (value: unknown) => (value instanceof Timestamp ? value.toDate().toISOString() : null);
-const label = (options: object, id: unknown) => {
+export const when = (value: unknown) => (value instanceof Timestamp ? value.toDate().toISOString() : null);
+export const label = (options: object, id: unknown) => {
   const value = typeof id === "string" && Object.hasOwn(options, id) ? (options as Record<string, unknown>)[id] : undefined;
   return typeof value === "string" ? value : ((value as { label?: string } | undefined)?.label ?? "");
 };
-const garmentName = (doc: DocumentSnapshot) => (doc.get("garment.other") as string | null) || garmentLabel(doc.get("garment.type"));
+export const garmentName = (doc: DocumentSnapshot) => (doc.get("garment.other") as string | null) || garmentLabel(doc.get("garment.type"));
 
 /** What to call the present state of an enquiry, whether or not it has become an order. */
-function stateOf(status: EnquiryStatus, order: DocumentSnapshot | undefined) {
+export function stateOf(status: EnquiryStatus, order: DocumentSnapshot | undefined) {
   if (status === "approved" && order?.exists) {
     const stage = orderState(order.get("stage"));
     return { ...orderWords(stage), stage, needsAnswer: false };
@@ -57,7 +57,7 @@ export async function listEnquiries(uid: string) {
 export type EnquirySummary = Awaited<ReturnType<typeof listEnquiries>>[number];
 
 /** The customer's own answers, in words. */
-function describe(doc: DocumentSnapshot): [string, string][] {
+export function describe(doc: DocumentSnapshot): [string, string][] {
   const e = doc.data() as Enquiry;
   const m = e.measurement;
   const rows: [string, string | null | undefined][] = [
@@ -90,15 +90,15 @@ export const formatDay = (value: string) =>
     timeZone: "Asia/Kolkata", day: "numeric", month: "long", year: "numeric",
   });
 
-function readQuotation(doc: DocumentSnapshot) {
+export function readQuotation(doc: DocumentSnapshot) {
   const parsed = quotationShape.safeParse(doc.data());
   if (parsed.success) return parsed.data;
   console.error("Quotation not shown because it is incomplete:", parsed.error.issues[0]?.message);
   return null;
 }
-const isExpired = (quotation: Quotation) => quotation.validUntil < todayInIndia();
+export const isExpired = (quotation: Quotation) => quotation.validUntil < todayInIndia();
 
-function orderProgress(order: DocumentSnapshot) {
+export function orderProgress(order: DocumentSnapshot) {
   const stage = orderState(order.get("stage"));
   const history = ((order.get("history") as { stage?: unknown; at?: unknown }[] | undefined) ?? []).map((h) => [h.stage, when(h.at)] as const);
   const at = new Map(history);
@@ -109,6 +109,8 @@ function orderProgress(order: DocumentSnapshot) {
     steps: stageIds.map((id, i) => ({ id, done: i <= reached, at: i <= reached ? (at.get(id) ?? null) : null })),
   };
 }
+/** How a finished outfit was sent, as staff recorded it. */
+export type Delivery = { method: keyof typeof deliveryMethods; courier: string | null; tracking: string | null };
 export type OrderProgress = ReturnType<typeof orderProgress>;
 
 export async function getEnquiry(uid: string, id: string) {
@@ -146,7 +148,14 @@ export async function getEnquiry(uid: string, id: string) {
     pictures: ((doc.get("pictures") as unknown[] | undefined) ?? []).length,
     quotations,
     order: order.exists
-      ? { ...orderProgress(order), total: order.get("total") as number, advance: order.get("advance") as number, address: order.get("address") as Address }
+      ? {
+          ...orderProgress(order),
+          total: order.get("total") as number,
+          advance: order.get("advance") as number,
+          paid: (order.get("paid") as number | undefined) ?? 0,
+          address: order.get("address") as Address,
+          delivery: (order.get("delivery") as Delivery | undefined) ?? null,
+        }
       : null,
   };
 }

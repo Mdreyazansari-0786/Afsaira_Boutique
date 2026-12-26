@@ -13,7 +13,7 @@ const pages = [
   { label: "Your details", href: "/account/details" },
 ];
 
-export function AccountNav() {
+export function AccountNav({ staff }: { staff: boolean }) {
   const pathname = usePathname();
   const router = useRouter();
   const [state, setState] = useState<"" | "busy" | "failed">("");
@@ -39,6 +39,11 @@ export function AccountNav() {
             </Link>
           </li>
         ))}
+        {staff && (
+          <li>
+            <Link href="/admin" className="group flex min-h-12 items-center"><span className="stitch-link">Admin</span></Link>
+          </li>
+        )}
         <li className="sm:ml-auto">
           <button type="button" onClick={signOut} disabled={state === "busy"} className="group text-muted min-h-12 cursor-pointer">
             <span className="stitch-link">Sign out</span>

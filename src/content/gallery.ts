@@ -1,4 +1,3 @@
-import type { StaticImageData } from "next/image";
 import bandhaniMagenta from "@/assets/photos/bandhani-magenta.webp";
 import borderRed from "@/assets/photos/border-red.webp";
 import kurtaBlack from "@/assets/photos/kurta-black.webp";
@@ -11,13 +10,14 @@ import suitBlue from "@/assets/photos/suit-blue.webp";
 import suitBlueCotton from "@/assets/photos/suit-blue-cotton.webp";
 import tulleEmbroidered from "@/assets/photos/tulle-embroidered.webp";
 import veilRed from "@/assets/photos/veil-red.webp";
+import type { Occasion } from "./gallery-occasions";
 
-export const occasions = ["Everyday", "Festive", "Bridal", "Girls"] as const;
-export type Occasion = (typeof occasions)[number];
+/** A picture from this folder, or one uploaded under /admin. */
+export type Photograph = { src: string; width: number; height: number; blurDataURL?: string };
 
 export type GalleryItem = {
   id: string;
-  image: StaticImageData;
+  image: Photograph;
   caption: string;
   occasion: Occasion;
   /** Set to false once this is a photograph of real AFSAIRA work. */

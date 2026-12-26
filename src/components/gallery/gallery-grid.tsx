@@ -1,9 +1,10 @@
 "use client";
 
-import Image from "next/image";
 import { useRef, useState } from "react";
 import { ArrowIcon } from "@/components/ui/icons";
-import { occasions, type GalleryItem, type Occasion } from "@/content/gallery";
+import { Photo } from "@/components/ui/photo";
+import type { GalleryItem } from "@/content/gallery";
+import { occasions, type Occasion } from "@/content/gallery-occasions";
 
 type Filter = Occasion | "All";
 
@@ -52,8 +53,8 @@ export function GalleryGrid({ items }: { items: GalleryItem[] }) {
           <li key={item.id} className="mb-10 break-inside-avoid">
             <button type="button" onClick={() => open(i)} className="group block w-full cursor-zoom-in text-left">
               <span data-tilt="card" className="block overflow-hidden">
-                <Image
-                  src={item.image}
+                <Photo
+                  photo={item.image}
                   alt=""
                   loading={i < 3 ? "eager" : "lazy"}
                   sizes="(min-width: 64rem) 31vw, (min-width: 40rem) 46vw, 92vw"
@@ -88,12 +89,12 @@ export function GalleryGrid({ items }: { items: GalleryItem[] }) {
             </div>
             <div className="relative mx-(--gutter) min-h-0 flex-1">
               {/* The blurred preview shows at once while the full picture loads */}
-              <Image
+              <Photo
                 key={current.id}
-                src={current.image}
+                photo={current.image}
                 alt=""
                 fill
-                placeholder="blur"
+                blur
                 sizes="(min-width: 64rem) 48rem, 92vw"
                 style={{ objectFit: "contain" }}
               />

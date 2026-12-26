@@ -3,8 +3,9 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, before, test } from "node:test";
+import { newReference, visit } from "./support/client.mjs";
 import { cloudinaryUrl, startCloudinary } from "./support/cloudinary.mjs";
-import { addEnquiry, addOrder, addQuotation, addUser, auth, db, inDays } from "./support/sample.mjs";
+import { addEnquiry, addOrder, addQuotation, auth, db, inDays } from "./support/sample.mjs";
 import { startSite } from "./support/site.mjs";
 
 const PORT = 3189;
@@ -14,8 +15,7 @@ const services = {
   ENQUIRIES_OPEN: "true", ACCOUNTS_OPEN: "true", FIREBASE_PROJECT_ID: process.env.GCLOUD_PROJECT ?? "demo-afsaira",
   FIREBASE_WEB_API_KEY: "test-key", CLOUDINARY_URL: cloudinaryUrl(CLOUD),
 };
-const identity = `http://${process.env.FIREBASE_AUTH_EMULATOR_HOST}/identitytoolkit.googleapis.com/v1/accounts`;
-const run = randomUUID().slice(0, 8);
+const { call, idTokenFor, person } = visit(site);
 
 let server;
 let cloud;
@@ -29,38 +29,6 @@ after(() => {
   cloud?.server.close();
 });
 
-let visitor = 0;
-async function call(method, path, body, { cookie, headers = {}, from = `10.1.0.${++visitor}`, to = site } = {}) {
-  const response = await fetch(`${to}${path}`, {
-    method, redirect: "manual", body: body === undefined ? undefined : JSON.stringify(body),
-    headers: { "Content-Type": "application/json", Origin: to, "X-Forwarded-For": from, ...(cookie && { Cookie: cookie }), ...headers },
-  });
-  const text = await response.text();
-  let json = {};
-  try {
-    json = JSON.parse(text);
-  } catch {}
-  return { status: response.status, headers: response.headers, text, ...json };
-}
-
-const idTokenFor = async (email, password = "sample-pass-1") => {
-  const response = await fetch(`${identity}:signInWithPassword?key=x`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, password, returnSecureToken: true }) });
-  return (await response.json()).idToken;
-};
-const signIn = async (email) => {
-  const result = await call("POST", "/api/session", { idToken: await idTokenFor(email) });
-  assert.equal(result.status, 200);
-  return { cookie: result.headers.get("set-cookie").split(";")[0], raw: result.headers.get("set-cookie") };
-};
-let people = 0;
-async function person(options = {}) {
-  const email = `person${++people}-${run}@example.com`;
-  const uid = await addUser({ email, ...options });
-  return { uid, email, ...(await signIn(email)) };
-}
-let made = 0;
-const letters = "23456789ABCDEFGHJKMNPQRSTVWXYZ";
-const newReference = () => `AF-${[...randomUUID().replaceAll("-", "")].slice(0, 6).map((c) => letters[parseInt(c, 16)]).join("")}${letters[made++ % 30]}`;
 async function quoted(customerUid, change = {}) {
   const id = randomUUID();
   const reference = newReference();
@@ -250,6 +218,7 @@ test("appointments are requests, belong to one customer, and are limited", async
   assert.match((await call("GET", "/account/appointments", undefined, a)).text, /Waiting for us to confirm/);
 });
 
+let sender = 0;
 test("an enquiry sent while signed in joins the account, with its appointment", async () => {
   const a = await person();
   const answers = {
@@ -262,7 +231,7 @@ test("an enquiry sent while signed in joins the account, with its appointment", 
     const body = new FormData();
     body.set("id", id);
     body.set("answers", JSON.stringify(answers));
-    const response = await fetch(`${site}/api/enquiries`, { method: "POST", body, headers: { Origin: site, "X-Forwarded-For": `10.2.0.${++visitor}`, ...(cookie && { Cookie: cookie }) } });
+    const response = await fetch(`${site}/api/enquiries`, { method: "POST", body, headers: { Origin: site, "X-Forwarded-For": `10.2.0.${++sender}`, ...(cookie && { Cookie: cookie }) } });
     return { id, ...(await response.json()) };
   };
   const mine = await submit(a.cookie);

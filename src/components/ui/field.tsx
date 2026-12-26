@@ -11,22 +11,23 @@ export function Problem({ name, message }: { name: string; message?: string }) {
 }
 
 export type FieldProps = {
-  name: string; label: string; value: string; onChange: (value: string) => void;
+  /** Needed when a page has several fields of the same name. */
+  id?: string; name: string; label: string; value: string; onChange: (value: string) => void;
   hint?: string; error?: string; optional?: boolean; suffix?: string; rows?: number; className?: string;
 } & Pick<React.ComponentProps<"input">, "type" | "inputMode" | "autoComplete" | "maxLength" | "min" | "max" | "placeholder" | "disabled">;
 
-export function Field({ name, label, value, onChange, hint, error, optional, suffix, rows, className = "", ...input }: FieldProps) {
+export function Field({ name, id = name, label, value, onChange, hint, error, optional, suffix, rows, className = "", ...input }: FieldProps) {
   const shared = {
-    id: name, name, value, "aria-invalid": error ? true : undefined, "aria-describedby": describe(name, hint, error),
+    id, name, value, "aria-invalid": error ? true : undefined, "aria-describedby": describe(id, hint, error),
     onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => onChange(event.target.value),
   } as const;
   return (
     <div className={className}>
-      <label htmlFor={name} className="font-medium">
+      <label htmlFor={id} className="font-medium">
         {label}
         {optional && <span className="text-muted font-normal"> (optional)</span>}
       </label>
-      {hint && <p id={hintId(name)} className="text-muted text-[0.9375rem]">{hint}</p>}
+      {hint && <p id={hintId(id)} className="text-muted text-[0.9375rem]">{hint}</p>}
       <div className="relative mt-2">
         {rows ? (
           <textarea {...shared} rows={rows} maxLength={input.maxLength} className="field resize-y" />
@@ -35,7 +36,7 @@ export function Field({ name, label, value, onChange, hint, error, optional, suf
         )}
         {suffix && <span aria-hidden="true" className="text-muted pointer-events-none absolute top-1/2 right-4 -translate-y-1/2">{suffix}</span>}
       </div>
-      <Problem name={name} message={error} />
+      <Problem name={id} message={error} />
     </div>
   );
 }

@@ -57,3 +57,31 @@ export async function removePictures(stored: StoredPicture[]) {
     stored.map((p) => pictures.uploader.destroy(p.publicId, { type: "authenticated", resource_type: "image", invalidate: true })),
   );
 }
+
+/** Pictures for the public website: the gallery and the catalogue. */
+export function storeWebsitePicture(bytes: Buffer, name: string) {
+  return new Promise<{ publicId: string; url: string; width: number; height: number }>((resolve, reject) => {
+    pictures.uploader
+      .upload_stream(
+        {
+          type: "upload",
+          resource_type: "image",
+          public_id: `afsaira/${name}`,
+          allowed_formats: ["jpg", "png", "webp"],
+          transformation: [{ width: 2000, height: 2000, crop: "limit" }],
+          overwrite: true,
+          timeout: 25_000,
+        },
+        (error, result) =>
+          error || !result
+            ? reject(error ?? new Error("No answer from Cloudinary"))
+            : resolve({ publicId: result.public_id, url: result.secure_url, width: result.width, height: result.height }),
+      )
+      .end(bytes);
+  });
+}
+
+/** A failure here only leaves an unused file behind, so it does not stop the work. */
+export async function removeWebsitePicture(publicId: string) {
+  await pictures.uploader.destroy(publicId, { type: "upload", resource_type: "image", invalidate: true }).catch(() => {});
+}

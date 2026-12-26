@@ -1,0 +1,136 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { ActionButton } from "@/components/admin/action-button";
+import { ActionForm } from "@/components/admin/action-form";
+import { QuotationEditor } from "@/components/admin/quotation-editor";
+import { AdminPage, Call, Facts, Fold, Measured, Panel, ReferencePictures, WhatsApp } from "@/components/admin/ui";
+import { PhotoStack, type StackPhoto } from "@/components/three-d/photo-stack";
+import { site } from "@/config/site";
+import { garmentPhotos } from "@/content/garment-photos";
+import { fabricPhotos, occasionPhotos } from "@/content/stitching-form";
+import { units } from "@/lib/enquiry/options";
+import { todayInIndia } from "@/lib/enquiry/schema";
+import { getEnquiryForStaff, usualTerms, type StaffEnquiry } from "@/lib/server/admin/enquiries";
+import { may, requireStaff } from "@/lib/server/admin/staff";
+import { formatDay, formatRupees } from "@/lib/server/orders";
+
+export const metadata: Metadata = { title: "Enquiry" };
+
+const inDays = (days: number) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date(Date.now() + days * 864e5));
+
+const quotationStates = {
+  sent: "Waiting for the customer", approved: "Approved", "changes-requested": "Changes requested", declined: "Declined", replaced: "No longer valid",
+} as const;
+
+function Quotation({ quotation: q }: { quotation: StaffEnquiry["quotations"][number] }) {
+  return (
+    <div className="border-line border border-dashed p-5">
+      <p className="flex flex-wrap items-baseline justify-between gap-x-6">
+        <span className="font-medium">Quotation {q.number}: {q.status === "sent" && q.expired ? "Past its last day" : quotationStates[q.status]}</span>
+        <span className="font-serif text-2xl">{formatRupees(q.total)}</span>
+      </p>
+      {q.answer && <blockquote className="note my-3 break-words whitespace-pre-line">{q.answer}</blockquote>}
+      <ul className="mt-3">
+        {q.items.map((item, i) => <li key={i} className="flex justify-between gap-6"><span className="min-w-0 break-words">{item.label}</span><span className="tabular-nums">{formatRupees(item.amount)}</span></li>)}
+      </ul>
+      {q.message && <p className="mt-3 break-words whitespace-pre-line">{q.message}</p>}
+      <p className="text-muted mt-3 text-[0.9375rem]">
+        {[q.advance ? `Advance ${formatRupees(q.advance)}` : "No advance", `ready by ${formatDay(q.expectedBy)}`, `price held until ${formatDay(q.validUntil)}`, q.sentBy && `sent by ${q.sentBy}`, q.answeredAt && `answered ${formatDay(q.answeredAt)}`].filter(Boolean).join(", ")}
+      </p>
+    </div>
+  );
+}
+
+export default async function EnquiryPage({ params }: PageProps<"/admin/enquiries/[id]">) {
+  const { id } = await params;
+  const staff = await requireStaff(`/admin/enquiries/${id}`, "enquiries");
+  const [enquiry, usual] = await Promise.all([getEnquiryForStaff(id), usualTerms()]);
+  if (!enquiry) notFound();
+  const { customer, status, choices, quotations, measured, toMeasure } = enquiry;
+  const [latest, ...earlier] = quotations;
+  const pick = <T extends object>(set: T, key: string, or: keyof T) => set[(Object.hasOwn(set, key) ? key : or) as keyof T] as StackPhoto;
+  const photos = [pick(garmentPhotos, choices.garment, "other"), pick(fabricPhotos, choices.fabric, "consult"), pick(occasionPhotos, choices.occasion, "other")].map((p) => ({ ...p, alt: "" }));
+  const firstName = customer.name.split(/\s+/)[0];
+  const seeIt = enquiry.hasAccount
+    ? `Sign in to see it: ${site.url}/account/enquiries/${id}`
+    : `To see it, create an account at ${site.url}/register and add your enquiry with the reference ${enquiry.reference} and this mobile number.`;
+  const message =
+    status === "quoted"
+      ? `Hello ${firstName}, your AFSAIRA quotation for ${enquiry.garment} (${enquiry.reference}) is ready. ${seeIt}`
+      : `Hello ${firstName}, this is AFSAIRA about your enquiry ${enquiry.reference}.`;
+  const canQuote = status !== "approved" && status !== "closed";
+  const editor = (
+    <QuotationEditor
+      key={enquiry.quotationId ?? "first"} enquiry={id} replaces={enquiry.quotationId} today={todayInIndia()} advancePercent={usual.advancePercent}
+      start={{ items: latest?.items ?? [], advance: latest ? String(latest.advance) : "", expectedBy: "", validUntil: inDays(usual.validDays), message: "" }}
+    />
+  );
+
+  return (
+    <AdminPage
+      title={`${enquiry.garment} for ${enquiry.name}`}
+      lead={
+        <>
+          <p className="text-muted">{enquiry.reference}{enquiry.sentAt && `, sent ${formatDay(enquiry.sentAt)}`}</p>
+          <p className="mt-4 text-lg font-medium">{enquiry.state.label}</p>
+          <div className="mt-3 flex flex-wrap items-center gap-x-6">
+            {status === "new" && <ActionButton action="enquiry.status" data={{ enquiry: id, to: "in-review" }} label="Start reviewing" look="button" />}
+            {(status === "closed" || status === "declined") && <ActionButton action="enquiry.status" data={{ enquiry: id, to: "in-review" }} label="Open again" look="button" />}
+            {enquiry.hasOrder && may(staff, ["orders", "money"]) && <Link href={`/admin/orders/${id}`} className="btn btn-small">Go to the order</Link>}
+            <WhatsApp phone={customer.phone} message={message} />
+            {canQuote && <ActionButton action="enquiry.status" data={{ enquiry: id, to: "closed" }} label="Close this enquiry" look="quiet" sure="The customer sees that it is closed, and any open quotation stops being valid." />}
+          </div>
+        </>
+      }
+      aside={<PhotoStack photos={photos} sizes="16rem" className="mr-8 w-48 max-lg:hidden" />}
+    >
+      <div className="mt-12 grid gap-x-14 gap-y-14 xl:grid-cols-[1.6fr_1fr]">
+        <div className="grid min-w-0 content-start gap-14">
+          <Panel title="Quotation">
+            {latest && <Quotation quotation={latest} />}
+            {earlier.length > 0 && <Fold label={`Earlier quotations (${earlier.length})`}><div className="grid gap-4">{earlier.map((q) => <Quotation key={q.id} quotation={q} />)}</div></Fold>}
+            {!enquiry.hasAccount && canQuote && (
+              <p className="note my-6">{firstName} has no account yet, so they cannot see or approve a quotation. The WhatsApp message above tells them how once you have sent it.</p>
+            )}
+            {canQuote && (latest && status !== "changes-requested" ? <div className="mt-6"><Fold label="Write a new quotation">{editor}</Fold></div> : <div className={latest ? "mt-8" : ""}>{editor}</div>)}
+          </Panel>
+
+          <Panel title="Measurements">
+            {measured ? (
+              <Measured measured={measured} />
+            ) : (
+              <p>{enquiry.inPerson ? `${firstName} asked to be measured in person.${enquiry.visit ? ` Appointment: ${enquiry.visit.status.toLowerCase()}.` : ""}` : `${firstName} measured at home. The figures are under "What they asked for". Check them before cutting.`}</p>
+            )}
+            <div className="mt-6">
+              <Fold label={measured ? "Correct the measurements" : enquiry.inPerson ? "Enter the measurements" : "Check and save the measurements"}>
+                <ActionForm
+                  key={measured?.at ?? "none"} action="enquiry.measure" fixed={{ enquiry: id }} submit="Save measurements" columns="sm:grid-cols-2"
+                  fields={[
+                    { name: "unit", label: "Measured in", options: { ...units }, start: toMeasure.unit },
+                    { name: "note", label: "Note", optional: true, start: measured?.note ?? "", maxLength: 500 },
+                    ...toMeasure.fields.map((f) => ({ name: `values.${f.id}`, label: f.label, hint: f.hint, start: f.value, type: "number" as const, maxLength: 6 })),
+                  ]}
+                />
+              </Fold>
+            </div>
+          </Panel>
+
+          <Panel title="What they asked for">
+            <Facts rows={enquiry.details} />
+            <ReferencePictures enquiry={id} count={enquiry.pictures} />
+          </Panel>
+        </div>
+
+        <div className="grid min-w-0 content-start gap-14">
+          <Panel title="Customer">
+            <Facts rows={[["Name", customer.name], ["Mobile", <Call key="call" phone={customer.phone} />], ["Email", customer.email], ["Account", enquiry.hasAccount ? "Yes" : "Not yet"]]} />
+          </Panel>
+          <Panel title="Staff note">
+            <ActionForm action="enquiry.note" fixed={{ enquiry: id }} submit="Save note" fields={[{ name: "note", label: "Only staff see this", rows: 5, start: enquiry.note, maxLength: 2000 }]} />
+          </Panel>
+        </div>
+      </div>
+    </AdminPage>
+  );
+}

@@ -3,6 +3,7 @@
 import { AnimatePresence, LazyMotion, domAnimation, m, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import type { GarmentChoice } from "@/lib/enquiry/options";
 import { Emblem } from "@/components/three-d/emblem";
 import { TextLink } from "@/components/ui/button-link";
 import { stitchingPage } from "@/content/stitching-form";
@@ -29,7 +30,7 @@ const messages: Record<string, string> = {
 
 type Known = { name: string; phone: string; email: string };
 
-export function StitchingForm({ open, accounts, customer }: { open: boolean; accounts: boolean; customer: Known | null }) {
+export function StitchingForm({ open, accounts, customer, garment }: { open: boolean; accounts: boolean; customer: Known | null; garment?: GarmentChoice }) {
   const { draft, step, reached } = useDraft();
   const reduced = useReducedMotion();
   const [direction, setDirection] = useState<1 | -1>(1);
@@ -50,6 +51,11 @@ export function StitchingForm({ open, accounts, customer }: { open: boolean; acc
       return name || phone || email ? saved : { ...saved, draft: { ...saved.draft, ...customer } };
     });
   }, [customer]);
+
+  // Coming from a piece in the catalogue, unless a garment was already chosen
+  useEffect(() => {
+    if (garment) saveDraft((saved) => (saved.draft.garment ? saved : { ...saved, draft: { ...saved.draft, garment } }));
+  }, [garment]);
 
   // Warn before leaving only while something is on its way
   useEffect(() => {

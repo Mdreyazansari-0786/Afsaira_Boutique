@@ -23,7 +23,7 @@ export function accountsAreOpen() {
  * The emulators accept anyone as anybody, so they are allowed only with a
  * "demo-" project, which Firebase guarantees can never reach real data.
  */
-function firebaseIsSetUp() {
+export function firebaseIsSetUp() {
   const project = env("FIREBASE_PROJECT_ID");
   if (!project) return false;
   if (env("FIRESTORE_EMULATOR_HOST") || env("FIREBASE_AUTH_EMULATOR_HOST")) return project.startsWith("demo-");
