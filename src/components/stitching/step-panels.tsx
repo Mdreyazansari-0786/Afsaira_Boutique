@@ -161,7 +161,7 @@ function summary(d: Draft, pictures: Picture[]): [string, string][][] {
   ];
 }
 
-function Review({ form, pictures, onEdit }: { form: Form; pictures: Picture[]; onEdit: (step: number) => void }) {
+function Review({ form, pictures, updates, onEdit }: { form: Form; pictures: Picture[]; updates: boolean; onEdit: (step: number) => void }) {
   const { draft } = form;
   return (
     <div className="grid gap-10">
@@ -201,6 +201,11 @@ function Review({ form, pictures, onEdit }: { form: Form; pictures: Picture[]; o
         <Tick form={form} name="understood">
           I understand that this is an enquiry, not an order. There is nothing to pay now, and work starts only after I approve a quotation.
         </Tick>
+        {updates && (
+          <Tick form={form} name="updates">
+            Optional: send me updates about this enquiry and order from AFSAIRA on WhatsApp. I can stop them at any time by replying STOP.
+          </Tick>
+        )}
       </div>
       <Problem name="form" message={form.errors.form} />
     </div>
@@ -209,10 +214,12 @@ function Review({ form, pictures, onEdit }: { form: Form; pictures: Picture[]; o
 
 type PanelProps = {
   step: number; form: Form; pictures: Picture[];
+  /** Whether WhatsApp updates can be offered. */
+  updates: boolean;
   onPictures: (update: (now: Picture[]) => Picture[]) => void; onEdit: (step: number) => void;
 };
 
-export function StepPanel({ step, form, pictures, onPictures, onEdit }: PanelProps) {
+export function StepPanel({ step, form, pictures, updates, onPictures, onEdit }: PanelProps) {
   switch (steps[step]?.id) {
     case "you": return <You form={form} />;
     case "garment": return <Garment form={form} />;
@@ -222,6 +229,6 @@ export function StepPanel({ step, form, pictures, onPictures, onEdit }: PanelPro
     case "measurements": return <Measurements form={form} />;
     case "design": return <Design form={form} pictures={pictures} onPictures={onPictures} />;
     case "delivery": return <Delivery form={form} />;
-    default: return <Review form={form} pictures={pictures} onEdit={onEdit} />;
+    default: return <Review form={form} pictures={pictures} updates={updates} onEdit={onEdit} />;
   }
 }

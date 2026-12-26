@@ -28,7 +28,7 @@ export const stageIds = Object.keys(orderStages) as OrderStage[];
 
 /** Outside the normal run of stages. */
 export const orderPauses = {
-  "awaiting-advance": { label: "Waiting for the advance", text: "Work starts once the advance has been arranged." },
+  "awaiting-advance": { label: "Waiting for the advance", text: "Work starts once we have received the advance." },
   cancelled: { label: "Cancelled", text: "This order was cancelled. Contact us if you have a question about it." },
 } as const;
 export type OrderState = OrderStage | keyof typeof orderPauses;

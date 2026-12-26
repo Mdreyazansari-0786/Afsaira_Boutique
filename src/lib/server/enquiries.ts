@@ -2,7 +2,9 @@ import "server-only";
 import { randomInt } from "node:crypto";
 import { FieldValue } from "firebase-admin/firestore";
 import { privacy } from "@/content/policies";
+import { garmentLabel } from "@/lib/enquiry/options";
 import type { Enquiry } from "@/lib/enquiry/schema";
+import { queue, type About } from "./messages/queue";
 import { removePictures, storePictures } from "./pictures";
 import { withinLimits } from "./rate-limit";
 import { database } from "./services";
@@ -57,6 +59,12 @@ export async function saveEnquiry(id: string, enquiry: Enquiry, files: Buffer[],
         updatedAt: FieldValue.serverTimestamp(),
       });
     }
+    const about: About = {
+      kind: "enquiry", id, reference, garment: enquiry.garment.other ?? garmentLabel(enquiry.garment.type), uid: customerUid,
+      email: enquiry.customer.email, whatsapp: enquiry.consent.whatsapp,
+    };
+    queue(batch, "enquiry-received", about);
+    queue(batch, "staff-enquiry", about);
     await batch.commit();
   } catch (error) {
     // Two copies of the same request can race: keep the one that won. The

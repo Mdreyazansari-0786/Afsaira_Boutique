@@ -12,7 +12,7 @@ type Choice = "approve" | "changes" | "decline";
 type Props = {
   enquiry: string; quotation: QuotationView; address: Omit<Address, "phone"> & { phone: string }; emailVerified: boolean;
   /** Amounts and dates already in words, so server and browser always agree. */
-  words: { total: string; advance: string | null };
+  words: { total: string; advance: string | null; online: boolean };
 };
 
 const messages = {
@@ -125,7 +125,7 @@ export function QuotationPanel({ enquiry, quotation, address, emailVerified, wor
                 <Problem name="agreed" message={errors.agreed} />
               </div>
               <p className="text-muted">
-                {words.advance ? `You pay nothing on this page. We contact you to arrange the advance of ${words.advance}, and start work after that.` : "You pay nothing on this page, and no advance is needed."}
+                {!words.advance ? "You pay nothing now, and no advance is needed." : words.online ? `You pay nothing yet. Once you have approved, you can pay the advance of ${words.advance} here. We start work after that.` : `You pay nothing on this page. We contact you to arrange the advance of ${words.advance}, and start work after that.`}
               </p>
             </>
           )}

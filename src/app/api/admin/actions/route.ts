@@ -2,8 +2,10 @@ import type { Area } from "@/lib/admin/areas";
 import { actionShapes, type ActionData, type ActionName } from "@/lib/admin/shapes";
 import { fieldErrors } from "@/lib/orders/schema";
 import * as enquiries from "@/lib/server/admin/enquiries";
+import * as messages from "@/lib/server/admin/messages";
 import * as orders from "@/lib/server/admin/orders";
 import { addStaff, identify, may, removeStaff, type Staff } from "@/lib/server/admin/staff";
+import * as parcels from "@/lib/server/parcels";
 import { logFailure, readJson, reply, sameSite } from "@/lib/server/request";
 import * as showcase from "@/lib/server/showcase";
 
@@ -13,6 +15,7 @@ type Entry<N extends ActionName> = { need: Area | readonly Area[] | "owner"; run
 const actions: { [N in ActionName]: Entry<N> } = {
   "enquiry.status": { need: "enquiries", run: enquiries.setEnquiryStatus },
   "enquiry.note": { need: "enquiries", run: enquiries.saveEnquiryNote },
+  "enquiry.no-whatsapp": { need: "enquiries", run: enquiries.stopWhatsApp },
   "enquiry.measure": { need: "enquiries", run: enquiries.saveMeasurements },
   "quotation.send": { need: "enquiries", run: enquiries.sendQuotation },
   "quotation.usual": { need: "owner", run: enquiries.saveUsualTerms },
@@ -26,6 +29,13 @@ const actions: { [N in ActionName]: Entry<N> } = {
   "order.waive": { need: "money", run: orders.waiveAdvance },
   "payment.add": { need: "money", run: orders.addPayment },
   "payment.void": { need: "money", run: orders.voidPayment },
+  "parcel.quote": { need: "orders", run: parcels.quoteParcel },
+  "parcel.book": { need: "orders", run: parcels.bookParcel },
+  "parcel.pickup": { need: "orders", run: parcels.pickUpParcel },
+  "parcel.check": { need: "orders", run: parcels.checkParcel },
+  "parcel.cancel": { need: "orders", run: parcels.cancelParcel },
+  "message.retry": { need: ["enquiries", "orders"], run: messages.retryMessage },
+  "message.drop": { need: ["enquiries", "orders"], run: messages.dropMessage },
   "gallery.edit": { need: "website", run: showcase.editGallery },
   "products.edit": { need: "website", run: showcase.editProduct },
   "showcase.publish": { need: "website", run: showcase.publishItem },

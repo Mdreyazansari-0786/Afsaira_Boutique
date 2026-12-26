@@ -48,7 +48,7 @@ export const privacy: Policy = {
         "Order and payment records, to run your order and keep the accounts the law requires.",
       ],
       after: [
-        "Card and UPI details are handled by our payment provider, [[payment provider]]. We never see or store your full card number.",
+        "Card and UPI details are handled by our payment provider, Razorpay. We never see or store your full card number.",
       ],
     },
     {
@@ -72,7 +72,9 @@ export const privacy: Policy = {
         "Delivery companies: your name, phone number and address.",
         "Our payment provider: what is needed to take or refund a payment.",
         "Google Firebase, which runs sign-in and keeps our enquiries and orders, and Cloudinary, which keeps your pictures privately: [[storage locations]].",
-        "The companies that host our website and carry our email and WhatsApp messages: [[list of providers]].",
+        "The company that hosts our website: [[hosting company]].",
+        "Resend, which carries our emails, and WhatsApp, which belongs to Meta, if you have asked for updates there.",
+        "Shiprocket and the courier it books, which get your name, address, email and mobile number to deliver your parcel.",
         "Authorities, where the law requires it.",
       ],
     },

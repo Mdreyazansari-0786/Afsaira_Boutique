@@ -8,8 +8,10 @@ import { todayInIndia, type Enquiry } from "@/lib/enquiry/schema";
 import { quotationShape, type Address, type Answer, type Quotation } from "@/lib/orders/schema";
 import {
   appointmentPurposes, appointmentStatuses, deliveryMethods, enquiryStatus, enquiryStatuses, isStage, orderState, orderWords, stageIds,
-  type EnquiryStatus, type OrderState,
+  type EnquiryStatus, type OrderStage, type OrderState,
 } from "@/lib/orders/stages";
+import { parcelStatuses, trackingPage } from "@/lib/orders/parcels";
+import { aboutEnquiry, aboutVisit, queue } from "./messages/queue";
 import { pictures as cloudinary, database } from "./services";
 import type { Customer } from "./session";
 
@@ -84,7 +86,7 @@ export function describe(doc: DocumentSnapshot): [string, string][] {
 }
 
 export const formatRupees = (amount: number) =>
-  new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(amount);
+  new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", minimumFractionDigits: Number.isInteger(amount) ? 0 : 2, maximumFractionDigits: 2 }).format(amount);
 export const formatDay = (value: string) =>
   new Date(value.length === 10 ? `${value}T00:00:00+05:30` : value).toLocaleDateString("en-IN", {
     timeZone: "Asia/Kolkata", day: "numeric", month: "long", year: "numeric",
@@ -109,6 +111,34 @@ export function orderProgress(order: DocumentSnapshot) {
     steps: stageIds.map((id, i) => ({ id, done: i <= reached, at: i <= reached ? (at.get(id) ?? null) : null })),
   };
 }
+/** The history to keep when an order moves to a stage: earlier steps stay, later ones go. */
+export function moveTo(doc: DocumentSnapshot, stage: OrderState) {
+  const history = (doc.get("history") as { stage: string; at: Timestamp }[] | undefined) ?? [];
+  const target = isStage(stage) ? stageIds.indexOf(stage) : -1;
+  const kept = history.filter((h) => !isStage(h.stage as OrderState) || stage === "cancelled" || stageIds.indexOf(h.stage as OrderStage) <= target);
+  const now = Timestamp.now();
+  return { stage, history: kept.some((h) => h.stage === stage) ? kept : [...kept, { stage, at: now }], updatedAt: now };
+}
+
+/** What the customer can pay now: the rest of the advance first, then the rest of the price. */
+export function dueNow(order: DocumentSnapshot) {
+  const stage = orderState(order.get("stage"));
+  if (stage === "cancelled") return null;
+  const paid = (order.get("paid") as number | undefined) ?? 0;
+  const advance = stage === "awaiting-advance";
+  // Whole rupees, rounded up, because a refund can leave some paise over
+  const amount = Math.ceil(((order.get(advance ? "advance" : "total") as number) ?? 0) - paid);
+  return amount > 0 ? { amount, part: advance ? ("advance" as const) : ("balance" as const) } : null;
+}
+
+/** A booked parcel once the courier has it. Trouble is told in general words here; staff see the courier's own. */
+function parcelFor(order: DocumentSnapshot) {
+  const parcel = order.get("parcel") as { state?: string; awb?: string; status?: number } | undefined;
+  const meaning = parcel?.status ? parcelStatuses[parcel.status] : undefined;
+  if (parcel?.state !== "booked" || !parcel.awb || !meaning?.moves) return null;
+  return { status: meaning.problem ? "Held up. We are looking into it" : meaning.label, link: trackingPage(parcel.awb) };
+}
+
 /** How a finished outfit was sent, as staff recorded it. */
 export type Delivery = { method: keyof typeof deliveryMethods; courier: string | null; tracking: string | null };
 export type OrderProgress = ReturnType<typeof orderProgress>;
@@ -144,6 +174,7 @@ export async function getEnquiry(uid: string, id: string) {
     },
     sentAt: when(doc.get("createdAt")),
     state: stateOf(status, order),
+    whatsapp: doc.get("consent.whatsapp") === true,
     details: describe(doc),
     pictures: ((doc.get("pictures") as unknown[] | undefined) ?? []).length,
     quotations,
@@ -155,6 +186,8 @@ export async function getEnquiry(uid: string, id: string) {
           paid: (order.get("paid") as number | undefined) ?? 0,
           address: order.get("address") as Address,
           delivery: (order.get("delivery") as Delivery | undefined) ?? null,
+          due: dueNow(order),
+          parcel: parcelFor(order),
         }
       : null,
   };
@@ -210,6 +243,7 @@ export async function answerQuotation(customer: Customer, answer: Answer): Promi
     });
     t.update(enquiryRef, { status: outcome, updatedAt: now });
 
+    queue(t, "staff-answer", aboutEnquiry(enquiry), { answer: { approve: "approved", changes: "sent back with changes", decline: "declined" }[answer.answer] });
     if (answer.answer === "approve") {
       const stage: OrderState = quotation.advance > 0 ? "awaiting-advance" : "confirmed";
       t.create(orderRef, {
@@ -225,6 +259,7 @@ export async function answerQuotation(customer: Customer, answer: Answer): Promi
         paid: 0,
         expectedBy: quotation.expectedBy,
         address: answer.address,
+        whatsapp: enquiry.get("consent.whatsapp") === true,
         agreed: { terms: terms.effectiveFrom ?? "draft", privacy: privacy.effectiveFrom ?? "draft", at: now },
         stage,
         history: [{ stage, at: now }],
@@ -232,6 +267,7 @@ export async function answerQuotation(customer: Customer, answer: Answer): Promi
         updatedAt: now,
       });
       t.set(database().collection("customers").doc(customer.uid), { address: answer.address, updatedAt: now }, { merge: true });
+      queue(t, quotation.advance > 0 ? "advance-needed" : "order-confirmed", aboutEnquiry(enquiry), { advance: formatRupees(quotation.advance), date: formatDay(quotation.expectedBy) });
     }
     return "saved";
   });
@@ -311,7 +347,9 @@ export async function requestAppointment(
   return database().runTransaction(async (t) => {
     const open = await t.get(appointments().where("customerUid", "==", customer.uid));
     if (open.docs.filter((doc) => doc.get("status") === "requested").length >= MAX_OPEN_REQUESTS) return false;
-    t.create(appointments().doc(), {
+    const visit = appointments().doc();
+    queue(t, "staff-visit", { kind: "visit", id: visit.id, reference: null, garment: "", uid: customer.uid, email: null, whatsapp: false }, { purpose: label(appointmentPurposes, request.purpose), date: formatDay(request.date) });
+    t.create(visit, {
       customerUid: customer.uid,
       enquiryId: null,
       reference: null,
@@ -337,6 +375,18 @@ export async function cancelAppointment(uid: string, id: string) {
     if (doc.get("status") === "cancelled") return true;
     if (doc.get("status") !== "requested" && doc.get("status") !== "confirmed") return false;
     t.update(ref, { status: "cancelled", cancelledBy: "customer", updatedAt: FieldValue.serverTimestamp() });
+    queue(t, "staff-visit-off", aboutVisit(doc), { date: formatDay((doc.get("confirmed.date") as string | undefined) ?? (doc.get("preferredDate") as string)) });
+    return true;
+  });
+}
+
+/** Turns WhatsApp updates on or off. The enquiry holds the choice; the order keeps a copy. */
+export async function setWhatsApp(id: string, on: boolean, mayChange: (enquiry: DocumentSnapshot, t: Transaction) => boolean) {
+  return database().runTransaction(async (t) => {
+    const [enquiry, order] = await t.getAll(enquiries().doc(id), orders().doc(id));
+    if (!enquiry?.exists || !mayChange(enquiry, t)) return false;
+    t.update(enquiry.ref, { "consent.whatsapp": on, "consent.whatsappChangedAt": FieldValue.serverTimestamp() });
+    if (order?.exists) t.update(order.ref, { whatsapp: on });
     return true;
   });
 }

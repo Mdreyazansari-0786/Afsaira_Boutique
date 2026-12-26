@@ -30,7 +30,7 @@ const messages: Record<string, string> = {
 
 type Known = { name: string; phone: string; email: string };
 
-export function StitchingForm({ open, accounts, customer, garment }: { open: boolean; accounts: boolean; customer: Known | null; garment?: GarmentChoice }) {
+export function StitchingForm({ open, accounts, updates, customer, garment }: { open: boolean; accounts: boolean; updates: boolean; customer: Known | null; garment?: GarmentChoice }) {
   const { draft, step, reached } = useDraft();
   const reduced = useReducedMotion();
   const [direction, setDirection] = useState<1 | -1>(1);
@@ -239,7 +239,7 @@ export function StitchingForm({ open, accounts, customer, garment }: { open: boo
                   className="pt-7 pb-10"
                 >
                   <h2 ref={arrive} tabIndex={-1} className="display-2 mb-8 outline-none">{current.title}</h2>
-                  <StepPanel step={step} form={{ draft, set, errors }} pictures={pictures} onPictures={setPictures} onEdit={goTo} />
+                  <StepPanel step={step} form={{ draft, set, errors }} pictures={pictures} updates={updates} onPictures={setPictures} onEdit={goTo} />
                 </m.div>
               </AnimatePresence>
             </div>

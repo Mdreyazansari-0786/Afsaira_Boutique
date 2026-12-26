@@ -1,0 +1,145 @@
+import bandhani from "@/assets/photos/bandhani-magenta.webp";
+import dressForm from "@/assets/photos/dress-form.webp";
+import embroidery from "@/assets/photos/embroidery.webp";
+import fabricStack from "@/assets/photos/fabric-stack.webp";
+import lehengaTwirl from "@/assets/photos/lehenga-twirl.webp";
+import machine from "@/assets/photos/machine.webp";
+import measuring from "@/assets/photos/measuring.webp";
+import parcel from "@/assets/photos/parcel.webp";
+import silkPaisley from "@/assets/photos/silk-paisley.webp";
+import tapeHands from "@/assets/photos/tape-hands.webp";
+import type { StaticImageData } from "next/image";
+
+/**
+ * The words of every automatic message. Nothing here holds a home address, a
+ * measurement or a picture: messages can be read over someone's shoulder.
+ */
+export type Vars = {
+  name: string; garment: string; reference: string;
+  amount?: string | null; left?: string | null; advance?: string | null; date?: string | null; time?: string | null; place?: string | null;
+  courier?: string | null; tracking?: string | null; answer?: string | null; problem?: string | null; purpose?: string | null;
+};
+
+type CustomerMessage = {
+  subject: (v: Vars) => string;
+  text: (v: Vars) => (string | false | null | undefined)[];
+  button: string;
+  photo: StaticImageData;
+  /**
+   * WhatsApp sends only wording that Meta has approved. Create a template with
+   * this name and these words in WhatsApp Manager, category "Utility". The
+   * numbers stand for `values`, in order. Change both together or not at all.
+   */
+  whatsapp: { name: string; words: string; values: (v: Vars) => string[] };
+};
+
+const outfit = (v: Vars) => `your ${v.garment.toLowerCase()}`;
+const stop = "Reply STOP if you do not want these updates.";
+
+export const customerMessages = {
+  "enquiry-received": {
+    subject: (v) => `We have your enquiry ${v.reference}`,
+    text: (v) => [`Thank you for telling us about ${outfit(v)}. We read every enquiry ourselves and reply with a quotation.`, "This is an enquiry, not an order. There is nothing to pay now.", `Your reference is ${v.reference}. Please keep it.`],
+    button: "Follow your enquiry", photo: fabricStack,
+    whatsapp: { name: "afsaira_enquiry_received", words: `Hello {{1}}, thank you for your enquiry. AFSAIRA has received it under the reference {{2}} and will reply with a quotation. ${stop}`, values: (v) => [v.name, v.reference] },
+  },
+  "quotation-ready": {
+    subject: (v) => `Your quotation for ${v.reference} is ready`,
+    text: (v) => [`We have worked out the design and the price of ${outfit(v)}.`, v.date && `The price is held until ${v.date}. You can approve it, ask for changes or decline it.`, "Nothing is made until you approve."],
+    button: "See your quotation", photo: silkPaisley,
+    whatsapp: { name: "afsaira_quotation_ready", words: `Hello {{1}}, your AFSAIRA quotation for {{2}} is ready. The price is held until {{3}}. Sign in to your account on our website to answer it. ${stop}`, values: (v) => [v.name, v.reference, v.date ?? ""] },
+  },
+  "advance-needed": {
+    subject: (v) => `Thank you for approving ${v.reference}`,
+    text: (v) => [`You approved the quotation for ${outfit(v)}.`, `Work starts once we have the advance of ${v.advance}. Your account shows how to pay it.`],
+    button: "Open your order", photo: tapeHands,
+    whatsapp: { name: "afsaira_advance_needed", words: `Hello {{1}}, thank you for approving the quotation for {{2}}. Work starts once AFSAIRA has the advance of {{3}}. Your account on our website shows how to pay it. ${stop}`, values: (v) => [v.name, v.reference, v.advance ?? ""] },
+  },
+  "order-confirmed": {
+    subject: (v) => `Your order ${v.reference} is confirmed`,
+    text: (v) => [`We are starting work on ${outfit(v)}.`, v.amount && `We have received ${v.amount}.${v.left ? ` ${v.left} is left to pay later.` : ""}`, v.date && `It should be ready by about ${v.date}. We tell you if that changes.`],
+    button: "Follow your order", photo: machine,
+    whatsapp: { name: "afsaira_order_confirmed", words: `Hello {{1}}, your AFSAIRA order {{2}} is confirmed and we are starting work. It should be ready by about {{3}}. ${stop}`, values: (v) => [v.name, v.reference, v.date ?? ""] },
+  },
+  "payment-received": {
+    subject: (v) => `We have received ${v.amount} for ${v.reference}`,
+    text: (v) => [`Thank you. We have received ${v.amount} for ${outfit(v)}.`, v.left ? `${v.left} is left to pay.` : "Nothing is left to pay."],
+    button: "Open your order", photo: embroidery,
+    whatsapp: { name: "afsaira_payment_received", words: `Hello {{1}}, AFSAIRA has received {{2}} for your order {{3}}. Thank you. ${stop}`, values: (v) => [v.name, v.amount ?? "", v.reference] },
+  },
+  "refund-made": {
+    subject: (v) => `We have refunded ${v.amount} for ${v.reference}`,
+    text: (v) => [`We have refunded ${v.amount} for order ${v.reference}, to the way you paid.`, "Your bank may take a few days to show it."],
+    button: "Open your order", photo: fabricStack,
+    whatsapp: { name: "afsaira_refund_made", words: `Hello {{1}}, AFSAIRA has refunded {{2}} for your order {{3}}, to the way you paid. Your bank may take a few days to show it. ${stop}`, values: (v) => [v.name, v.amount ?? "", v.reference] },
+  },
+  "date-changed": {
+    subject: (v) => `A new date for ${v.reference}`,
+    text: (v) => [`The date for ${outfit(v)} has changed. It should now be ready by about ${v.date}.`, "If that is a problem, please tell us."],
+    button: "Open your order", photo: measuring,
+    whatsapp: { name: "afsaira_date_changed", words: `Hello {{1}}, the date for your AFSAIRA order {{2}} has changed. It should now be ready by about {{3}}. Please tell us if that is a problem. ${stop}`, values: (v) => [v.name, v.reference, v.date ?? ""] },
+  },
+  "order-ready": {
+    subject: (v) => `Your order ${v.reference} is finished`,
+    text: (v) => [`We have finished and checked ${outfit(v)}.`, v.left ? `${v.left} is left to pay.` : null, "We tell you when it leaves us."],
+    button: "Open your order", photo: dressForm,
+    whatsapp: { name: "afsaira_order_ready", words: `Hello {{1}}, your AFSAIRA order {{2}} is finished and checked. We tell you when it leaves us. ${stop}`, values: (v) => [v.name, v.reference] },
+  },
+  "order-sent": {
+    subject: (v) => `Your order ${v.reference} is on its way`,
+    text: (v) => [`We have sent ${outfit(v)}.`, v.courier && `It is with ${v.courier}.${v.tracking ? ` The tracking number is ${v.tracking}.` : ""}`],
+    button: "Follow your parcel", photo: parcel,
+    whatsapp: { name: "afsaira_order_sent", words: `Hello {{1}}, your AFSAIRA order {{2}} is on its way with {{3}}. You can follow it on our website. ${stop}`, values: (v) => [v.name, v.reference, v.courier ?? "AFSAIRA"] },
+  },
+  "order-delivered": {
+    subject: (v) => `Your order ${v.reference} has arrived`,
+    text: (v) => [`We are told that ${outfit(v)} has reached you. We hope you love wearing it.`, "If something is not right, or it has not arrived, please contact us soon."],
+    button: "Open your order", photo: lehengaTwirl,
+    whatsapp: { name: "afsaira_order_delivered", words: `Hello {{1}}, your AFSAIRA order {{2}} has been delivered. If something is not right, please tell us soon. ${stop}`, values: (v) => [v.name, v.reference] },
+  },
+  "order-cancelled": {
+    subject: (v) => `Your order ${v.reference} is cancelled`,
+    text: (v) => [`Your order for ${v.garment.toLowerCase()} is cancelled.`, "If you have paid something, or did not expect this, please contact us."],
+    button: "Open your order", photo: bandhani,
+    whatsapp: { name: "afsaira_order_cancelled", words: `Hello {{1}}, your AFSAIRA order {{2}} is cancelled. If you have paid something or did not expect this, please contact us. ${stop}`, values: (v) => [v.name, v.reference] },
+  },
+  "visit-confirmed": {
+    subject: (v) => `Your appointment on ${v.date}`,
+    text: (v) => [`Your appointment is confirmed for ${v.date} at ${v.time}.`, `Where: ${v.place}`, "If you cannot come, please tell us."],
+    button: "See your appointments", photo: measuring,
+    whatsapp: { name: "afsaira_visit_confirmed", words: `Hello {{1}}, your AFSAIRA appointment is confirmed for {{2}} at {{3}}. If you cannot come, please tell us. ${stop}`, values: (v) => [v.name, v.date ?? "", v.time ?? ""] },
+  },
+  "visit-cancelled": {
+    subject: () => "Your appointment is cancelled",
+    text: (v) => [v.date ? `Your appointment on ${v.date} is cancelled.` : "Your appointment is cancelled.", "Contact us to find another time."],
+    button: "Ask for another time", photo: tapeHands,
+    whatsapp: { name: "afsaira_visit_cancelled", words: `Hello {{1}}, your AFSAIRA appointment is cancelled. Please contact us to find another time. ${stop}`, values: (v) => [v.name] },
+  },
+} satisfies Record<string, CustomerMessage>;
+
+type StaffMessage = { subject: (v: Vars) => string; text: (v: Vars) => (string | false | null | undefined)[] };
+
+/** Alerts to AFSAIRA itself, by email. They leave the customer's name and number out. */
+export const staffMessages = {
+  "staff-enquiry": { subject: (v) => `New enquiry ${v.reference}`, text: (v) => [`Someone would like a ${v.garment.toLowerCase()}.`] },
+  "staff-answer": { subject: (v) => `${v.reference}: quotation ${v.answer}`, text: (v) => [`The customer ${v.answer === "approved" ? "approved the quotation" : v.answer === "declined" ? "declined the quotation" : "asked for changes to the quotation"}.`] },
+  "staff-payment": { subject: (v) => `${v.reference}: ${v.amount} paid online`, text: (v) => [`${v.amount} has arrived through Razorpay.`, v.problem ?? (v.left ? `${v.left} is left to pay.` : "Nothing is left to pay.")] },
+  "staff-visit": { subject: () => "New appointment request", text: (v) => [`Someone asked for an appointment${v.purpose ? `: ${v.purpose.toLowerCase()}` : ""}${v.date ? `, on ${v.date}` : ""}.`] },
+  "staff-visit-off": { subject: () => "A customer cancelled an appointment", text: (v) => [v.date ? `The appointment on ${v.date} was cancelled by the customer.` : "An appointment request was cancelled by the customer."] },
+  "staff-reply": { subject: () => "A customer wrote on WhatsApp", text: (v) => [v.reference && `About ${v.reference}:`, v.answer ?? "They sent something that is not text, such as a picture.", "Answer them from the page below. Replies to our automatic updates arrive only here."] },
+  "staff-parcel": { subject: (v) => `${v.reference}: problem with the parcel`, text: (v) => [`${v.courier ?? "The courier"} reports: ${v.problem}.`, "Look in Shiprocket for what to do next."] },
+} satisfies Record<string, StaffMessage>;
+
+export type CustomerEvent = keyof typeof customerMessages;
+export type StaffEvent = keyof typeof staffMessages;
+export type MessageEvent = CustomerEvent | StaffEvent;
+export const isStaffEvent = (event: string): event is StaffEvent => Object.hasOwn(staffMessages, event);
+
+/** Short names for the staff's list of messages. */
+export const messageNames: Record<MessageEvent, string> = {
+  "enquiry-received": "Enquiry received", "quotation-ready": "Quotation ready", "advance-needed": "Advance needed", "order-confirmed": "Order confirmed",
+  "payment-received": "Payment received", "refund-made": "Refund made", "date-changed": "New date", "order-ready": "Outfit finished", "order-sent": "On its way",
+  "order-delivered": "Delivered", "order-cancelled": "Order cancelled", "visit-confirmed": "Appointment confirmed", "visit-cancelled": "Appointment cancelled",
+  "staff-enquiry": "Alert: new enquiry", "staff-answer": "Alert: quotation answered", "staff-payment": "Alert: paid online", "staff-visit": "Alert: appointment request",
+  "staff-visit-off": "Alert: appointment cancelled", "staff-parcel": "Alert: parcel problem", "staff-reply": "Alert: WhatsApp reply",
+};

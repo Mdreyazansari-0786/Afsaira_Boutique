@@ -4,7 +4,8 @@ import type { ActionData } from "@/lib/admin/shapes";
 import { garmentMeasures, garmentChoices, measures, units, type GarmentChoice, type MeasureId, type Unit } from "@/lib/enquiry/options";
 import { indianMobile, todayInIndia } from "@/lib/enquiry/schema";
 import { appointmentPurposes, appointmentStatuses, enquiryStatus, enquiryStatuses, type EnquiryStatus } from "@/lib/orders/stages";
-import { describe, garmentName, isExpired, label, readQuotation, stateOf, when } from "../orders";
+import { aboutEnquiry, aboutVisit, queue } from "../messages/queue";
+import { describe, formatDay, garmentName, isExpired, label, readQuotation, setWhatsApp, stateOf, when } from "../orders";
 import { pictures as cloudinary, database, users } from "../services";
 import { readPage } from "./list";
 import { record, type Staff } from "./staff";
@@ -121,6 +122,7 @@ export async function getEnquiryForStaff(id: string) {
     state: stateOf(status, order),
     details: answers(doc),
     pictures: ((doc.get("pictures") as unknown[] | undefined) ?? []).length,
+    whatsapp: doc.get("consent.whatsapp") === true,
     note: (doc.get("staffNote") as string | null | undefined) ?? "",
     quotationId: (doc.get("quotationId") as string | undefined) ?? null,
     quotations: quotes.docs
@@ -170,6 +172,15 @@ export async function setEnquiryStatus(staff: Staff, { enquiry, to }: ActionData
   });
 }
 
+/** For a customer who tells staff, or replies STOP. Staff can only turn updates off, never on. */
+export async function stopWhatsApp(staff: Staff, { enquiry }: ActionData<"enquiry.no-whatsapp">) {
+  const done = await setWhatsApp(enquiry, false, (doc, t) => {
+    record(t, staff, `Stopped WhatsApp updates for ${doc.get("reference")}`);
+    return true;
+  });
+  return done ? "saved" : "not-found";
+}
+
 export async function saveEnquiryNote(staff: Staff, { enquiry, note }: ActionData<"enquiry.note">) {
   return database().runTransaction(async (t) => {
     const doc = await t.get(enquiries().doc(enquiry));
@@ -211,6 +222,7 @@ export async function sendQuotation(staff: Staff, data: ActionData<"quotation.se
     t.create(quotation, { number, status: "sent", items, total, advance, expectedBy, validUntil, message, response: null, sentAt: Timestamp.now(), sentBy: staff.name });
     t.update(ref, { status: "quoted", quotationId: quotation.id, updatedAt: Timestamp.now() });
     record(t, staff, `Sent quotation ${number} for ${doc.get("reference")}`);
+    queue(t, "quotation-ready", aboutEnquiry(doc), { date: formatDay(validUntil) });
     return "saved";
   });
 }
@@ -274,7 +286,9 @@ export async function confirmAppointment(staff: Staff, { appointment, date, time
     const doc = await t.get(appointments().doc(appointment));
     if (!doc.exists) return "not-found";
     if (doc.get("status") !== "requested" && doc.get("status") !== "confirmed") return "changed";
+    const linked = doc.get("enquiryId") ? await t.get(enquiries().doc(doc.get("enquiryId") as string)) : undefined;
     t.update(doc.ref, { status: "confirmed", confirmed: { date, time: clock(time), place }, updatedAt: Timestamp.now() });
+    queue(t, "visit-confirmed", aboutVisit(doc, linked), { date: formatDay(date), time: clock(time), place });
     record(t, staff, `Confirmed an appointment on ${date}${doc.get("reference") ? ` for ${doc.get("reference")}` : ""}`);
     return "saved";
   });
@@ -287,7 +301,10 @@ export async function finishAppointment(staff: Staff, { appointment, to }: Actio
     const status = doc.get("status");
     if (status === to) return "saved";
     if (status !== "confirmed" && !(status === "requested" && to === "cancelled")) return "changed";
+    const linked = doc.get("enquiryId") ? await t.get(enquiries().doc(doc.get("enquiryId") as string)) : undefined;
     t.update(doc.ref, { status: to, ...(to === "cancelled" && { cancelledBy: "staff" }), updatedAt: Timestamp.now() });
+    const day = doc.get("confirmed.date") as string | undefined;
+    if (to === "cancelled") queue(t, "visit-cancelled", aboutVisit(doc, linked), { date: day ? formatDay(day) : null });
     record(t, staff, `${to === "completed" ? "Marked an appointment as done" : "Cancelled an appointment"}${doc.get("reference") ? ` for ${doc.get("reference")}` : ""}`);
     return "saved";
   });

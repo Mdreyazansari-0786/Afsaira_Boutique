@@ -3,7 +3,7 @@ import { ContactList } from "@/components/ui/contact-list";
 import { stitchingPage } from "@/content/stitching-form";
 import { garmentChoices } from "@/lib/enquiry/options";
 import { pageMetadata } from "@/lib/page-metadata";
-import { accountsAreOpen, bookingIsOpen } from "@/lib/server/services";
+import { accountsAreOpen, bookingIsOpen, channels } from "@/lib/server/services";
 import { getCustomer } from "@/lib/server/session";
 
 export const metadata = pageMetadata({
@@ -38,6 +38,7 @@ export default async function CustomStitchingPage({ searchParams }: PageProps<"/
         open={open}
         garment={garmentChoices.find((id) => id === garment)}
         accounts={accountsAreOpen()}
+        updates={Boolean(channels().whatsapp)}
         customer={customer && { name: customer.name, phone: customer.phone ?? "", email: customer.email }}
       />
     </div>

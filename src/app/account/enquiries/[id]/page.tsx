@@ -1,12 +1,15 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { PayPanel } from "@/components/account/pay-panel";
 import { QuotationPanel } from "@/components/account/quotation-panel";
+import { UpdatesChoice } from "@/components/account/updates-choice";
 import { PhotoStack } from "@/components/three-d/photo-stack";
 import { StageFlow } from "@/components/three-d/stage-flow";
 import { garmentPhotos } from "@/content/garment-photos";
 import { fabricPhotos, occasionPhotos } from "@/content/stitching-form";
 import { deliveryMethods, isStage } from "@/lib/orders/stages";
 import { formatDay, formatRupees, getEnquiry, type EnquiryView, type QuotationView } from "@/lib/server/orders";
+import { channels, paymentsMode } from "@/lib/server/services";
 import { requireCustomer } from "@/lib/server/session";
 
 export const metadata: Metadata = { title: "Your enquiry", robots: { index: false } };
@@ -90,6 +93,9 @@ export default async function EnquiryPage({ params }: PageProps<"/account/enquir
   const enquiry = await getEnquiry(customer.uid, id);
   if (!enquiry) notFound();
   const { order, choices, state } = enquiry;
+  const paying = paymentsMode();
+  const due = order?.due;
+  const dueWords = due && formatRupees(due.amount);
   const photo = <T extends object>(set: T, key: string, or: keyof T) => ({ ...(set[(Object.hasOwn(set, key) ? key : or) as keyof T] as object), alt: "" });
   const photos = [photo(garmentPhotos, choices.garment, "other"), photo(fabricPhotos, choices.fabric, "consult"), photo(occasionPhotos, choices.occasion, "other")];
 
@@ -101,6 +107,7 @@ export default async function EnquiryPage({ params }: PageProps<"/account/enquir
           <p className="text-muted mt-4">{enquiry.reference}{enquiry.sentAt && `, sent ${formatDay(enquiry.sentAt)}`}</p>
           <p className="display-3 mt-9">{state.label}</p>
           <p className="mt-2 max-w-[48ch] lg:text-lg">{state.text}</p>
+          {(enquiry.whatsapp || channels().whatsapp) && <UpdatesChoice enquiry={id} on={enquiry.whatsapp} />}
         </div>
         <PhotoStack photos={photos as React.ComponentProps<typeof PhotoStack>["photos"]} sizes="(min-width: 64rem) 28vw, 80vw" className="mx-auto w-full max-w-xs lg:col-span-5 lg:max-w-sm" />
       </header>
@@ -129,11 +136,21 @@ export default async function EnquiryPage({ params }: PageProps<"/account/enquir
               </>
             )}
             {order.stage === "awaiting-advance" && (
-              <><dt className="text-muted">Advance</dt><dd>{formatRupees(order.advance)}. We contact you to arrange it. You cannot pay on this website yet.</dd></>
+              <><dt className="text-muted">Advance</dt><dd>{formatRupees(order.advance)}{paying === "off" && ". We contact you to arrange it."}</dd></>
+            )}
+            {order.parcel && (
+              <><dt className="text-muted">Parcel</dt><dd>{order.parcel.status}. <a href={order.parcel.link} target="_blank" rel="noreferrer" className="stitch-link font-medium" data-on="">Track it with the courier<span className="sr-only"> (opens in a new tab)</span></a></dd></>
             )}
             <dt className="text-muted">Going to</dt>
             <dd className="break-words">{[order.address.name, order.address.line1, order.address.line2, order.address.city, order.address.state, order.address.pincode].filter(Boolean).join(", ")}</dd>
           </dl>
+          {paying !== "off" && (
+            <PayPanel
+              order={id} amount={due?.amount ?? null} test={paying === "test"}
+              title={due?.part === "advance" ? "Pay the advance" : "Pay what is left"} button={`Pay ${dueWords ?? ""}`}
+              text={due?.part === "advance" ? `We start work once your advance of ${dueWords} has arrived.` : `${dueWords} is left to pay. You can pay it now or when your outfit is ready.`}
+            />
+          )}
         </section>
       )}
 
@@ -143,7 +160,7 @@ export default async function EnquiryPage({ params }: PageProps<"/account/enquir
           <QuotationPanel
             key={quotation.id} enquiry={id} quotation={quotation} emailVerified={customer.emailVerified}
             address={customer.address ?? { name: customer.name, phone: customer.phone ?? "", line1: "", line2: "", city: "", state: "", pincode: "" }}
-            words={{ total: formatRupees(quotation.total), advance: quotation.advance ? formatRupees(quotation.advance) : null }}
+            words={{ total: formatRupees(quotation.total), advance: quotation.advance ? formatRupees(quotation.advance) : null, online: paying !== "off" }}
           />
         )}
       />

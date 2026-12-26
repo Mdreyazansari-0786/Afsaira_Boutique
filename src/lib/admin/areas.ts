@@ -21,6 +21,7 @@ export const adminNav: { title: string; links: Link[] }[] = [
       { label: "Appointments", href: "/admin/appointments", need: ["enquiries"] },
       { label: "Measurements", href: "/admin/measurements", need: ["enquiries"] },
       { label: "Customers", href: "/admin/customers", need: ["enquiries"] },
+      { label: "Messages", href: "/admin/messages", need: ["enquiries", "orders"] },
     ],
   },
   {
@@ -44,6 +45,7 @@ export const adminNav: { title: string; links: Link[] }[] = [
       { label: "Gallery", href: "/admin/gallery", need: ["website"] },
       { label: "Catalogue", href: "/admin/catalogue", need: ["website"] },
       { label: "Staff", href: "/admin/staff", owner: true },
+      { label: "Set-up", href: "/admin/setup", owner: true },
     ],
   },
 ];

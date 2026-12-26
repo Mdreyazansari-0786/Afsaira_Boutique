@@ -124,7 +124,8 @@ export default async function EnquiryPage({ params }: PageProps<"/admin/enquirie
 
         <div className="grid min-w-0 content-start gap-14">
           <Panel title="Customer">
-            <Facts rows={[["Name", customer.name], ["Mobile", <Call key="call" phone={customer.phone} />], ["Email", customer.email], ["Account", enquiry.hasAccount ? "Yes" : "Not yet"]]} />
+            <Facts rows={[["Name", customer.name], ["Mobile", <Call key="call" phone={customer.phone} />], ["Email", customer.email], ["Account", enquiry.hasAccount ? "Yes" : "Not yet"], ["WhatsApp updates", enquiry.whatsapp ? "Yes, they agreed" : "No"]]} />
+            {enquiry.whatsapp && <ActionButton action="enquiry.no-whatsapp" data={{ enquiry: id }} label="Stop WhatsApp updates" look="quiet" sure="Only the customer can switch them on again, in their account." />}
           </Panel>
           <Panel title="Staff note">
             <ActionForm action="enquiry.note" fixed={{ enquiry: id }} submit="Save note" fields={[{ name: "note", label: "Only staff see this", rows: 5, start: enquiry.note, maxLength: 2000 }]} />

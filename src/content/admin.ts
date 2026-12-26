@@ -21,6 +21,7 @@ export const taskPhotos = {
   making: { image: machine },
   ready: { image: dressForm },
   unpaid: { image: parcel },
+  unsent: { image: embroidery },
 } satisfies Record<string, StackPhoto>;
 
 export const overviewPhotos: StackPhoto[] = [{ image: embroidery }, { image: machine }, { image: silkPaisley }];

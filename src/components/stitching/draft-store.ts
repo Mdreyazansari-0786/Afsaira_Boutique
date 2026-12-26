@@ -23,7 +23,7 @@ function read(): Saved {
     if (saved?.draft) {
       const within = (n: unknown) => Math.min(Math.max(Math.trunc(Number(n)) || 0, 0), steps.length - 1);
       // Consent is asked for afresh each time
-      const draft = { ...emptyDraft, ...saved.draft, guardian: false, consent: false, understood: false };
+      const draft = { ...emptyDraft, ...saved.draft, guardian: false, consent: false, understood: false, updates: false };
       current = { draft, step: within(saved.step), reached: within(saved.reached) };
     }
   } catch {

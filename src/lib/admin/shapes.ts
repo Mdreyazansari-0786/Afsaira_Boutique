@@ -24,6 +24,10 @@ const rupees = (min: number, message = "Enter whole rupees, such as 9500.") =>
     .transform(Number)
     .pipe(z.number().min(min, message).max(10_000_000, "This amount is too large."));
 
+/** A size typed as 12, 12.5 or 12,5. */
+const measure = (min: number, max: number, unit: string) =>
+  z.string().trim().max(8).transform((value) => Number(value.replace(",", ".") || "x")).pipe(z.number(`Enter ${min} to ${max} ${unit}.`).min(min, `Enter ${min} to ${max} ${unit}.`).max(max, `Enter ${min} to ${max} ${unit}.`));
+
 const futureDay = z.string().max(10).superRefine((value, ctx) => checkDate(value, "date", (_, message) => ctx.addIssue({ code: "custom", message })));
 const pastDay = z
   .string()
@@ -57,6 +61,7 @@ const kind = z.enum(["gallery", "products"]);
 export const actionShapes = {
   "enquiry.status": z.strictObject({ enquiry: id, to: z.enum(["in-review", "closed"]) }),
   "enquiry.note": z.strictObject({ enquiry: id, note: optionalText(2000) }),
+  "enquiry.no-whatsapp": z.strictObject({ enquiry: id }),
   "enquiry.measure": z
     .strictObject({ enquiry: id, unit: keys(units), values: measuredValues, note: optionalText(500) })
     .transform((value, ctx) => {
@@ -123,6 +128,21 @@ export const actionShapes = {
     note: optionalText(200),
   }),
   "payment.void": z.strictObject({ payment: id, reason: text(200, 3, "Say what was wrong.") }),
+  "parcel.quote": z.strictObject({
+    order: id,
+    weight: measure(0.1, 30, "kg"),
+    length: measure(1, 150, "cm"),
+    breadth: measure(1, 150, "cm"),
+    height: measure(1, 150, "cm"),
+    ewaybill: z.union([z.literal("").transform(() => null), z.string().trim().regex(/^(\d{12}|\d{14})$/, "An e-way bill number has 12 or 14 digits.")]),
+  }),
+  /** The price is sent back so that staff never pay more than they saw. */
+  "parcel.book": z.strictObject({ order: id, courier: z.number().int().positive(), rate: z.number().positive() }),
+  "parcel.pickup": z.strictObject({ order: id }),
+  "parcel.check": z.strictObject({ order: id }),
+  "parcel.cancel": z.strictObject({ order: id }),
+  "message.retry": z.strictObject({ message: id }),
+  "message.drop": z.strictObject({ message: id }),
   "gallery.edit": z.strictObject({ item: id, details: galleryDetails }),
   "products.edit": z.strictObject({ item: id, details: productDetails }),
   "showcase.publish": z.strictObject({ kind, item: id, published: z.boolean() }),

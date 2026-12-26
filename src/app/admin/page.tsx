@@ -5,6 +5,7 @@ import { AdminPage, Empty, Panel, Row, Rows } from "@/components/admin/ui";
 import { PhotoStack } from "@/components/three-d/photo-stack";
 import { overviewPhotos, taskPhotos } from "@/content/admin";
 import { countRequests } from "@/lib/server/admin/enquiries";
+import { countFailedMessages } from "@/lib/server/admin/messages";
 import { countOrders } from "@/lib/server/admin/orders";
 import { may, requireStaff } from "@/lib/server/admin/staff";
 import { formatDay } from "@/lib/server/orders";
@@ -15,9 +16,10 @@ type Task = { photo: keyof typeof taskPhotos; count: number; one: string; many: 
 
 export default async function OverviewPage() {
   const staff = await requireStaff("/admin");
-  const [requests, orders] = await Promise.all([
+  const [requests, orders, unsent] = await Promise.all([
     may(staff, "enquiries") ? countRequests() : null,
     may(staff, ["orders", "money"]) ? countOrders() : null,
+    may(staff, ["enquiries", "orders"]) ? countFailedMessages() : 0,
   ]);
   const makes = may(staff, "orders");
   const tasks: Task[] = [
@@ -35,6 +37,7 @@ export default async function OverviewPage() {
           { photo: "ready", count: orders.ready, one: "outfit ready to send", many: "outfits ready to send", href: makes ? "/admin/delivery" : "/admin/orders" },
         ] as const)
       : []),
+    { photo: "unsent" as const, count: unsent, one: "message not sent", many: "messages not sent", href: "/admin/messages?show=failed" },
   ].filter((task) => task.count > 0);
 
   const facts = [

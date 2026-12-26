@@ -1,4 +1,5 @@
 import "server-only";
+import { createHash, timingSafeEqual } from "node:crypto";
 import type { z } from "zod";
 import { fieldErrors } from "@/lib/orders/schema";
 import { accountsAreOpen } from "./services";
@@ -24,6 +25,20 @@ export const visitor = (request: Request) => request.headers.get("x-forwarded-fo
 /** Logged without any customer details. */
 export function logFailure(what: string, error: unknown) {
   console.error(`${what}:`, error instanceof Error ? error.message : ((error as { message?: string })?.message ?? "unknown error"));
+}
+
+/** Compares two secrets without giving away, by how long it takes, how much of them matched. */
+export function sameSecret(given: string | null | undefined, expected: string | undefined) {
+  if (!given || !expected) return false;
+  const code = (value: string) => createHash("sha256").update(value).digest();
+  return timingSafeEqual(code(given), code(expected));
+}
+
+/** The exact text another service sent, or null when it is larger than such a message can be. */
+export async function readRaw(request: Request, most = 200_000) {
+  if (Number(request.headers.get("content-length") ?? 0) > most) return null;
+  const text = await request.text();
+  return text.length > most ? null : text;
 }
 
 export async function readJson(request: Request) {

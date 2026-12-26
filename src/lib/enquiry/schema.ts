@@ -18,6 +18,8 @@ export type Draft = {
   fit: string; notes: string;
   region: string; city: string; pincode: string; date: string; budget: string;
   guardian: boolean; consent: boolean; understood: boolean;
+  /** Optional: order updates on WhatsApp. */
+  updates: boolean;
 };
 
 export const emptyDraft: Draft = {
@@ -29,7 +31,7 @@ export const emptyDraft: Draft = {
   unit: "in", measurements: {}, measureNote: "",
   fit: "", notes: "",
   region: "", city: "", pincode: "", date: "", budget: "",
-  guardian: false, consent: false, understood: false,
+  guardian: false, consent: false, understood: false, updates: false,
 };
 
 /** Today's date in India as YYYY-MM-DD, whatever clock the device or server uses. */
@@ -150,6 +152,8 @@ const draftShape = z.strictObject({
   fit: line(10), notes: line(1000),
   region: line(10), city: line(60), pincode: line(7), date: line(10), budget: line(12),
   guardian: z.boolean(), consent: z.boolean(), understood: z.boolean(),
+  // Missing when the form was opened before this question existed
+  updates: z.boolean().default(false),
 }) satisfies z.ZodType<Draft>;
 
 /** Checks everything and returns a tidy record holding only what applies to the chosen garment and method. */
@@ -186,7 +190,7 @@ export function readEnquiry(input: unknown) {
         region: d.region, city: d.city.trim(), pincode: text(d.pincode.replace(/\s/g, "")),
         neededBy: text(d.date), budgetInRupees: d.budget.trim() ? Number(d.budget.replace(/[\s,₹]/g, "")) : null,
       },
-      consent: { privacy: true, enquiryNotOrder: true, guardian: d.wearer === "girl" ? true : null },
+      consent: { privacy: true, enquiryNotOrder: true, guardian: d.wearer === "girl" ? true : null, whatsapp: d.updates },
     },
   };
 }

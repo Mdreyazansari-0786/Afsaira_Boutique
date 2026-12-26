@@ -63,7 +63,7 @@ const quote = (id, change = {}) => ({
 const pay = (id, amount, change = {}) => ({ id: randomUUID(), order: id, kind: "received", amount: String(amount), method: "upi", paidOn: inDays(0), note: "", ...change });
 
 const pages = {
-  "/admin/enquiries": ["enquiries"], "/admin/quotations": ["enquiries"], "/admin/appointments": ["enquiries"], "/admin/measurements": ["enquiries"], "/admin/customers": ["enquiries"],
+  "/admin/enquiries": ["enquiries"], "/admin/quotations": ["enquiries"], "/admin/appointments": ["enquiries"], "/admin/measurements": ["enquiries"], "/admin/customers": ["enquiries"], "/admin/messages": ["enquiries", "orders"], "/admin/setup": [],
   "/admin/orders": ["orders", "money"], "/admin/production": ["orders"], "/admin/delivery": ["orders"], "/admin/payments": ["money"], "/admin/reports": ["money"],
   "/admin/gallery": ["website"], "/admin/catalogue": ["website"], "/admin/staff": [],
 };
@@ -411,4 +411,19 @@ test("catalogue pieces show on their collection, lead to the form and never prom
   assert.ok(!(await call("GET", "/collections/girls")).text.includes(name));
   ok(await act(owner, "showcase.remove", { kind: "products", item: id }));
   assert.ok(!(await call("GET", "/collections/women")).text.includes(name));
+});
+
+test("payments, couriers and webhooks are closed until they are set up", async () => {
+  const { id } = await order({ stage: "ready" });
+  no(await call("POST", "/api/account/payments", { order: id, amount: 100 }, { cookie: owner.cookie }), 503, "closed");
+  no(await call("POST", "/api/account/payments/confirm", { order: id }, { cookie: owner.cookie }), 503, "closed");
+  no(await call("POST", "/api/account/whatsapp", { enquiry: id, on: true }, { cookie: owner.cookie }), 503, "closed");
+  assert.equal((await call("POST", "/api/hooks/payments", {})).status, 404);
+  for (const hook of ["parcels", "whatsapp"]) assert.equal((await call("POST", `/api/hooks/${hook}`, {})).status, 401);
+  assert.equal((await call("GET", "/api/cron", undefined, { headers: { Authorization: "Bearer " } })).status, 401);
+  no(await act(staff.orders, "parcel.quote", { order: id, weight: "1", length: "30", breadth: "20", height: "5", ewaybill: "" }), 409, "courier");
+  assert.equal((await db.collection("messages").where("about.id", "==", id).get()).size, 0);
+  assert.ok(!(await call("GET", "/")).headers.get("content-security-policy").includes("razorpay"));
+  const setup = await page(owner, "/admin/setup");
+  assert.match(setup.text, /RAZORPAY_KEY_ID/);
 });

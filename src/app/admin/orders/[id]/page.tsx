@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionButton } from "@/components/admin/action-button";
 import { ActionForm } from "@/components/admin/action-form";
+import { CourierPanel } from "@/components/admin/courier-panel";
 import { AdminPage, Call, Facts, Fold, Measured, Panel, ReferencePictures, WhatsApp } from "@/components/admin/ui";
 import { StageFlow } from "@/components/three-d/stage-flow";
 import { site } from "@/config/site";
@@ -11,6 +12,7 @@ import { deliveryMethods, isStage, orderStages, paymentMethods, stageIds } from 
 import { getOrderForStaff } from "@/lib/server/admin/orders";
 import { may, requireStaff } from "@/lib/server/admin/staff";
 import { formatDay, formatRupees } from "@/lib/server/orders";
+import { courierService, paymentsMode } from "@/lib/server/services";
 
 export const metadata: Metadata = { title: "Order" };
 
@@ -28,6 +30,9 @@ export default async function OrderPage({ params }: PageProps<"/admin/orders/[id
   const left = order.total - order.paid;
   const first = contact.name.split(/\s+/)[0];
   const move = (to: string, label: string, look: "button" | "quiet", sure?: string) => <ActionButton key={to} action="order.stage" data={{ order: id, from: stage, to }} label={label} look={look} sure={sure} />;
+  const parcel = order.parcel;
+  const byShiprocket = Boolean(courierService());
+  const held = parcel?.state === "booked" || parcel?.state === "booking" || parcel?.state === "stuck";
   const sendForm = (
     <ActionForm
       action="order.dispatch" fixed={{ order: id }} submit={stage === "ready" ? "Mark as sent" : "Save delivery"}
@@ -71,7 +76,12 @@ export default async function OrderPage({ params }: PageProps<"/admin/orders/[id
           <div className="mt-6">
             <h3 className="mb-4 font-medium">Send it</h3>
             {left > 0 && <p className="note mb-5">{formatRupees(left)} is still left to pay.</p>}
-            {sendForm}
+            {byShiprocket || held ? (
+              <>
+                <CourierPanel order={id} total={order.total} parcel={parcel} ready />
+                {!held && <div className="mt-6"><Fold label="Send it another way">{sendForm}</Fold></div>}
+              </>
+            ) : sendForm}
           </div>
         )}
       </section>
@@ -85,7 +95,7 @@ export default async function OrderPage({ params }: PageProps<"/admin/orders/[id
                 <p className={p.voided ? "text-muted line-through" : ""}>{p.kind === "refund" && "Refund of "}{formatRupees(p.amount)}, {p.method}, {formatDay(p.paidOn)}</p>
                 {p.note && <p className="text-muted text-[0.9375rem] break-words">{p.note}</p>}
                 <p className="text-muted text-[0.9375rem]">Recorded by {p.by}{p.voided && `. Crossed out: ${p.voided}`}</p>
-                {money && !p.voided && (
+                {money && !p.voided && !p.online && (
                   <Fold label="This is a mistake">
                     <ActionForm action="payment.void" fixed={{ payment: p.id }} submit="Cross it out" fields={[{ name: "reason", label: "What was wrong?", wide: true, maxLength: 200 }]} />
                   </Fold>
@@ -96,7 +106,7 @@ export default async function OrderPage({ params }: PageProps<"/admin/orders/[id
           {money && (
             <div className="mt-6">
               <Fold label="Record a payment" open={stage === "awaiting-advance"}>
-                <p className="text-muted mb-5">Only money that has really arrived or been given back. The website does not take payments yet.</p>
+                <p className="text-muted mb-5">Only money that has really arrived or been given back. {paymentsMode() !== "off" && " Payments through the website appear here by themselves."}</p>
                 <ActionForm
                   action="payment.add" fixed={{ order: id }} withId again submit="Record it" done="Recorded."
                   fields={[
@@ -114,6 +124,7 @@ export default async function OrderPage({ params }: PageProps<"/admin/orders/[id
         </Panel>
 
         <Panel title="Delivery">
+          {parcel?.state === "booked" && stage !== "ready" && <div className="mb-8"><CourierPanel order={id} total={order.total} parcel={parcel} /></div>}
           <Facts
             rows={[
               ["To", address.name], ["Mobile", <Call key="call" phone={address.phone} />],
@@ -146,7 +157,7 @@ export default async function OrderPage({ params }: PageProps<"/admin/orders/[id
 
         {makes && stage !== "cancelled" && stage !== "dispatched" && stage !== "delivered" && (
           <Panel title="Cancel">
-            <p>The customer sees that the order is cancelled. Any money to give back has to be returned and recorded by you.</p>
+            <p>The customer sees that the order is cancelled. Money is never given back by itself: refund online payments in Razorpay, and return and record any other payment yourself.</p>
             <div className="mt-4">
               <Fold label="Cancel this order">
                 <ActionForm action="order.cancel" fixed={{ order: id }} submit="Cancel the order" fields={[{ name: "reason", label: "Reason, for staff only", rows: 3, maxLength: 500 }]} />

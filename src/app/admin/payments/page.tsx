@@ -3,6 +3,7 @@ import { AdminPage, Empty, More, Panel, Row, Rows } from "@/components/admin/ui"
 import { listPayments, ordersAt, orderViews } from "@/lib/server/admin/orders";
 import { requireStaff } from "@/lib/server/admin/staff";
 import { formatDay, formatRupees } from "@/lib/server/orders";
+import { paymentsMode } from "@/lib/server/services";
 
 export const metadata: Metadata = { title: "Payments" };
 
@@ -12,7 +13,7 @@ export default async function PaymentsPage({ searchParams }: PageProps<"/admin/p
   const [{ rows, more }, open] = await Promise.all([listPayments(typeof after === "string" ? after : undefined), ordersAt([...orderViews.open.stages, "delivered"])]);
   const due = open.filter((o) => (o.stage === "awaiting-advance" || o.stage === "ready" || o.stage === "dispatched" || o.stage === "delivered") && o.paid < o.total);
   return (
-    <AdminPage title="Payments" lead={<p>Money you have received and noted here. The website does not take payments yet. To record one, open the order.</p>}>
+    <AdminPage title="Payments" lead={<p>{paymentsMode() === "off" ? "Money you have received and noted here. Online payment is switched off." : `Online payments and refunds appear here by themselves${paymentsMode() === "test" ? ", in test mode: no real money moves" : ""}.`} To record another payment, open the order.</p>}>
       <Panel title="Due now" className="mt-10">
         {due.length === 0 && <p className="text-muted">Nobody owes a payment right now.</p>}
         <Rows>

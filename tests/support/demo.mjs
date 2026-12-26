@@ -2,6 +2,7 @@
 // leaves the computer, and everything disappears when it stops.
 import { spawn } from "node:child_process";
 import { cloudinaryUrl, startCloudinary } from "./cloudinary.mjs";
+import { cronSecret, serviceEnv, startServices } from "./services.mjs";
 import { addEnquiry, addOrder, addPayment, addQuotation, addStaff, addUser, inDays, db } from "./sample.mjs";
 
 const uid = await addUser({ email: "asha@example.com" });
@@ -40,6 +41,8 @@ await addStaff(await addUser({ email: "tailor@example.com", name: "Sample Tailor
 
 const CLOUD = 3198;
 await startCloudinary(CLOUD);
+const SERVICES = 3197;
+const world = await startServices(SERVICES);
 console.log(`
   AFSAIRA demo, with sample data only
 
@@ -54,13 +57,24 @@ console.log(`
   Reference  AF-5678923
   Mobile     9876543210
 
-  Emails are not really sent: their links are printed here. Press Ctrl+C to stop.
+  Payments, messages and couriers use stand-ins on this computer: no money,
+  message or parcel moves. Try "Pay" on the Lehenga that waits for its advance
+  (AF-8923456), or book a courier for the Gown as the owner.
+
+  Emails are not really sent: they are printed here. Press Ctrl+C to stop.
 `);
+let shown = 0;
+setInterval(() => {
+  for (const mail of world.emails.slice(shown)) console.log(`\n  Email to ${mail.to.join(", ")}: ${mail.subject}\n${mail.text.replace(/^/gm, "    ")}`);
+  shown = world.emails.length;
+}, 1000);
+// The job that a real host runs on a schedule
+setInterval(() => fetch("http://localhost:3000/api/cron", { headers: { Authorization: `Bearer ${cronSecret}` } }).catch(() => {}), 60_000);
 const site = spawn(process.execPath, ["node_modules/next/dist/bin/next", "dev", "-p", "3000"], {
   stdio: "inherit",
   env: {
     ...process.env, ENQUIRIES_OPEN: "true", ACCOUNTS_OPEN: "true", FIREBASE_PROJECT_ID: process.env.GCLOUD_PROJECT ?? "demo-afsaira",
-    FIREBASE_WEB_API_KEY: "demo-key", FIREBASE_CLIENT_EMAIL: "", FIREBASE_PRIVATE_KEY: "", CLOUDINARY_URL: cloudinaryUrl(CLOUD), NEXT_PUBLIC_SITE_URL: "http://localhost:3000",
+    FIREBASE_WEB_API_KEY: "demo-key", FIREBASE_CLIENT_EMAIL: "", FIREBASE_PRIVATE_KEY: "", CLOUDINARY_URL: cloudinaryUrl(CLOUD), NEXT_PUBLIC_SITE_URL: "http://localhost:3000", ...serviceEnv(SERVICES),
   },
 });
 site.on("exit", (code) => process.exit(code ?? 0));
