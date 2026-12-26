@@ -21,6 +21,10 @@ Copy `.env.example` to `.env.local` to change settings. Never commit real keys.
 | Phone, WhatsApp, email, address, hours, Instagram, names | `src/config/site.ts` |
 | Homepage text and pictures | `src/content/home.ts` |
 | Menu and footer links | `src/config/navigation.ts` |
+| Collection pages and garments | `src/content/collections.ts`, `src/content/garments.ts` |
+| Gallery pictures | `src/content/gallery.ts` |
+| About and Contact text | `src/content/pages.ts` |
+| Policies | `src/content/policies.ts` |
 | "Coming soon" pages | `src/config/upcoming.ts` |
 | Colours and text sizes | top of `src/app/globals.css` |
 
@@ -35,8 +39,12 @@ Missing contact details show as "To be added" until they are filled in.
 
 The fabric pictures in `src/assets/silk` were rendered from the same cloth. They are placeholders for photographs of AFSAIRA's own work.
 
+## Policies are drafts
+
+The four policies have not been reviewed by a lawyer. Text in `[[double brackets]]` is a decision AFSAIRA still has to make and shows on the site as "To confirm". To publish one, resolve every bracket, have it reviewed, then set `effectiveFrom`. This removes the draft notice and lets search engines list the page.
+
 ## Status
 
-Phase 1 (foundation and homepage) is built. Not built yet: content pages and policies, the custom stitching form, accounts, admin, payments, messaging and delivery. Nothing on the site collects or stores customer data.
+Built: foundation and homepage (Phase 1); About, collections, gallery, contact and draft policies (Phase 2). Not built yet: the custom stitching form, accounts, admin, payments, messaging and delivery. Nothing on the site collects or stores customer data.
 
 Before launch: replace placeholders, set `NEXT_PUBLIC_SITE_URL`, then set `SITE_INDEXABLE=true` so search engines can list the site.

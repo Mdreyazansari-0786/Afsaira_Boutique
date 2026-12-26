@@ -12,7 +12,6 @@
 
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
-  --breakpoint-xs: 26rem;
 }
 
 @theme inline {
@@ -215,6 +214,44 @@
 
   .rise {
     display: block;
+  }
+
+  .faq summary {
+    list-style: none;
+  }
+
+  .faq summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .faq summary .display-3 {
+    font-family: var(--font-serif);
+    font-variation-settings: "opsz" 20;
+  }
+
+  .faq-mark::before,
+  .faq-mark::after {
+    content: "";
+    position: absolute;
+    top: calc(50% - 0.75px);
+    width: 100%;
+    height: 1.5px;
+    background: currentColor;
+    transition: transform 200ms var(--ease-out);
+  }
+
+  .faq:not([open]) .faq-mark::after {
+    transform: rotate(90deg);
+  }
+
+  .lightbox {
+    transition: opacity 200ms ease;
+  }
+
+  .lightbox[open] {
+    @starting-style {
+      opacity: 0;
+    }
   }
 
   .placeholder-tag {

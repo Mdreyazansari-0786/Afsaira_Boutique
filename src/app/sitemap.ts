@@ -2,6 +2,8 @@ import type { MetadataRoute } from "next";
 import { site } from "@/config/site";
 
 /** Finished pages only. Add each page here when it replaces its "coming soon" version. */
+const paths = ["", "/about", "/collections/women", "/collections/girls", "/gallery", "/contact"];
+
 export default function sitemap(): MetadataRoute.Sitemap {
-  return [{ url: site.url, changeFrequency: "monthly", priority: 1 }];
+  return paths.map((path) => ({ url: `${site.url}${path}`, changeFrequency: "monthly", priority: path ? 0.7 : 1 }));
 }

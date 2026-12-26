@@ -1,0 +1,61 @@
+import { Fragment } from "react";
+import type { Policy } from "@/content/policies";
+
+const slugify = (title: string) => title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
+/** Turns [[details still to supply]] into visible markers. */
+function Text({ children }: { children: string }) {
+  return children.split(/\[\[(.+?)\]\]/).map((part, i) =>
+    i % 2 ? (
+      <mark key={i} className="text-accent border-b border-dashed bg-transparent font-medium">
+        [To confirm: {part}]
+      </mark>
+    ) : (
+      <Fragment key={i}>{part}</Fragment>
+    ),
+  );
+}
+
+export function PolicyPage({ policy }: { policy: Policy }) {
+  return (
+    <article className="wrap pt-36 pb-24 lg:pt-44 lg:pb-36">
+      <h1 className="display-2 max-w-[16ch]">{policy.title}</h1>
+      <p className="mt-5 max-w-[56ch] lg:text-lg">{policy.description}</p>
+      {policy.effectiveFrom ? (
+        <p className="text-muted mt-4">In force from {policy.effectiveFrom}.</p>
+      ) : (
+        <p role="note" className="border-gold mt-9 max-w-[64ch] border border-dashed px-6 py-5">
+          <strong className="font-semibold">Draft, not in force.</strong> This page shows how we plan to work. Points
+          marked &ldquo;To confirm&rdquo; are still being decided, and the text will be reviewed before online booking opens.
+        </p>
+      )}
+      <div className="mt-14 grid gap-x-12 gap-y-12 lg:mt-20 lg:grid-cols-12">
+        <nav aria-label="On this page" className="lg:col-span-4">
+          <ol className="lg:sticky lg:top-28">
+            {policy.sections.map((section) => (
+              <li key={section.title}>
+                <a href={`#${slugify(section.title)}`} className="group text-muted inline-flex min-h-9 items-center">
+                  <span className="stitch-link">{section.title}</span>
+                </a>
+              </li>
+            ))}
+          </ol>
+        </nav>
+        <div className="space-y-12 lg:col-span-7 lg:col-start-6">
+          {policy.sections.map((section) => (
+            <section key={section.title} id={slugify(section.title)} className="space-y-4">
+              <h2 className="display-3">{section.title}</h2>
+              {section.text?.map((p) => <p key={p} className="max-w-[66ch]"><Text>{p}</Text></p>)}
+              {section.list && (
+                <ul className="marker:text-gold max-w-[64ch] list-disc space-y-2 pl-5">
+                  {section.list.map((item) => <li key={item}><Text>{item}</Text></li>)}
+                </ul>
+              )}
+              {section.after?.map((p) => <p key={p} className="max-w-[66ch]"><Text>{p}</Text></p>)}
+            </section>
+          ))}
+        </div>
+      </div>
+    </article>
+  );
+}

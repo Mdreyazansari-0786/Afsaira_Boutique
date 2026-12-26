@@ -11,6 +11,8 @@ import { Wordmark } from "./wordmark";
 
 export function Header() {
   const pathname = usePathname();
+  const isCurrent = (href: string) =>
+    pathname === href || (href === "/#collections" && pathname.startsWith("/collections/"));
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
@@ -37,10 +39,10 @@ export function Header() {
               <li key={item.href}>
                 <Link
                   href={item.href}
-                  aria-current={pathname === item.href ? "page" : undefined}
+                  aria-current={pathname === item.href ? "page" : isCurrent(item.href) ? "true" : undefined}
                   className="group flex min-h-11 items-center text-[0.9375rem]"
                 >
-                  <span className="stitch-link" data-on={pathname === item.href ? "" : undefined}>
+                  <span className="stitch-link" data-on={isCurrent(item.href) ? "" : undefined}>
                     {item.label}
                   </span>
                 </Link>

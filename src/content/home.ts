@@ -3,11 +3,7 @@ import bridal from "@/assets/silk/bridal.webp";
 import ethnic from "@/assets/silk/ethnic.webp";
 import festive from "@/assets/silk/festive.webp";
 import girls from "@/assets/silk/girls.webp";
-import studyBurgundy from "@/assets/silk/study-burgundy.webp";
-import studyChampagne from "@/assets/silk/study-champagne.webp";
-import studyEspresso from "@/assets/silk/study-espresso.webp";
-import studyIvory from "@/assets/silk/study-ivory.webp";
-import studyRose from "@/assets/silk/study-rose.webp";
+import { galleryItems } from "./gallery";
 
 /** All homepage wording and pictures. Edit text here; no layout code needed. */
 
@@ -58,7 +54,7 @@ export const categories: { title: string; note: string; items: Category[] } = {
     {
       title: "Women's Ethnic Wear",
       text: "Kurtis, suits, salwar suits and palazzos.",
-      href: "/collections/women",
+      href: "/collections/women#ethnic",
       image: ethnic,
       alt: "Champagne silk with burgundy embroidery",
       shape: "tall",
@@ -66,7 +62,7 @@ export const categories: { title: string; note: string; items: Category[] } = {
     {
       title: "Festive Collection",
       text: "Colour and embroidery for the days you dress up.",
-      href: "/collections/women",
+      href: "/collections/women#festive",
       image: festive,
       alt: "Burgundy silk with a gold embroidered hem",
       shape: "wide",
@@ -74,7 +70,7 @@ export const categories: { title: string; note: string; items: Category[] } = {
     {
       title: "Bridal & Occasion Wear",
       text: "Lehengas, blouses and gowns, fitted to you.",
-      href: "/collections/women",
+      href: "/collections/women#bridal",
       image: bridal,
       alt: "Deep red silk falling in heavy folds with a gold border",
       shape: "wide",
@@ -94,13 +90,7 @@ export const gallery = {
   title: "Design gallery",
   text: "Colours and borders to start a conversation. Photographs of finished pieces will take their place.",
   link: { label: "Visit the design gallery", href: "/gallery" },
-  items: [
-    { image: studyIvory, caption: "Ivory with gold thread" },
-    { image: studyBurgundy, caption: "Burgundy with a vine border" },
-    { image: studyChampagne, caption: "Champagne with burgundy thread" },
-    { image: studyEspresso, caption: "Espresso with gold flowers" },
-    { image: studyRose, caption: "Rose with pale gold thread" },
-  ],
+  items: galleryItems.slice(0, 5),
 };
 
 export const howItWorks = {
