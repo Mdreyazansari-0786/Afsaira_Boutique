@@ -22,7 +22,7 @@ export function Gallery() {
                   src={item.image}
                   alt=""
                   sizes="(min-width: 64rem) 416px, 72vw"
-                  className="aspect-9/11 w-full object-cover"
+                  className="aspect-9/11 w-full object-cover object-top"
                 />
                 <figcaption className="mt-4 flex flex-wrap items-center justify-between gap-2">
                   {item.caption}
