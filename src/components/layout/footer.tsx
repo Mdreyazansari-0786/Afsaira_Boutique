@@ -1,6 +1,5 @@
-import Image from "next/image";
 import Link from "next/link";
-import logo from "@/assets/logo.webp";
+import { Emblem } from "@/components/three-d/emblem";
 import { ContactList } from "@/components/ui/contact-list";
 import { exploreNav, policyNav, type NavLink } from "@/config/navigation";
 import { site } from "@/config/site";
@@ -28,7 +27,9 @@ export function Footer() {
     <footer className="on-espresso">
       <div className="wrap grid gap-x-10 gap-y-14 py-20 md:grid-cols-2 lg:grid-cols-[1.1fr_1fr_1fr_1.3fr] lg:py-28">
         <div>
-          <Image src={logo} alt={site.fullName} sizes="240px" className="w-52 lg:w-60" />
+          <div className="w-52 lg:w-60">
+            <Emblem width={240} alt={site.fullName} />
+          </div>
         </div>
         <LinkColumn title="Explore" links={exploreNav} />
         <LinkColumn title="Policies" links={policyNav} />

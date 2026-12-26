@@ -30,7 +30,7 @@ export function Header() {
       {/* The hero silk hangs from below this. 99.5%, not solid: Chromium crops a WebGL
           canvas wrongly when a fully opaque fixed element covers part of it. */}
       <div className="bg-page/[99.5%] absolute inset-0 border-b border-transparent transition-colors duration-250 ease-out group-data-scrolled/header:border-line" />
-      <div className="wrap relative flex h-18 items-center justify-between gap-6">
+      <div className="wrap relative flex h-18 items-center justify-between gap-2 sm:gap-6">
         <Wordmark />
 
         <nav aria-label="Main" className="hidden lg:block">

@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { categories, type Category } from "@/content/home";
 
-function CategoryCard({ item }: { item: Category }) {
+function CategoryCard({ item, turn }: { item: Category; turn: "left" | "right" }) {
   const wide = item.shape === "wide";
   return (
     <Link
@@ -10,7 +10,8 @@ function CategoryCard({ item }: { item: Category }) {
       data-reveal
       className={`group block ${wide ? "lg:col-span-7" : "lg:col-span-5"}`}
     >
-      <div className="relative aspect-4/5 overflow-hidden sm:aspect-4/3 lg:aspect-auto lg:h-[min(46vw,42rem)]">
+      <div data-turn={turn}>
+      <div data-tilt="card" className="relative aspect-4/5 overflow-hidden sm:aspect-4/3 lg:aspect-auto lg:h-[min(46vw,42rem)]">
         {/* Taller than its frame, leaving room to drift */}
         <div data-parallax className="absolute inset-x-0 -inset-y-[7%]">
           <Image
@@ -22,6 +23,7 @@ function CategoryCard({ item }: { item: Category }) {
             className="object-cover transition-transform duration-700 ease-out hoverable:group-hover:scale-[1.035]"
           />
         </div>
+      </div>
       </div>
       <h3 className="display-3 mt-5">
         <span className="stitch-link">{item.title}</span>
@@ -39,8 +41,8 @@ export function Collections() {
         <p data-reveal className="text-muted max-w-[44ch]">{categories.note}</p>
       </div>
       <div className="mt-12 grid gap-x-8 gap-y-14 lg:mt-16 lg:grid-cols-12 lg:gap-y-20">
-        {categories.items.map((item) => (
-          <CategoryCard key={item.title} item={item} />
+        {categories.items.map((item, i) => (
+          <CategoryCard key={item.title} item={item} turn={i % 2 ? "right" : "left"} />
         ))}
       </div>
     </section>

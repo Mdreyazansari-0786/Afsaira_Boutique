@@ -8,6 +8,7 @@ import { useEffect } from "react";
  *   data-lines     heading rises line by line
  *   data-reveal    block settles into place (siblings are staggered)
  *   data-words     statement inks in word by word while scrolling
+ *   data-turn      block swings round in 3D as it scrolls in ("left" or "right")
  *   data-parallax  image drifts inside its frame
  *   data-draw      drawing or thread is stitched in while scrolling
  *   data-ink       labels of a drawing, appearing once its lines are there
@@ -75,6 +76,20 @@ export function ScrollEffects() {
             stagger: 0.1,
             scrollTrigger: { trigger: el, start: "top 88%", end: "top 42%", scrub: 0.4 },
           });
+        });
+
+        all("[data-turn]").filter(isBelow).forEach((el) => {
+          gsap.fromTo(
+            el,
+            { rotationY: el.dataset.turn === "right" ? -24 : 24, rotationX: 10, z: -160, transformPerspective: 1200 },
+            {
+              rotationY: 0,
+              rotationX: 0,
+              z: 0,
+              ease: "power1.out",
+              scrollTrigger: { trigger: el.parentElement, start: "top bottom", end: "top 38%", scrub: 0.5 },
+            },
+          );
         });
 
         all("[data-parallax]").forEach((el) => {

@@ -1,12 +1,14 @@
+import { PhotoStack } from "@/components/three-d/photo-stack";
 import { ButtonLink } from "@/components/ui/button-link";
 import { stitching } from "@/content/home";
-import { PatternDrawing } from "./pattern-drawing";
 
 export function Stitching() {
   return (
     <section className="on-burgundy overflow-hidden">
       <div className="wrap grid items-center gap-x-16 gap-y-14 py-24 lg:grid-cols-[1fr_1.05fr] lg:py-36">
-        <PatternDrawing className="mx-auto w-full max-w-md lg:max-w-xl" />
+        <div data-turn="left" className="mx-auto w-full max-w-md lg:max-w-xl">
+          <PhotoStack photos={stitching.photos} sizes="(min-width: 64rem) 32vw, 70vw" />
+        </div>
         <div>
           <h2 data-lines className="display-2">{stitching.title}</h2>
           <ul className="mt-10 lg:mt-14">

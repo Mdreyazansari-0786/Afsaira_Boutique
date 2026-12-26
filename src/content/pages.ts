@@ -21,7 +21,7 @@ export const contact = {
   title: "Contact",
   lead: "Tell us what you would like made. A few words are enough to start.",
   detailsTitle: "Reach us",
-  formNote: "An online enquiry form is on its way.",
+  formLink: { label: "Use the custom stitching form", href: "/custom-stitching" },
   tellTitle: "Helpful things to tell us",
   tell: [
     "The garment you want, such as a lehenga or a suit",

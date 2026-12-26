@@ -1,4 +1,5 @@
 import { StitchingCta } from "@/components/layout/stitching-cta";
+import { TextLink } from "@/components/ui/button-link";
 import { ContactList } from "@/components/ui/contact-list";
 import { contact } from "@/content/pages";
 import { pageMetadata } from "@/lib/page-metadata";
@@ -19,7 +20,7 @@ export default function ContactPage() {
           <section className="lg:col-span-5">
             <h2 className="display-3">{contact.detailsTitle}</h2>
             <ContactList className="mt-6 lg:text-lg" />
-            <p className="text-muted mt-7">{contact.formNote}</p>
+            <TextLink href={contact.formLink.href} className="mt-7">{contact.formLink.label}</TextLink>
           </section>
           <section className="lg:col-span-6 lg:col-start-7">
             <h2 className="display-3">{contact.tellTitle}</h2>

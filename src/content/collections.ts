@@ -25,6 +25,8 @@ export type Collection = {
   description: string;
   lead: string;
   band: StaticImageData;
+  /** Show line drawings of the garments. Used for girls, whose pictures we do not show. */
+  drawings?: boolean;
   bandPosition?: string;
   sections: CollectionSection[];
   note?: { title: string; text: string };
@@ -73,6 +75,7 @@ export const girlsCollection: Collection = {
   description: "Festive and everyday outfits for girls, stitched to her own measurements.",
   lead: "Festive and everyday outfits, stitched to her own measurements.",
   band: bandhaniPink,
+  drawings: true,
   sections: [
     {
       id: "festive",

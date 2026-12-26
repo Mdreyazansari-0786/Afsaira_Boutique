@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Footer } from "@/components/layout/footer";
 import { Header } from "@/components/layout/header";
+import { TiltEffects } from "@/components/motion/tilt-effects";
 import { LogoReveal } from "@/components/layout/logo-reveal";
 import { isIndexable, site } from "@/config/site";
 import { headScript } from "@/lib/head-script";
@@ -51,6 +52,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           {children}
         </main>
         <Footer />
+        <TiltEffects />
       </body>
     </html>
   );

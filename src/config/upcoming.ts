@@ -6,12 +6,6 @@
 export type UpcomingPage = { title: string; message: string; showContact?: boolean };
 
 export const upcomingPages: Record<string, UpcomingPage> = {
-  "custom-stitching": {
-    title: "Custom Stitching",
-    message:
-      "Online booking opens soon. Until then, contact us directly to start an outfit.",
-    showContact: true,
-  },
   account: {
     title: "Your Account",
     message:

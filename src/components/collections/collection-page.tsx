@@ -3,9 +3,10 @@ import { StitchingCta } from "@/components/layout/stitching-cta";
 import { GarmentDrawing } from "@/components/ui/garment-drawing";
 import { categories } from "@/content/home";
 import type { Collection, CollectionSection } from "@/content/collections";
+import { garmentPhotos } from "@/content/garment-photos";
 import { garments } from "@/content/garments";
 
-function Section({ section, flip }: { section: CollectionSection; flip: boolean }) {
+function Section({ section, flip, drawings }: { section: CollectionSection; flip: boolean; drawings?: boolean }) {
   return (
     <section id={section.id} className="border-line border-t border-dashed py-20 lg:py-32">
       <div className="wrap grid gap-x-12 gap-y-12 lg:grid-cols-12 xl:gap-x-20">
@@ -13,15 +14,25 @@ function Section({ section, flip }: { section: CollectionSection; flip: boolean 
           <div className="lg:sticky lg:top-28">
             <h2 data-lines className="display-2">{section.title}</h2>
             <p data-reveal className="mt-5 max-w-[44ch] lg:text-lg">{section.text}</p>
-            <div data-reveal className="relative mt-9 aspect-4/5 overflow-hidden lg:aspect-auto lg:h-[62svh]">
-              <Image src={section.image} alt={section.alt} fill sizes="(min-width: 64rem) 40vw, 100vw" className="object-cover" style={{ objectPosition: section.position }} />
+            <div data-reveal className="mt-9">
+              <div data-tilt="card" className="aspect-4/5 overflow-hidden lg:aspect-auto lg:h-[62svh]">
+                <Image src={section.image} alt={section.alt} fill sizes="(min-width: 64rem) 40vw, 100vw" className="object-cover" style={{ objectPosition: section.position }} />
+              </div>
             </div>
           </div>
         </div>
         <ul className="grid grid-cols-2 content-start gap-x-6 gap-y-12 sm:gap-x-8 sm:gap-y-14 lg:col-span-7">
           {section.garments.map((id) => (
             <li key={id} data-draw-area>
-              <GarmentDrawing id={id} className="text-accent mx-auto w-full max-w-72" />
+              {drawings ? (
+                <GarmentDrawing id={id} className="text-accent mx-auto w-full max-w-72" />
+              ) : (
+                <div data-turn="right">
+                  <div data-tilt="card" className="aspect-4/5 overflow-hidden">
+                    <Image src={garmentPhotos[id].image} alt={garmentPhotos[id].alt ?? ""} fill sizes="(min-width: 64rem) 27vw, 46vw" className="object-cover" style={{ objectPosition: garmentPhotos[id].position }} />
+                  </div>
+                </div>
+              )}
               <h3 className="display-3 mt-5">{garments[id].name}</h3>
               <p className="text-muted mt-1.5 max-w-[34ch]">{garments[id].text}</p>
             </li>
@@ -50,7 +61,7 @@ export function CollectionPage({ collection }: { collection: Collection }) {
         </div>
       </header>
       {collection.sections.map((section, i) => (
-        <Section key={section.id} section={section} flip={i % 2 === 1} />
+        <Section key={section.id} section={section} flip={i % 2 === 1} drawings={collection.drawings} />
       ))}
       {collection.note && (
         <section className="wrap pb-20 lg:pb-32">

@@ -1,11 +1,12 @@
 import Image from "next/image";
 import Link from "next/link";
-import logo from "@/assets/logo.webp";
 import { StitchingCta } from "@/components/layout/stitching-cta";
-import { GarmentDrawing } from "@/components/ui/garment-drawing";
+import { Emblem } from "@/components/three-d/emblem";
 import { TextLink } from "@/components/ui/button-link";
 import { site } from "@/config/site";
+import { garmentPhotos } from "@/content/garment-photos";
 import { garments, type GarmentId } from "@/content/garments";
+import { categories } from "@/content/home";
 import { about } from "@/content/pages";
 import { pageMetadata } from "@/lib/page-metadata";
 
@@ -23,10 +24,9 @@ export default function AboutPage() {
           <h1 className="display-1">{about.title}</h1>
           <p className="mt-7 max-w-[44ch] lg:text-lg">{about.lead}</p>
         </div>
-        <Image
-          src={logo} alt={`${site.fullName} emblem`} preload sizes="(min-width: 64rem) 40vw, 80vw"
-          className="mx-auto w-4/5 max-w-md lg:col-span-5 lg:w-full lg:max-w-none"
-        />
+        <div data-tilt="deep" className="mx-auto w-4/5 max-w-md lg:col-span-5 lg:w-full lg:max-w-none">
+          <Emblem width={560} alt={`${site.fullName} emblem`} eager />
+        </div>
       </header>
 
       <section className="on-burgundy">
@@ -64,14 +64,19 @@ export default function AboutPage() {
               <TextLink href="/collections/girls">Girls&apos; Collection</TextLink>
             </div>
           </div>
-          <ul className="mt-12 grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-4 lg:grid-cols-7" data-draw-area>
+          <ul className="mt-12 grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-4 lg:grid-cols-7">
             {(Object.keys(garments) as GarmentId[]).map((id) => (
               <li key={id} className="text-center">
-                <GarmentDrawing id={id} className="text-accent mx-auto w-full max-w-44" />
+                <div data-turn="left">
+                  <div data-tilt="card" className="aspect-3/4 overflow-hidden">
+                    <Image src={garmentPhotos[id].image} alt="" fill sizes="(min-width: 64rem) 13vw, 45vw" className="object-cover" style={{ objectPosition: garmentPhotos[id].position }} />
+                  </div>
+                </div>
                 <p className="mt-3 font-serif text-xl">{garments[id].name}</p>
               </li>
             ))}
           </ul>
+          <p className="text-muted mt-10 text-[0.9375rem]">{categories.note}</p>
         </div>
       </section>
 

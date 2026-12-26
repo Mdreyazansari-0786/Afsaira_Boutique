@@ -1,9 +1,18 @@
 import type { StaticImageData } from "next/image";
 import bandhaniPink from "@/assets/photos/bandhani-pink.webp";
 import brideWindow from "@/assets/photos/bride-window.webp";
+import dressForm from "@/assets/photos/dress-form.webp";
+import fabricStack from "@/assets/photos/fabric-stack.webp";
 import heroLehenga from "@/assets/photos/hero-lehenga.webp";
+import kurtaPink from "@/assets/photos/kurta-pink.webp";
+import kurtiCourtyard from "@/assets/photos/kurti-courtyard.webp";
 import kurtiSage from "@/assets/photos/kurti-sage.webp";
+import lehengaBlush from "@/assets/photos/lehenga-blush.webp";
+import lehengaGold from "@/assets/photos/lehenga-gold.webp";
 import lehengaSeated from "@/assets/photos/lehenga-seated.webp";
+import gownRed from "@/assets/photos/gown-red.webp";
+import tapeHands from "@/assets/photos/tape-hands.webp";
+import veilRed from "@/assets/photos/veil-red.webp";
 import { galleryItems } from "./gallery";
 
 /** All homepage wording and pictures. Edit text here; no layout code needed. */
@@ -14,16 +23,22 @@ export const hero = {
   primary: { label: "Book Your Custom Stitching", href: "/custom-stitching" },
   secondary: { label: "Explore Collections", href: "#collections" },
   /**
-   * To use a photograph of AFSAIRA's own work, put it in src/assets/photos,
-   * import it above and set `placeholder` to false. `position` is the part of
-   * the picture to keep in view when it is cropped.
+   * The ring of photographs, starting with the one shown first. Eight works
+   * best. To use AFSAIRA's own work, put pictures in src/assets/photos, import
+   * them above and set `placeholder` to false. `position` is the part of the
+   * picture to keep in view when it is cropped.
    */
-  photo: {
-    image: heroLehenga,
-    alt: "Woman in a red velvet lehenga with gold embroidery, holding a sheer gold-edged dupatta",
-    position: "60% 14%",
-    placeholder: true,
-  },
+  placeholder: true,
+  photos: [
+    { image: heroLehenga, alt: "Woman in a red velvet lehenga with gold embroidery, holding a sheer gold-edged dupatta", position: "60% 14%" },
+    { image: kurtiSage, alt: "Woman in a pale green embroidered kurti, standing in sunlight", position: "50% 22%" },
+    { image: lehengaGold, alt: "Bride in a gold and red embroidered lehenga with a long veil", position: "50% 20%" },
+    { image: kurtaPink, alt: "Woman in a pink kurta with cutwork sleeves", position: "50% 20%" },
+    { image: lehengaBlush, alt: "Woman turning in a blush lehenga with a sheer dupatta", position: "50% 40%" },
+    { image: veilRed, alt: "Bride holding a red embroidered veil", position: "50% 30%" },
+    { image: kurtiCourtyard, alt: "Woman in a long pale green kurti in a courtyard", position: "50% 40%" },
+    { image: gownRed, alt: "Woman in a long red printed gown with a dupatta, outside a domed tomb", position: "50% 50%" },
+  ],
 };
 
 export const intro = {
@@ -48,6 +63,11 @@ export const stitching = {
     },
   ],
   cta: { label: "Book Your Custom Stitching", href: "/custom-stitching" },
+  photos: [
+    { image: dressForm, alt: "Measuring tape draped over a dress form" },
+    { image: fabricStack, alt: "Stack of folded printed fabrics" },
+    { image: tapeHands, alt: "Hands holding a measuring tape beside a sewing machine" },
+  ],
 };
 
 export type Category = {

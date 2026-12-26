@@ -12,3 +12,8 @@ npm-debug.log*
 !.env.example
 .vercel
 .firebase/
+
+# Firebase emulator
+firestore-debug.log
+firebase-debug.log
+.firebase/

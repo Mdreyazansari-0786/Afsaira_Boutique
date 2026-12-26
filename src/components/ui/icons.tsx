@@ -23,3 +23,12 @@ export const MoonIcon = (p: IconProps) => (
 export const ArrowIcon = (p: IconProps) => (
   <Icon {...p}><path d="M4 12h16M14 6l6 6-6 6" /></Icon>
 );
+export const PauseIcon = (p: IconProps) => (
+  <Icon {...p}><path d="M9 6v12M15 6v12" /></Icon>
+);
+export const PlayIcon = (p: IconProps) => (
+  <Icon {...p}><path d="M8 5.5v13l10.5-6.5Z" /></Icon>
+);
+export const CheckIcon = (p: IconProps) => (
+  <Icon {...p}><path d="m5 12.5 4.5 4.5L19 7.5" /></Icon>
+);

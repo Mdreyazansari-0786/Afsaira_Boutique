@@ -51,7 +51,7 @@ export function GalleryGrid({ items }: { items: GalleryItem[] }) {
         {shown.map((item, i) => (
           <li key={item.id} className="mb-10 break-inside-avoid">
             <button type="button" onClick={() => open(i)} className="group block w-full cursor-zoom-in text-left">
-              <span className="block overflow-hidden">
+              <span data-tilt="card" className="block overflow-hidden">
                 <Image
                   src={item.image}
                   alt=""

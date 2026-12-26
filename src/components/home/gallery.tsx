@@ -18,12 +18,14 @@ export function Gallery() {
           {gallery.items.map((item) => (
             <li key={item.caption} className="w-[72vw] max-w-88 shrink-0 snap-start lg:max-w-104">
               <figure>
-                <Image
-                  src={item.image}
-                  alt=""
-                  sizes="(min-width: 64rem) 416px, 72vw"
-                  className="aspect-9/11 w-full object-cover object-top"
-                />
+                <div data-tilt="card">
+                  <Image
+                    src={item.image}
+                    alt=""
+                    sizes="(min-width: 64rem) 416px, 72vw"
+                    className="aspect-9/11 w-full object-cover object-top"
+                  />
+                </div>
                 <figcaption className="mt-4 flex flex-wrap items-center justify-between gap-2">
                   {item.caption}
                   {item.placeholder && <span className="placeholder-tag text-muted">Sample</span>}
