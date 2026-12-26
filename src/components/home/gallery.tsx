@@ -26,7 +26,7 @@ export function Gallery() {
                 />
                 <figcaption className="mt-4 flex flex-wrap items-center justify-between gap-2">
                   {item.caption}
-                  <span className="placeholder-tag text-muted">Placeholder</span>
+                  {item.placeholder && <span className="placeholder-tag text-muted">Sample</span>}
                 </figcaption>
               </figure>
             </li>

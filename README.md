@@ -38,9 +38,7 @@ Missing contact details show as "To be added" until they are filled in.
 - `src/components/three/silk.ts`, `home/hero-silk.tsx`: the 3D cloth. Not shown at present; kept for a possible later section.
 - `src/components/motion/scroll-effects.tsx`: every scroll effect, switched on with `data-*` attributes.
 
-The fabric pictures in `src/assets/silk` were rendered from the same cloth. They are placeholders for photographs of AFSAIRA's own work.
-
-`src/assets/photos/hero-lehenga.webp` is a stock photograph by [Simran Sood](https://unsplash.com/photos/a-woman-in-a-red-and-gold-lehenga-0XS_oZrq5HM), used under the Unsplash License. It is not AFSAIRA's work and is labelled as a sample. That licence does not cover the rights of the person pictured, so replace it, or get the model's permission, before launch.
+All pictures in `src/assets/photos` are free stock photographs, listed in `src/assets/photos/CREDITS.md`. They are not AFSAIRA's work and are labelled as samples on the site. Replace them with AFSAIRA's own photographs before launch; the stock licences do not include permission from the people pictured.
 
 ## Policies are drafts
 

@@ -13,10 +13,8 @@ function Section({ section, flip }: { section: CollectionSection; flip: boolean 
           <div className="lg:sticky lg:top-28">
             <h2 data-lines className="display-2">{section.title}</h2>
             <p data-reveal className="mt-5 max-w-[44ch] lg:text-lg">{section.text}</p>
-            <div data-reveal className="relative mt-9 aspect-4/3 overflow-hidden">
-              <div data-parallax className="absolute inset-x-0 -inset-y-[7%]">
-                <Image src={section.image} alt={section.alt} fill sizes="(min-width: 64rem) 40vw, 100vw" className="object-cover" />
-              </div>
+            <div data-reveal className="relative mt-9 aspect-4/5 overflow-hidden lg:aspect-auto lg:h-[62svh]">
+              <Image src={section.image} alt={section.alt} fill sizes="(min-width: 64rem) 40vw, 100vw" className="object-cover" style={{ objectPosition: section.position }} />
             </div>
           </div>
         </div>
@@ -40,7 +38,7 @@ export function CollectionPage({ collection }: { collection: Collection }) {
       <header className="pt-18">
         <div className="relative h-[34svh] min-h-60 overflow-hidden lg:h-[46svh]">
           <div data-parallax className="absolute inset-x-0 -inset-y-[7%]">
-            <Image src={collection.band} alt="" fill preload sizes="100vw" className="object-cover" />
+            <Image src={collection.band} alt="" fill preload sizes="100vw" className="object-cover" style={{ objectPosition: collection.bandPosition }} />
           </div>
         </div>
         <div className="wrap grid items-end gap-x-12 gap-y-5 py-12 lg:grid-cols-12 lg:py-20">

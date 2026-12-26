@@ -1,5 +1,5 @@
 import Image from "next/image";
-import band from "@/assets/silk/band.webp";
+import fabricWall from "@/assets/photos/fabric-wall.webp";
 import { site } from "@/config/site";
 import { social } from "@/content/home";
 
@@ -9,7 +9,7 @@ export function Social() {
   return (
     <section className="on-burgundy relative isolate flex min-h-[78svh] items-end overflow-hidden">
       <div data-parallax className="absolute inset-x-0 -inset-y-[7%] -z-10">
-        <Image src={band} alt="" fill sizes="100vw" className="object-cover" />
+        <Image src={fabricWall} alt="" fill sizes="100vw" className="object-cover object-[50%_18%]" />
       </div>
       <div className="on-burgundy w-full px-(--gutter) py-10 sm:w-auto sm:max-w-xl lg:py-14 lg:pr-16">
         <h2 data-lines className="display-3 lg:text-4xl">{social.title}</h2>

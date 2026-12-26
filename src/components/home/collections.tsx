@@ -18,6 +18,7 @@ function CategoryCard({ item }: { item: Category }) {
             alt={item.alt}
             fill
             sizes={wide ? "(min-width: 64rem) 58vw, 100vw" : "(min-width: 64rem) 42vw, 100vw"}
+            style={{ objectPosition: item.position }}
             className="object-cover transition-transform duration-700 ease-out hoverable:group-hover:scale-[1.035]"
           />
         </div>

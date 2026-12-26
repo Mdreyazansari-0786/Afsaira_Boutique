@@ -1,9 +1,9 @@
 import type { StaticImageData } from "next/image";
+import bandhaniPink from "@/assets/photos/bandhani-pink.webp";
+import brideWindow from "@/assets/photos/bride-window.webp";
 import heroLehenga from "@/assets/photos/hero-lehenga.webp";
-import bridal from "@/assets/silk/bridal.webp";
-import ethnic from "@/assets/silk/ethnic.webp";
-import festive from "@/assets/silk/festive.webp";
-import girls from "@/assets/silk/girls.webp";
+import kurtiSage from "@/assets/photos/kurti-sage.webp";
+import lehengaSeated from "@/assets/photos/lehenga-seated.webp";
 import { galleryItems } from "./gallery";
 
 /** All homepage wording and pictures. Edit text here; no layout code needed. */
@@ -56,43 +56,48 @@ export type Category = {
   href: string;
   image: StaticImageData;
   alt: string;
+  /** Part of the picture to keep in view when cropped, e.g. "50% 20%". */
+  position?: string;
   shape: "tall" | "wide";
 };
 
 export const categories: { title: string; note: string; items: Category[] } = {
   title: "Collections",
-  note: "Pictures are computer-drawn fabric studies. Photographs of AFSAIRA outfits will replace them.",
+  note: "These are sample photographs. Pictures of AFSAIRA outfits will replace them.",
   items: [
     {
       title: "Women's Ethnic Wear",
       text: "Kurtis, suits, salwar suits and palazzos.",
       href: "/collections/women#ethnic",
-      image: ethnic,
-      alt: "Champagne silk with burgundy embroidery",
+      image: kurtiSage,
+      alt: "Woman in a pale green embroidered kurti, standing in sunlight",
+      position: "50% 22%",
       shape: "tall",
     },
     {
       title: "Festive Collection",
       text: "Colour and embroidery for the days you dress up.",
       href: "/collections/women#festive",
-      image: festive,
-      alt: "Burgundy silk with a gold embroidered hem",
+      image: lehengaSeated,
+      alt: "Woman seated with a red and gold flared lehenga spread around her",
+      position: "50% 72%",
       shape: "wide",
     },
     {
       title: "Bridal & Occasion Wear",
       text: "Lehengas, blouses and gowns, fitted to you.",
       href: "/collections/women#bridal",
-      image: bridal,
-      alt: "Deep red silk falling in heavy folds with a gold border",
+      image: brideWindow,
+      alt: "Bride in a red embroidered lehenga seated beside a dark window",
+      position: "80% 50%",
       shape: "wide",
     },
     {
       title: "Girls' Collection",
       text: "Festive and everyday outfits in her size.",
       href: "/collections/girls",
-      image: girls,
-      alt: "Rose silk with pale gold embroidery",
+      image: bandhaniPink,
+      alt: "Pink bandhani fabric with a gold border",
       shape: "tall",
     },
   ],
@@ -100,7 +105,7 @@ export const categories: { title: string; note: string; items: Category[] } = {
 
 export const gallery = {
   title: "Design gallery",
-  text: "Colours and borders to start a conversation. Photographs of finished pieces will take their place.",
+  text: "Shapes, colours and borders to start a conversation. These are sample photographs, and pictures of AFSAIRA pieces will take their place.",
   link: { label: "Visit the design gallery", href: "/gallery" },
   items: galleryItems.slice(0, 5),
 };

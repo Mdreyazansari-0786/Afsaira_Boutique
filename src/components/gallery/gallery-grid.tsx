@@ -62,7 +62,7 @@ export function GalleryGrid({ items }: { items: GalleryItem[] }) {
               </span>
               <span className="mt-3 flex flex-wrap items-center justify-between gap-2">
                 {item.caption}
-                {item.placeholder && <span className="placeholder-tag text-muted">Placeholder</span>}
+                {item.placeholder && <span className="placeholder-tag text-muted">Sample</span>}
               </span>
             </button>
           </li>
@@ -101,7 +101,7 @@ export function GalleryGrid({ items }: { items: GalleryItem[] }) {
             <div className="wrap flex shrink-0 items-center justify-between gap-6 py-6">
               <p aria-live="polite">
                 {current.caption}
-                {current.placeholder && <span className="text-muted block text-[0.9375rem]">Placeholder, photograph to follow</span>}
+                {current.placeholder && <span className="text-muted block text-[0.9375rem]">Sample photograph, not AFSAIRA work</span>}
               </p>
               <div className="flex gap-3">
                 <button type="button" aria-label="Previous picture" onClick={() => move(-1)} className={iconButton}>

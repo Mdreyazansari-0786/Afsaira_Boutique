@@ -1,0 +1,32 @@
+# Photo sources
+
+Free stock photographs, used as samples. None show AFSAIRA's work.
+
+- Pexels: https://www.pexels.com/license/
+- Unsplash: https://unsplash.com/license
+
+| File | Source |
+|---|---|
+| hero-lehenga.webp | https://unsplash.com/photos/a-woman-in-a-red-and-gold-lehenga-0XS_oZrq5HM (Simran Sood) |
+| bandhani-magenta.webp | https://www.pexels.com/photo/2381467/ |
+| bandhani-pink.webp | https://www.pexels.com/photo/2381469/ |
+| border-red.webp | https://www.pexels.com/photo/37975932/ |
+| bride-window.webp | https://www.pexels.com/photo/13661845/ |
+| dupatta-burgundy.webp | https://www.pexels.com/photo/39299424/ |
+| fabric-stack.webp | https://www.pexels.com/photo/9415606/ |
+| fabric-wall.webp | https://www.pexels.com/photo/7171902/ |
+| kurta-black.webp | https://www.pexels.com/photo/28213789/ |
+| kurta-pink.webp | https://www.pexels.com/photo/36325949/ |
+| kurti-courtyard.webp | https://www.pexels.com/photo/28512787/ |
+| kurti-sage.webp | https://www.pexels.com/photo/28512779/ |
+| lehenga-blush.webp | https://www.pexels.com/photo/41836524/ |
+| lehenga-gold.webp | https://www.pexels.com/photo/14683783/ |
+| lehenga-grey.webp | https://www.pexels.com/photo/38846869/ |
+| lehenga-red.webp | https://www.pexels.com/photo/5673602/ |
+| lehenga-seated.webp | https://unsplash.com/photos/woman-in-red-and-gold-lehenga-VoAdSffuP40 |
+| lehenga-twirl.webp | https://unsplash.com/photos/a-woman-in-a-red-and-gold-lehenga-GJaeYjVVuf4 |
+| silk-paisley.webp | https://www.pexels.com/photo/5439054/ |
+| suit-blue.webp | https://www.pexels.com/photo/36325954/ |
+| suit-blue-cotton.webp | https://www.pexels.com/photo/15613165/ |
+| tulle-embroidered.webp | https://www.pexels.com/photo/9614212/ |
+| veil-red.webp | https://unsplash.com/photos/woman-in-red-bridal-lehenga-hhTjfYS0kwM |

@@ -1,14 +1,16 @@
 import type { StaticImageData } from "next/image";
-import bridal from "@/assets/silk/study-bridal.webp";
-import burgundy from "@/assets/silk/study-burgundy.webp";
-import champagne from "@/assets/silk/study-champagne.webp";
-import espresso from "@/assets/silk/study-espresso.webp";
-import goldFall from "@/assets/silk/study-gold-fall.webp";
-import hem from "@/assets/silk/study-hem.webp";
-import ivoryFall from "@/assets/silk/study-ivory-fall.webp";
-import ivory from "@/assets/silk/study-ivory.webp";
-import rose from "@/assets/silk/study-rose.webp";
-import wine from "@/assets/silk/study-wine.webp";
+import bandhaniMagenta from "@/assets/photos/bandhani-magenta.webp";
+import borderRed from "@/assets/photos/border-red.webp";
+import kurtaBlack from "@/assets/photos/kurta-black.webp";
+import kurtaPink from "@/assets/photos/kurta-pink.webp";
+import lehengaBlush from "@/assets/photos/lehenga-blush.webp";
+import lehengaGrey from "@/assets/photos/lehenga-grey.webp";
+import lehengaRed from "@/assets/photos/lehenga-red.webp";
+import silkPaisley from "@/assets/photos/silk-paisley.webp";
+import suitBlue from "@/assets/photos/suit-blue.webp";
+import suitBlueCotton from "@/assets/photos/suit-blue-cotton.webp";
+import tulleEmbroidered from "@/assets/photos/tulle-embroidered.webp";
+import veilRed from "@/assets/photos/veil-red.webp";
 
 export const occasions = ["Everyday", "Festive", "Bridal", "Girls"] as const;
 export type Occasion = (typeof occasions)[number];
@@ -24,14 +26,16 @@ export type GalleryItem = {
 
 /** The first five also appear on the homepage. */
 export const galleryItems: GalleryItem[] = [
-  { id: "ivory", image: ivory, caption: "Ivory with gold thread", occasion: "Festive", placeholder: true },
-  { id: "burgundy", image: burgundy, caption: "Burgundy with a vine border", occasion: "Festive", placeholder: true },
-  { id: "champagne", image: champagne, caption: "Champagne with burgundy thread", occasion: "Everyday", placeholder: true },
-  { id: "espresso", image: espresso, caption: "Espresso with gold flowers", occasion: "Festive", placeholder: true },
-  { id: "rose", image: rose, caption: "Rose with pale gold thread", occasion: "Girls", placeholder: true },
-  { id: "hem", image: hem, caption: "Burgundy hem, close up", occasion: "Bridal", placeholder: true },
-  { id: "ivory-fall", image: ivoryFall, caption: "Ivory with scattered flowers", occasion: "Everyday", placeholder: true },
-  { id: "bridal", image: bridal, caption: "Deep red with a gold edge", occasion: "Bridal", placeholder: true },
-  { id: "wine", image: wine, caption: "Wine with ivory flowers", occasion: "Festive", placeholder: true },
-  { id: "gold-fall", image: goldFall, caption: "Champagne in soft folds", occasion: "Everyday", placeholder: true },
+  { id: "kurta-pink", image: kurtaPink, caption: "Pink kurta with cutwork sleeves", occasion: "Everyday", placeholder: true },
+  { id: "lehenga-red", image: lehengaRed, caption: "Red lehenga with all-over embroidery", occasion: "Bridal", placeholder: true },
+  { id: "lehenga-blush", image: lehengaBlush, caption: "Blush lehenga with a sheer dupatta", occasion: "Festive", placeholder: true },
+  { id: "border-red", image: borderRed, caption: "Red border with silver thread", occasion: "Festive", placeholder: true },
+  { id: "suit-blue-cotton", image: suitBlueCotton, caption: "Blue printed cotton suit", occasion: "Everyday", placeholder: true },
+  { id: "suit-blue", image: suitBlue, caption: "Sky blue embroidered suit", occasion: "Festive", placeholder: true },
+  { id: "veil-red", image: veilRed, caption: "Red dupatta with a scalloped edge", occasion: "Bridal", placeholder: true },
+  { id: "kurta-black", image: kurtaBlack, caption: "Black kurta with a printed dupatta", occasion: "Everyday", placeholder: true },
+  { id: "lehenga-grey", image: lehengaGrey, caption: "Grey lehenga with an off-shoulder blouse", occasion: "Festive", placeholder: true },
+  { id: "bandhani-magenta", image: bandhaniMagenta, caption: "Magenta bandhani fabric", occasion: "Girls", placeholder: true },
+  { id: "silk-paisley", image: silkPaisley, caption: "Red silk with woven paisleys", occasion: "Festive", placeholder: true },
+  { id: "tulle-embroidered", image: tulleEmbroidered, caption: "Embroidered tulle", occasion: "Girls", placeholder: true },
 ];
