@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import type { StackPhoto } from "@/components/three-d/photo-stack";
+import { errorId, Field, Problem, type FieldProps } from "@/components/ui/field";
 import { CheckIcon } from "@/components/ui/icons";
 import type { Draft, Errors } from "@/lib/enquiry/schema";
 
@@ -9,46 +10,6 @@ import type { Draft, Errors } from "@/lib/enquiry/schema";
 export type Form = { draft: Draft; set: (change: Partial<Draft>) => void; errors: Errors };
 type TextKey = { [K in keyof Draft]: Draft[K] extends string ? K : never }[keyof Draft];
 type FlagKey = { [K in keyof Draft]: Draft[K] extends boolean ? K : never }[keyof Draft];
-
-const errorId = (name: string) => `${name}-error`;
-const hintId = (name: string) => `${name}-hint`;
-const describe = (name: string, hint: unknown, error?: string) =>
-  [hint ? hintId(name) : "", error ? errorId(name) : ""].filter(Boolean).join(" ") || undefined;
-
-export function Problem({ name, message }: { name: string; message?: string }) {
-  if (!message) return null;
-  return <p id={errorId(name)} className="text-problem mt-1.5 text-[0.9375rem] font-medium">{message}</p>;
-}
-
-type FieldProps = {
-  name: string; label: string; value: string; onChange: (value: string) => void;
-  hint?: string; error?: string; optional?: boolean; suffix?: string; rows?: number; className?: string;
-} & Pick<React.ComponentProps<"input">, "type" | "inputMode" | "autoComplete" | "maxLength" | "min" | "max" | "placeholder">;
-
-export function Field({ name, label, value, onChange, hint, error, optional, suffix, rows, className = "", ...input }: FieldProps) {
-  const shared = {
-    id: name, name, value, "aria-invalid": error ? true : undefined, "aria-describedby": describe(name, hint, error),
-    onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => onChange(event.target.value),
-  } as const;
-  return (
-    <div className={className}>
-      <label htmlFor={name} className="font-medium">
-        {label}
-        {optional && <span className="text-muted font-normal"> (optional)</span>}
-      </label>
-      {hint && <p id={hintId(name)} className="text-muted text-[0.9375rem]">{hint}</p>}
-      <div className="relative mt-2">
-        {rows ? (
-          <textarea {...shared} rows={rows} maxLength={input.maxLength} className="field resize-y" />
-        ) : (
-          <input {...shared} {...input} className={`field ${suffix ? "pr-14" : ""}`} />
-        )}
-        {suffix && <span aria-hidden="true" className="text-muted pointer-events-none absolute top-1/2 right-4 -translate-y-1/2">{suffix}</span>}
-      </div>
-      <Problem name={name} message={error} />
-    </div>
-  );
-}
 
 export function TextField({ form, name, ...rest }: { form: Form; name: TextKey } & Omit<FieldProps, "name" | "value" | "onChange" | "error">) {
   return <Field {...rest} name={name} value={form.draft[name]} error={form.errors[name]} onChange={(value) => form.set({ [name]: value })} />;

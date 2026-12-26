@@ -1,0 +1,63 @@
+// Invented customers and records for the tests and the local demo. Works only
+// with the emulators and a "demo-" project, so it can never touch real data.
+import { initializeApp } from "firebase-admin/app";
+import { getAuth } from "firebase-admin/auth";
+import { FieldValue, getFirestore, Timestamp } from "firebase-admin/firestore";
+
+const projectId = process.env.GCLOUD_PROJECT ?? "demo-afsaira";
+if (!projectId.startsWith("demo-") || !process.env.FIRESTORE_EMULATOR_HOST || !process.env.FIREBASE_AUTH_EMULATOR_HOST) {
+  throw new Error("Sample data is only for the emulators. Use npm run demo or npm run test:backend.");
+}
+const app = initializeApp({ projectId });
+export const db = getFirestore(app);
+export const auth = getAuth(app);
+
+/** A date some days from now, as YYYY-MM-DD in India. */
+export const inDays = (days) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date(Date.now() + days * 864e5));
+const ago = (days) => Timestamp.fromMillis(Date.now() - days * 864e5);
+
+export async function addUser({ email, password = "sample-pass-1", emailVerified = true, name = "Asha Sample", phone = "+919876543210" }) {
+  const { uid } = await auth.createUser({ email, password, emailVerified });
+  await db.collection("customers").doc(uid).set({ name, phone, address: null, createdAt: FieldValue.serverTimestamp() });
+  return uid;
+}
+
+export async function addEnquiry(id, { customerUid = null, reference, status = "new", garment = "lehenga", fabric = "arrange", occasion = "wedding", phone = "+919876543210", days = 3, pictures = [], ...rest }) {
+  await db.collection("enquiries").doc(id).set({
+    reference, status, customerUid, source: "website",
+    customer: { name: "Asha Sample", phone, email: null },
+    garment: { type: garment, other: null, wearer: "woman" },
+    fabric: { source: fabric, note: "Deep red, with gold thread" },
+    occasion: { type: occasion, other: null },
+    measurement: { method: "online", unit: "in", values: { bust: 36, waist: 30, hip: 38 }, note: null },
+    design: { fit: "regular", notes: "A round neck, elbow sleeves and a light border." },
+    delivery: { region: "delhi-ncr", city: "Delhi", pincode: "110001", neededBy: inDays(45), budgetInRupees: 25000 },
+    consent: { privacy: true, enquiryNotOrder: true, guardian: null, policy: "draft" },
+    pictures, createdAt: ago(days), updatedAt: ago(days), ...rest,
+  });
+}
+
+/** Saves a quotation as staff will from the admin dashboard, and makes it the current one. */
+export async function addQuotation(enquiry, id, change = {}) {
+  const ref = db.collection("enquiries").doc(enquiry);
+  await ref.collection("quotations").doc(id).set({
+    number: 1, status: "sent",
+    items: [{ label: "Raw silk, 5 metres", amount: 9500 }, { label: "Zari border and handwork", amount: 6000 }, { label: "Stitching and lining", amount: 5500 }],
+    total: 21000, advance: 8000, expectedBy: inDays(30), validUntil: inDays(10),
+    message: "We suggest a raw silk that holds its shape, with a narrow zari border.",
+    response: null, sentAt: FieldValue.serverTimestamp(), ...change,
+  });
+  if ((change.status ?? "sent") === "sent") await ref.update({ status: "quoted", quotationId: id });
+}
+
+export async function addOrder(id, { customerUid, reference, stage = "stitching", garment = "suit" }) {
+  const stages = ["confirmed", "cutting", "stitching", "finishing", "ready", "dispatched", "delivered"];
+  const reached = stages.slice(0, stages.indexOf(stage) + 1);
+  await db.collection("orders").doc(id).set({
+    reference, customerUid, stage, quotationId: "q1", total: 21000, advance: 8000, paid: 8000, expectedBy: inDays(12),
+    contact: { name: "Asha Sample", phone: "+919876543210", email: null }, garment: { type: garment, other: null, wearer: "woman" },
+    address: { name: "Asha Sample", phone: "+919876543210", line1: "12 Sample Street", line2: "", city: "Delhi", state: "Delhi", pincode: "110001" },
+    history: reached.map((s, i) => ({ stage: s, at: ago((reached.length - i) * 3) })),
+    createdAt: ago(20), updatedAt: ago(3),
+  });
+}

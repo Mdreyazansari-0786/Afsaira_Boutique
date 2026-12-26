@@ -1,6 +1,7 @@
 "use client";
 
 import { AnimatePresence, LazyMotion, domAnimation, m, useReducedMotion } from "motion/react";
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Emblem } from "@/components/three-d/emblem";
 import { TextLink } from "@/components/ui/button-link";
@@ -26,7 +27,9 @@ const messages: Record<string, string> = {
   offline: "We could not confirm that your enquiry arrived. Check your connection and press Send again. It will not be sent twice.",
 };
 
-export function StitchingForm({ open }: { open: boolean }) {
+type Known = { name: string; phone: string; email: string };
+
+export function StitchingForm({ open, accounts, customer }: { open: boolean; accounts: boolean; customer: Known | null }) {
   const { draft, step, reached } = useDraft();
   const reduced = useReducedMotion();
   const [direction, setDirection] = useState<1 | -1>(1);
@@ -34,9 +37,19 @@ export function StitchingForm({ open }: { open: boolean }) {
   const [pictures, setPictures] = useState<Picture[]>([]);
   const [sending, setSending] = useState(false);
   const [reference, setReference] = useState("");
+  const [inAccount, setInAccount] = useState(false);
   const top = useRef<HTMLDivElement>(null);
   const attempt = useRef<{ id: string; content: string } | null>(null);
   const moved = useRef(false);
+
+  // Someone signed in does not type their details again
+  useEffect(() => {
+    if (!customer) return;
+    saveDraft((saved) => {
+      const { name, phone, email } = saved.draft;
+      return name || phone || email ? saved : { ...saved, draft: { ...saved.draft, ...customer } };
+    });
+  }, [customer]);
 
   // Warn before leaving only while something is on its way
   useEffect(() => {
@@ -109,12 +122,13 @@ export function StitchingForm({ open }: { open: boolean }) {
     let code = "offline";
     try {
       const response = await fetch("/api/enquiries", { method: "POST", body, signal: AbortSignal.timeout(75_000) });
-      const answer = (await response.json()) as { reference?: string; code?: string };
+      const answer = (await response.json()) as { reference?: string; code?: string; inAccount?: boolean };
       if (response.ok && answer.reference) {
         pictures.forEach((p) => URL.revokeObjectURL(p.url));
         setPictures([]);
         clearDraft();
         moved.current = true;
+        setInAccount(answer.inAccount === true);
         setReference(answer.reference);
         code = "";
       } else if (answer.code && answer.code in messages) code = answer.code;
@@ -145,7 +159,13 @@ export function StitchingForm({ open }: { open: boolean }) {
             ))}
           </ol>
           <p className="text-muted mt-4">This is an enquiry, not an order. You have paid nothing.</p>
-          <TextLink href="/gallery" className="mt-6">Look through the design gallery</TextLink>
+          {accounts && inAccount && <TextLink href="/account" className="mt-6">Follow it in your account</TextLink>}
+          {accounts && !inAccount && (
+            <p className="mt-6 max-w-[56ch]">
+              To see your quotation online, <Link href="/register" className="stitch-link font-medium" data-on="">create an account</Link> and add this enquiry with its reference and your mobile number.
+            </p>
+          )}
+          {!accounts && <TextLink href="/gallery" className="mt-6">Look through the design gallery</TextLink>}
         </div>
         <div className="mx-auto w-full max-w-sm lg:col-span-5"><Emblem width={380} /></div>
       </div>

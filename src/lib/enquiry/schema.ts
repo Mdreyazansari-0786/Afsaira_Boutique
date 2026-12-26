@@ -54,7 +54,7 @@ export function parseMeasure(value: string) {
 
 type Report = (field: string, message: string) => void;
 
-function checkDate(value: string, field: string, add: Report) {
+export function checkDate(value: string, field: string, add: Report) {
   const today = todayInIndia();
   const latest = `${Number(today.slice(0, 4)) + 2}${today.slice(4)}`;
   if (!isDate(value)) add(field, "Choose a date from the calendar.");

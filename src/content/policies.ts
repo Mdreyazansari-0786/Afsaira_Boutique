@@ -33,7 +33,7 @@ export const privacy: Policy = {
       title: "Who we are",
       text: [
         "AFSAIRA Boutique & Fashion Designer is run by [[registered business name]], [[full business address]]. In this policy, \"we\" means that business.",
-        "This policy will apply from the day online booking opens. Until then the custom stitching form can be viewed, but nothing entered in it is sent to us.",
+        "This policy will apply from the day online booking opens. Until then the custom stitching form can be viewed, but nothing entered in it is sent to us, and accounts cannot be created.",
       ],
     },
     {
@@ -41,6 +41,7 @@ export const privacy: Policy = {
       list: [
         "Your name, mobile number and email, to reply to you and keep you informed about your order.",
         "Your city and PIN code with an enquiry, to confirm that we deliver there. Your full address only once you place an order.",
+        "If you create an account: your name, email and, if you add them, your mobile number and address, to show you your enquiries, quotations and orders. Your password is checked by Google Firebase. We never see it.",
         "Garment choices, body measurements and fitting notes, to design, price and stitch your outfit.",
         "Pictures and notes you upload, to understand the design you want.",
         "A scrambled code made from your internet address, for about two hours, to stop automated misuse of the form.",
@@ -70,7 +71,7 @@ export const privacy: Policy = {
       list: [
         "Delivery companies: your name, phone number and address.",
         "Our payment provider: what is needed to take or refund a payment.",
-        "Google Firebase, which keeps our enquiries, and Cloudinary, which keeps your pictures privately: [[storage locations]].",
+        "Google Firebase, which runs sign-in and keeps our enquiries and orders, and Cloudinary, which keeps your pictures privately: [[storage locations]].",
         "The companies that host our website and carry our email and WhatsApp messages: [[list of providers]].",
         "Authorities, where the law requires it.",
       ],
@@ -105,7 +106,7 @@ export const privacy: Policy = {
     {
       title: "What this website stores on your device",
       text: [
-        "Your browser remembers whether you chose the light or dark theme, and whether you have already seen the logo animation. While you fill in the custom stitching form, your answers are kept in that browser tab so that a reload does not lose them. They are removed when you send the form or close the tab. Nothing is sent to us until you press Send. We do not use advertising cookies.",
+        "Your browser remembers whether you chose the light or dark theme, and whether you have already seen the logo animation. While you fill in the custom stitching form, your answers are kept in that browser tab so that a reload does not lose them. They are removed when you send the form or close the tab. Nothing is sent to us until you press Send. If you sign in, a cookie keeps you signed in for up to seven days, or until you sign out. We do not use advertising cookies.",
       ],
     },
     complaints,

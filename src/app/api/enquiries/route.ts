@@ -2,27 +2,15 @@ import { pictureLimits } from "@/lib/enquiry/options";
 import { readEnquiry } from "@/lib/enquiry/schema";
 import { saveEnquiry } from "@/lib/server/enquiries";
 import { isPicture } from "@/lib/server/pictures";
+import { logFailure, reply, sameSite, visitor } from "@/lib/server/request";
 import { bookingIsOpen } from "@/lib/server/services";
+import { getCustomer } from "@/lib/server/session";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
 const MAX_BODY = 4_300_000;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
-
-const reply = (status: number, body: Record<string, unknown>) =>
-  Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
-
-/** Only pages of this website may send enquiries. */
-function sameSite(request: Request) {
-  const origin = request.headers.get("origin");
-  const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host");
-  try {
-    return Boolean(origin && host) && new URL(origin as string).host === host;
-  } catch {
-    return false;
-  }
-}
 
 /** Reads the request, giving up as soon as it is larger than allowed. */
 async function readForm(request: Request) {
@@ -69,13 +57,13 @@ export async function POST(request: Request) {
   if (!pictures.every(isPicture)) return reply(422, { code: "bad-picture" });
 
   try {
-    const address = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
-    const outcome = await saveEnquiry(id, result.enquiry, pictures, address);
+    // Someone who is signed in finds the enquiry in their account
+    const customer = await getCustomer();
+    const outcome = await saveEnquiry(id, result.enquiry, pictures, visitor(request), customer?.uid ?? null);
     if (outcome.status === "too-many") return reply(429, { code: "too-many" });
-    return reply(outcome.status === "saved" ? 201 : 200, { reference: outcome.reference });
+    return reply(outcome.status === "saved" ? 201 : 200, { reference: outcome.reference, inAccount: Boolean(customer) });
   } catch (error) {
-    // Logged without any customer details
-    console.error("Enquiry not saved:", error instanceof Error ? error.message : (error as { message?: string })?.message ?? "unknown error");
+    logFailure("Enquiry not saved", error);
     return reply(502, { code: "not-saved" });
   }
 }

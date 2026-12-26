@@ -22,6 +22,9 @@ const text = (stringValue) => ({ stringValue });
 test("Firestore rules", async (t) => {
   assert.equal(await call("owner", "PATCH", "enquiries/one", { customerUid: text("asha"), status: text("new") }), 200);
   assert.equal(await call("owner", "PATCH", "enquiries/guest", { customerUid: { nullValue: null }, status: text("new") }), 200);
+  for (const path of ["enquiries/one/quotations/q1", "orders/one", "appointments/one", "customers/asha"]) {
+    assert.equal(await call("owner", "PATCH", path, { customerUid: text("asha") }), 200);
+  }
   assert.equal(await call("owner", "PATCH", "rateLimits/x", { count: { integerValue: "1" } }), 200);
 
   const asha = signedIn("asha");
@@ -33,15 +36,16 @@ test("Firestore rules", async (t) => {
     assert.equal(await call(null, "GET", "enquiries/one"), 403);
     assert.equal(await call(null, "GET", "enquiries"), 403);
   });
-  await t.test("a customer reads only their own enquiry", async () => {
-    assert.equal(await call(asha, "GET", "enquiries/one"), 200);
-    assert.equal(await call(other, "GET", "enquiries/one"), 403);
-    assert.equal(await call(asha, "GET", "enquiries/guest"), 403);
-    assert.equal(await call(asha, "GET", "enquiries"), 403);
+  const kinds = ["enquiries/one", "enquiries/one/quotations/q1", "orders/one", "appointments/one", "customers/asha"];
+  await t.test("a customer reads nothing directly, not even their own records", async () => {
+    for (const path of [...kinds, "enquiries/guest", "enquiries"]) {
+      assert.equal(await call(asha, "GET", path), 403, path);
+      assert.equal(await call(other, "GET", path), 403, path);
+    }
   });
   await t.test("staff and owner can read and list", async () => {
     for (const token of [staff, owner]) {
-      assert.equal(await call(token, "GET", "enquiries/one"), 200);
+      for (const path of kinds) assert.equal(await call(token, "GET", path), 200, path);
       assert.equal(await call(token, "GET", "enquiries"), 200);
     }
     assert.equal(await call(signedIn("x", { role: "customer" }), "GET", "enquiries/one"), 403);
@@ -51,6 +55,7 @@ test("Firestore rules", async (t) => {
       assert.equal(await call(token, "PATCH", "enquiries/one", { status: text("approved") }), 403);
       assert.equal(await call(token, "PATCH", "enquiries/new", { status: text("new") }), 403);
       assert.equal(await call(token, "DELETE", "enquiries/one"), 403);
+      for (const path of kinds) assert.equal(await call(token, "PATCH", path, { status: text("approved") }), 403, path);
     }
   });
   await t.test("everything else is closed", async () => {

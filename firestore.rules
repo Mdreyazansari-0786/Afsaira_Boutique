@@ -10,15 +10,26 @@ service cloud.firestore {
       return request.auth != null && request.auth.token.get("role", "") in ["owner", "staff"];
     }
 
+    // Customers see their own records only through the website's server, which
+    // leaves out staff notes and other internal fields.
     match /enquiries/{id} {
       allow read: if isStaff();
-      // A signed-in customer may read their own enquiries, and nobody else's
-      allow read: if request.auth != null && resource.data.customerUid == request.auth.uid;
-      allow write: if false;
+      match /quotations/{quotation} {
+        allow read: if isStaff();
+      }
+    }
+    match /orders/{id} {
+      allow read: if isStaff();
+    }
+    match /appointments/{id} {
+      allow read: if isStaff();
+    }
+    match /customers/{uid} {
+      allow read: if isStaff();
     }
 
     match /{document=**} {
-      allow read, write: if false;
+      allow write: if false;
     }
   }
 }

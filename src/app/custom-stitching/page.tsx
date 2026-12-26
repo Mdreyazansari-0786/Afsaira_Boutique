@@ -2,7 +2,8 @@ import { StitchingForm } from "@/components/stitching/stitching-form";
 import { ContactList } from "@/components/ui/contact-list";
 import { stitchingPage } from "@/content/stitching-form";
 import { pageMetadata } from "@/lib/page-metadata";
-import { bookingIsOpen } from "@/lib/server/services";
+import { accountsAreOpen, bookingIsOpen } from "@/lib/server/services";
+import { getCustomer } from "@/lib/server/session";
 
 export const metadata = pageMetadata({
   title: "Custom Stitching",
@@ -13,8 +14,9 @@ export const metadata = pageMetadata({
 /** Checked on every visit, so booking can be opened or closed without a new build. */
 export const dynamic = "force-dynamic";
 
-export default function CustomStitchingPage() {
+export default async function CustomStitchingPage() {
   const open = bookingIsOpen();
+  const customer = await getCustomer();
   return (
     <div className="wrap pt-32 pb-24 lg:pt-40 lg:pb-36">
       <header className="mb-10 lg:mb-14">
@@ -30,7 +32,11 @@ export default function CustomStitchingPage() {
           <ContactList className="mt-6 max-w-md" />
         </noscript>
       </header>
-      <StitchingForm open={open} />
+      <StitchingForm
+        open={open}
+        accounts={accountsAreOpen()}
+        customer={customer && { name: customer.name, phone: customer.phone ?? "", email: customer.email }}
+      />
     </div>
   );
 }

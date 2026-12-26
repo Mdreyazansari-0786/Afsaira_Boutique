@@ -1,0 +1,337 @@
+import "server-only";
+import { FieldValue, Timestamp, type DocumentSnapshot, type Transaction } from "firebase-admin/firestore";
+import { privacy, terms } from "@/content/policies";
+import {
+  dayTimes, fabrics, fits, garmentLabel, measures, methods, occasions, regions, units, wearers, type MeasureId,
+} from "@/lib/enquiry/options";
+import { todayInIndia, type Enquiry } from "@/lib/enquiry/schema";
+import { quotationShape, type Address, type Answer, type Quotation } from "@/lib/orders/schema";
+import {
+  appointmentPurposes, appointmentStatuses, enquiryStatus, enquiryStatuses, isStage, orderState, orderWords, stageIds,
+  type EnquiryStatus, type OrderState,
+} from "@/lib/orders/stages";
+import { pictures as cloudinary, database } from "./services";
+import type { Customer } from "./session";
+
+/**
+ * Everything a customer may see or do with their enquiries and orders. Each
+ * function checks ownership itself, and picks out fields one by one: staff notes
+ * and other internal fields in the same record never reach a customer's page.
+ */
+
+const enquiries = () => database().collection("enquiries");
+const orders = () => database().collection("orders");
+const appointments = () => database().collection("appointments");
+
+const when = (value: unknown) => (value instanceof Timestamp ? value.toDate().toISOString() : null);
+const label = (options: object, id: unknown) => {
+  const value = typeof id === "string" && Object.hasOwn(options, id) ? (options as Record<string, unknown>)[id] : undefined;
+  return typeof value === "string" ? value : ((value as { label?: string } | undefined)?.label ?? "");
+};
+const garmentName = (doc: DocumentSnapshot) => (doc.get("garment.other") as string | null) || garmentLabel(doc.get("garment.type"));
+
+/** What to call the present state of an enquiry, whether or not it has become an order. */
+function stateOf(status: EnquiryStatus, order: DocumentSnapshot | undefined) {
+  if (status === "approved" && order?.exists) {
+    const stage = orderState(order.get("stage"));
+    return { ...orderWords(stage), stage, needsAnswer: false };
+  }
+  return { ...enquiryStatuses[status], stage: null, needsAnswer: status === "quoted" };
+}
+
+export async function listEnquiries(uid: string) {
+  const found = await enquiries().where("customerUid", "==", uid).limit(100).get();
+  if (found.empty) return [];
+  const orderDocs = await database().getAll(...found.docs.map((doc) => orders().doc(doc.id)));
+  return found.docs
+    .map((doc, i) => ({
+      id: doc.id,
+      reference: doc.get("reference") as string,
+      garment: garmentName(doc),
+      garmentType: doc.get("garment.type") as string,
+      sentAt: when(doc.get("createdAt")),
+      state: stateOf(enquiryStatus(doc.get("status")), orderDocs[i]),
+    }))
+    .sort((a, b) => Number(b.state.needsAnswer) - Number(a.state.needsAnswer) || (b.sentAt ?? "").localeCompare(a.sentAt ?? ""));
+}
+export type EnquirySummary = Awaited<ReturnType<typeof listEnquiries>>[number];
+
+/** The customer's own answers, in words. */
+function describe(doc: DocumentSnapshot): [string, string][] {
+  const e = doc.data() as Enquiry;
+  const m = e.measurement;
+  const rows: [string, string | null | undefined][] = [
+    ["For", label(wearers, e.garment.wearer)],
+    ["Fabric", label(fabrics, e.fabric.source)],
+    ["About the fabric", e.fabric.note],
+    ["Occasion", e.occasion.other || label(occasions, e.occasion.type)],
+    ["Measuring", label(methods, m.method)],
+    ...(m.method === "online"
+      ? [
+          ...(Object.entries(m.values) as [MeasureId, number][]).map(
+            ([id, value]) => [measures[id]?.label ?? id, `${value} ${label(units, m.unit).toLowerCase()}`] as [string, string],
+          ),
+          ["About the measurements", m.note] as [string, string | null],
+        ]
+      : []),
+    ["Fit", label(fits, e.design.fit)],
+    ["Your notes", e.design.notes],
+    ["Deliver to", [label(regions, e.delivery.region), e.delivery.city, e.delivery.pincode].filter(Boolean).join(", ")],
+    ["Needed by", e.delivery.neededBy && formatDay(e.delivery.neededBy)],
+    ["Budget", e.delivery.budgetInRupees ? formatRupees(e.delivery.budgetInRupees) : null],
+  ];
+  return rows.filter((row): row is [string, string] => Boolean(row[1]));
+}
+
+export const formatRupees = (amount: number) =>
+  new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(amount);
+export const formatDay = (value: string) =>
+  new Date(value.length === 10 ? `${value}T00:00:00+05:30` : value).toLocaleDateString("en-IN", {
+    timeZone: "Asia/Kolkata", day: "numeric", month: "long", year: "numeric",
+  });
+
+function readQuotation(doc: DocumentSnapshot) {
+  const parsed = quotationShape.safeParse(doc.data());
+  if (parsed.success) return parsed.data;
+  console.error("Quotation not shown because it is incomplete:", parsed.error.issues[0]?.message);
+  return null;
+}
+const isExpired = (quotation: Quotation) => quotation.validUntil < todayInIndia();
+
+function orderProgress(order: DocumentSnapshot) {
+  const stage = orderState(order.get("stage"));
+  const history = ((order.get("history") as { stage?: unknown; at?: unknown }[] | undefined) ?? []).map((h) => [h.stage, when(h.at)] as const);
+  const at = new Map(history);
+  const reached = isStage(stage) ? stageIds.indexOf(stage) : -1;
+  return {
+    stage,
+    expectedBy: order.get("expectedBy") as string,
+    steps: stageIds.map((id, i) => ({ id, done: i <= reached, at: i <= reached ? (at.get(id) ?? null) : null })),
+  };
+}
+export type OrderProgress = ReturnType<typeof orderProgress>;
+
+export async function getEnquiry(uid: string, id: string) {
+  if (!/^[\w-]{1,64}$/.test(id)) return null;
+  const doc = await enquiries().doc(id).get();
+  if (!doc.exists || doc.get("customerUid") !== uid) return null;
+  const [quotes, order] = await Promise.all([doc.ref.collection("quotations").get(), orders().doc(id).get()]);
+  const status = enquiryStatus(doc.get("status"));
+  const quotations = quotes.docs
+    .flatMap((q) => {
+      const quotation = readQuotation(q);
+      if (!quotation) return [];
+      const { number, status, items, total, advance, expectedBy, validUntil, message } = quotation;
+      return [{
+        id: q.id, number, status, items, total, advance, expectedBy, validUntil, message,
+        note: (q.get("response.note") as string | undefined) || null,
+        answeredAt: when(q.get("response.at")),
+        open: status === "sent" && doc.get("quotationId") === q.id && doc.get("status") === "quoted",
+        expired: isExpired(quotation),
+      }];
+    })
+    .sort((a, b) => b.number - a.number);
+  return {
+    id,
+    reference: doc.get("reference") as string,
+    garment: garmentName(doc),
+    choices: {
+      garment: doc.get("garment.type") as string,
+      fabric: doc.get("fabric.source") as string,
+      occasion: doc.get("occasion.type") as string,
+    },
+    sentAt: when(doc.get("createdAt")),
+    state: stateOf(status, order),
+    details: describe(doc),
+    pictures: ((doc.get("pictures") as unknown[] | undefined) ?? []).length,
+    quotations,
+    order: order.exists
+      ? { ...orderProgress(order), total: order.get("total") as number, advance: order.get("advance") as number, address: order.get("address") as Address }
+      : null,
+  };
+}
+export type EnquiryView = NonNullable<Awaited<ReturnType<typeof getEnquiry>>>;
+export type QuotationView = EnquiryView["quotations"][number];
+
+/** A link to one of the customer's own pictures that works for two minutes. */
+export async function pictureLink(uid: string, id: string, index: number) {
+  if (!/^[\w-]{1,64}$/.test(id) || !Number.isInteger(index)) return null;
+  const doc = await enquiries().doc(id).get();
+  if (!doc.exists || doc.get("customerUid") !== uid) return null;
+  const picture = (doc.get("pictures") as { publicId: string; format: string }[] | undefined)?.[index];
+  return picture
+    ? cloudinary.utils.private_download_url(picture.publicId, picture.format, {
+        type: "authenticated", resource_type: "image", expires_at: Math.floor(Date.now() / 1000) + 120,
+      })
+    : null;
+}
+
+export type AnswerResult = "saved" | "not-found" | "unverified" | "changed" | "expired";
+
+/**
+ * Records the customer's answer. Everything is read again inside a transaction:
+ * the quotation must still be the current one, unanswered, in date, and at the
+ * price the customer saw. Approving creates the order, once.
+ */
+export async function answerQuotation(customer: Customer, answer: Answer): Promise<AnswerResult> {
+  const enquiryRef = enquiries().doc(answer.enquiry);
+  const quotationRef = enquiryRef.collection("quotations").doc(answer.quotation);
+  const orderRef = orders().doc(answer.enquiry);
+
+  return database().runTransaction(async (t: Transaction): Promise<AnswerResult> => {
+    const [enquiry, doc] = await t.getAll(enquiryRef, quotationRef);
+    if (!enquiry?.exists || enquiry.get("customerUid") !== customer.uid || !doc?.exists) return "not-found";
+    const quotation = readQuotation(doc);
+    if (!quotation) return "not-found";
+
+    const outcome = { approve: "approved", changes: "changes-requested", decline: "declined" }[answer.answer] as EnquiryStatus;
+    // The same answer sent twice, for example after a lost connection
+    if (quotation.status === outcome && enquiry.get("quotationId") === doc.id && enquiry.get("status") === outcome) return "saved";
+    if (quotation.status !== "sent" || enquiry.get("status") !== "quoted" || enquiry.get("quotationId") !== doc.id) return "changed";
+    if (answer.answer === "approve") {
+      if (!customer.emailVerified) return "unverified";
+      if (answer.total !== quotation.total) return "changed";
+      if (isExpired(quotation)) return "expired";
+    }
+
+    const now = Timestamp.now();
+    t.update(quotationRef, {
+      status: outcome,
+      response: { note: answer.answer === "approve" ? null : answer.note || null, at: now, by: customer.uid },
+    });
+    t.update(enquiryRef, { status: outcome, updatedAt: now });
+
+    if (answer.answer === "approve") {
+      const stage: OrderState = quotation.advance > 0 ? "awaiting-advance" : "confirmed";
+      t.create(orderRef, {
+        reference: enquiry.get("reference"),
+        customerUid: customer.uid,
+        contact: enquiry.get("customer"),
+        garment: enquiry.get("garment"),
+        quotationId: doc.id,
+        items: quotation.items,
+        total: quotation.total,
+        advance: quotation.advance,
+        /** Changed only when a payment has really been received. */
+        paid: 0,
+        expectedBy: quotation.expectedBy,
+        address: answer.address,
+        agreed: { terms: terms.effectiveFrom ?? "draft", privacy: privacy.effectiveFrom ?? "draft", at: now },
+        stage,
+        history: [{ stage, at: now }],
+        createdAt: now,
+        updatedAt: now,
+      });
+      t.set(database().collection("customers").doc(customer.uid), { address: answer.address, updatedAt: now }, { merge: true });
+    }
+    return "saved";
+  });
+}
+
+async function findByReference(reference: string, phone: string) {
+  const found = await enquiries().where("reference", "==", reference).limit(1).get();
+  const doc = found.docs[0];
+  return doc?.get("customer.phone") === phone ? doc : null;
+}
+
+/** Adds an enquiry sent as a guest to an account. Needs its reference and the mobile number on it. */
+export async function claimEnquiry(uid: string, reference: string, phone: string) {
+  const found = await findByReference(reference, phone);
+  if (!found) return null;
+  return database().runTransaction(async (t) => {
+    const [doc, appointment, order] = await t.getAll(found.ref, appointments().doc(found.id), orders().doc(found.id));
+    const owner = doc?.get("customerUid") as string | null | undefined;
+    if (owner === uid) return found.id;
+    if (!doc?.exists || owner) return null;
+    const change = { customerUid: uid, updatedAt: FieldValue.serverTimestamp() };
+    t.update(found.ref, change);
+    if (appointment?.exists) t.update(appointment.ref, change);
+    if (order?.exists) t.update(order.ref, change);
+    return found.id;
+  });
+}
+
+/** Progress for anyone holding the reference and the mobile number. No names, prices or addresses. */
+export async function trackOrder(reference: string, phone: string) {
+  const doc = await findByReference(reference, phone);
+  if (!doc) return null;
+  const order = await orders().doc(doc.id).get();
+  const { label, text, needsAnswer } = stateOf(enquiryStatus(doc.get("status")), order);
+  return {
+    reference,
+    garment: garmentLabel(doc.get("garment.type")),
+    garmentType: doc.get("garment.type") as string,
+    label,
+    text,
+    needsAnswer,
+    order: order.exists ? orderProgress(order) : null,
+  };
+}
+export type Tracking = NonNullable<Awaited<ReturnType<typeof trackOrder>>>;
+
+export async function listAppointments(uid: string) {
+  const found = await appointments().where("customerUid", "==", uid).limit(100).get();
+  return found.docs
+    .map((doc) => {
+      const status = doc.get("status") as keyof typeof appointmentStatuses;
+      const confirmed = doc.get("confirmed") as { date?: string; time?: string; place?: string } | null;
+      return {
+        id: doc.id,
+        purpose: label(appointmentPurposes, doc.get("purpose")),
+        reference: (doc.get("reference") as string | undefined) ?? null,
+        date: confirmed?.date ?? (doc.get("preferredDate") as string),
+        time: confirmed?.time ?? label(dayTimes, doc.get("preferredTime")),
+        place: confirmed?.place ?? null,
+        note: (doc.get("note") as string | null) ?? null,
+        status: label(appointmentStatuses, status),
+        confirmed: status === "confirmed",
+        canCancel: status === "requested" || status === "confirmed",
+      };
+    })
+    .sort((a, b) => Number(b.canCancel) - Number(a.canCancel) || a.date.localeCompare(b.date));
+}
+export type AppointmentView = Awaited<ReturnType<typeof listAppointments>>[number];
+
+const MAX_OPEN_REQUESTS = 3;
+
+/** Saves a request. It is not a booking until staff confirm it. */
+export async function requestAppointment(
+  customer: Customer,
+  request: { purpose: string; date: string; time: string; phone: string; note: string },
+) {
+  return database().runTransaction(async (t) => {
+    const open = await t.get(appointments().where("customerUid", "==", customer.uid));
+    if (open.docs.filter((doc) => doc.get("status") === "requested").length >= MAX_OPEN_REQUESTS) return false;
+    t.create(appointments().doc(), {
+      customerUid: customer.uid,
+      enquiryId: null,
+      reference: null,
+      customer: { name: customer.name, phone: request.phone },
+      purpose: request.purpose,
+      preferredDate: request.date,
+      preferredTime: request.time,
+      note: request.note || null,
+      status: "requested",
+      confirmed: null,
+      createdAt: FieldValue.serverTimestamp(),
+      updatedAt: FieldValue.serverTimestamp(),
+    });
+    return true;
+  });
+}
+
+export async function cancelAppointment(uid: string, id: string) {
+  const ref = appointments().doc(id);
+  return database().runTransaction(async (t) => {
+    const doc = await t.get(ref);
+    if (!doc.exists || doc.get("customerUid") !== uid) return false;
+    if (doc.get("status") === "cancelled") return true;
+    if (doc.get("status") !== "requested" && doc.get("status") !== "confirmed") return false;
+    t.update(ref, { status: "cancelled", cancelledBy: "customer", updatedAt: FieldValue.serverTimestamp() });
+    return true;
+  });
+}
+
+export async function saveProfile(uid: string, profile: { name: string; phone: string | null }) {
+  await database().collection("customers").doc(uid).set({ ...profile, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+}

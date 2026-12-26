@@ -10,7 +10,8 @@ import {
 } from "@/lib/enquiry/options";
 import { checkStep, steps, todayInIndia, type Draft } from "@/lib/enquiry/schema";
 import { boardPhotos } from "./outfit-board";
-import { Choices, Field, Problem, TextField, Tick, type Form } from "./fields";
+import { Field, Problem } from "@/components/ui/field";
+import { Choices, TextField, Tick, type Form } from "./fields";
 import { PicturePicker, type Picture } from "./picture-picker";
 
 type Options = Record<string, string | { label: string; text?: string }>;

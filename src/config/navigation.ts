@@ -15,6 +15,7 @@ export const exploreNav: NavLink[] = [
   { label: "Custom Stitching", href: "/custom-stitching" },
   { label: "Design Gallery", href: "/gallery" },
   { label: "About AFSAIRA", href: "/about" },
+  { label: "Your Account", href: "/account" },
   { label: "Track an Order", href: "/track-order" },
 ];
 

@@ -1,65 +1,34 @@
 // Sends real requests to the built website, with the Firestore emulator and a
 // stand-in for Cloudinary that checks signatures. Run with: npm run test:backend
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
-import { createHash, randomUUID } from "node:crypto";
-import { createServer } from "node:http";
+import { randomUUID } from "node:crypto";
 import { after, before, test } from "node:test";
+import { cloudinaryUrl, startCloudinary } from "./support/cloudinary.mjs";
+import { startSite as start } from "./support/site.mjs";
 
 const PORT = 3199;
 const CLOUD = 3198;
-const SECRET = "test-secret";
 const site = `http://localhost:${PORT}`;
 const project = process.env.GCLOUD_PROJECT ?? "demo-afsaira";
 const docs = `http://${process.env.FIRESTORE_EMULATOR_HOST}/v1/projects/${project}/databases/(default)/documents`;
 
-const uploads = new Map();
-const removed = [];
-let failFrom = Infinity;
 let cloud;
 let server;
-
-const start = (port, env) =>
-  new Promise((resolve, reject) => {
-    const child = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-p", String(port)], { env: { ...process.env, ...env }, stdio: ["ignore", "pipe", "pipe"] });
-    child.stdout.on("data", (data) => String(data).includes("Ready") && resolve(child));
-    child.on("exit", (code) => reject(new Error(`Website stopped (${code}). Run npm run build first.`)));
-  });
 
 const services = {
   ENQUIRIES_OPEN: "true",
   FIREBASE_PROJECT_ID: project,
-  CLOUDINARY_URL: `cloudinary://test-key:${SECRET}@test-cloud?upload_prefix=http://localhost:${CLOUD}`,
+  CLOUDINARY_URL: cloudinaryUrl(CLOUD),
 };
 
 before(async () => {
-  cloud = createServer(async (request, response) => {
-    const chunks = [];
-    for await (const chunk of request) chunks.push(chunk);
-    const body = Buffer.concat(chunks);
-    const type = request.headers["content-type"] ?? "";
-    const fields = type.startsWith("multipart")
-      ? Object.fromEntries([...body.toString("latin1").matchAll(/name="([^"]+)"\r\n(?:[^\r]+\r\n)*\r\n([\s\S]*?)\r\n--/g)].map((m) => [m[1], m[2]]))
-      : Object.fromEntries(new URLSearchParams(body.toString()));
-    const signed = Object.keys(fields).filter((k) => !["file", "signature", "api_key", "resource_type", "cloud_name"].includes(k)).sort().map((k) => `${k}=${fields[k]}`).join("&");
-    const send = (status, value) => response.writeHead(status, { "Content-Type": "application/json" }).end(JSON.stringify(value));
-    if (createHash("sha1").update(signed + SECRET).digest("hex") !== fields.signature) return send(401, { error: { message: "Invalid Signature" } });
-    if (request.url.endsWith("/destroy")) {
-      removed.push(fields.public_id);
-      uploads.delete(fields.public_id);
-      return send(200, { result: "ok" });
-    }
-    if (Number(fields.public_id.split("/").pop()) >= failFrom) return send(500, { error: { message: "Storage is down" } });
-    uploads.set(fields.public_id, fields);
-    send(200, { public_id: fields.public_id, width: 10, height: 10, bytes: 100, format: "jpg", secure_url: "https://example.invalid/x" });
-  });
-  await new Promise((resolve, reject) => cloud.once("error", reject).listen(CLOUD, resolve));
+  cloud = await startCloudinary(CLOUD);
   server = await start(PORT, services);
 });
 after(() => {
   server?.removeAllListeners("exit");
   server?.kill();
-  cloud?.close();
+  cloud?.server.close();
 });
 
 const soon = new Date(Date.now() + 20 * 864e5).toISOString().slice(0, 10);
@@ -104,8 +73,8 @@ test("saves a complete enquiry, tidied, with private pictures", async () => {
   assert.ok("nullValue" in doc.garment.mapValue.fields.other);
   assert.equal(doc.delivery.mapValue.fields.budgetInRupees.integerValue, "5000");
   assert.equal(doc.pictures.arrayValue.values.length, 2);
-  const upload = uploads.get(`afsaira/enquiries/${result.id}/1`);
-  assert.equal(upload.type, "authenticated");
+  const upload = cloud.uploads.get(`afsaira/enquiries/${result.id}/1`);
+  assert.equal(upload.fields.type, "authenticated");
 });
 
 test("sending the same enquiry again does not save it twice", async () => {
@@ -160,14 +129,14 @@ test("refuses other websites, automated senders and broken requests", async () =
 });
 
 test("if a picture fails, nothing is saved, the rest is removed, and a retry works", async () => {
-  failFrom = 2;
+  cloud.failFrom = 2;
   const id = randomUUID();
   const failed = await send({ id, pictures: [jpeg(), jpeg()] });
   assert.equal(failed.status, 502);
   assert.equal(failed.reference, undefined);
   assert.equal(await stored(id), null);
-  assert.ok(removed.includes(`afsaira/enquiries/${id}/1`));
-  failFrom = Infinity;
+  assert.ok(cloud.removed.includes(`afsaira/enquiries/${id}/1`));
+  cloud.failFrom = Infinity;
   assert.equal((await send({ id, pictures: [jpeg(), jpeg()] })).status, 201);
 });
 

@@ -7,17 +7,19 @@ Free stock photographs, used as samples. None show AFSAIRA's work.
 
 | File | Source |
 |---|---|
-| hero-lehenga.webp | https://unsplash.com/photos/a-woman-in-a-red-and-gold-lehenga-0XS_oZrq5HM (Simran Sood) |
 | bandhani-magenta.webp | https://www.pexels.com/photo/2381467/ |
 | bandhani-pink.webp | https://www.pexels.com/photo/2381469/ |
 | blouse-green.webp | https://www.pexels.com/photo/38995453/ |
 | border-red.webp | https://www.pexels.com/photo/37975932/ |
 | bride-window.webp | https://www.pexels.com/photo/13661845/ |
+| cutting.webp | https://www.pexels.com/photo/7776115/ |
 | dress-form.webp | https://www.pexels.com/photo/2974113/ |
 | dupatta-burgundy.webp | https://www.pexels.com/photo/39299424/ |
+| embroidery.webp | https://www.pexels.com/photo/35623927/ |
 | fabric-stack.webp | https://www.pexels.com/photo/9415606/ |
 | fabric-wall.webp | https://www.pexels.com/photo/7171902/ |
 | gown-red.webp | https://www.pexels.com/photo/30268121/ |
+| hero-lehenga.webp | https://unsplash.com/photos/a-woman-in-a-red-and-gold-lehenga-0XS_oZrq5HM (Simran Sood) |
 | kurta-black.webp | https://www.pexels.com/photo/28213789/ |
 | kurta-pink.webp | https://www.pexels.com/photo/36325949/ |
 | kurti-courtyard.webp | https://www.pexels.com/photo/28512787/ |
@@ -28,8 +30,10 @@ Free stock photographs, used as samples. None show AFSAIRA's work.
 | lehenga-red.webp | https://www.pexels.com/photo/5673602/ |
 | lehenga-seated.webp | https://unsplash.com/photos/woman-in-red-and-gold-lehenga-VoAdSffuP40 |
 | lehenga-twirl.webp | https://unsplash.com/photos/a-woman-in-a-red-and-gold-lehenga-GJaeYjVVuf4 |
+| machine.webp | https://www.pexels.com/photo/9983579/ |
 | measuring.webp | https://www.pexels.com/photo/9852970/ |
 | palazzo-cream.webp | https://www.pexels.com/photo/20788494/ |
+| parcel.webp | https://www.pexels.com/photo/20192214/ |
 | silk-paisley.webp | https://www.pexels.com/photo/5439054/ |
 | suit-blue-cotton.webp | https://www.pexels.com/photo/15613165/ |
 | suit-blue.webp | https://www.pexels.com/photo/36325954/ |
