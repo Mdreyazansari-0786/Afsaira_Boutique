@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Notice } from "@/components/ui/notice";
 import { PhotoStack } from "@/components/three-d/photo-stack";
 import { garmentPhotos } from "@/content/garment-photos";
 import { fabricPhotos, methodPhotos, occasionPhotos } from "@/content/stitching-form";
@@ -46,7 +47,7 @@ function Garment({ form }: { form: Form }) {
       )}
       <Choices form={form} name="wearer" legend="Who will wear it?" columns="grid-cols-2 max-w-xl" options={list(wearers)} />
       {form.draft.wearer === "girl" && (
-        <p className="note">A parent or guardian must send this enquiry and give her measurements. Please do not send photographs of her.</p>
+        <Notice>A parent or guardian must send this enquiry and give her measurements. Please do not send photographs of her.</Notice>
       )}
     </div>
   );

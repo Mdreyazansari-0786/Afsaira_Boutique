@@ -1,0 +1,443 @@
+/*
+ * The look of the shared parts in src/components/ui. Square corners, stitched
+ * edges, no floating boxes. Sizes, colours and speeds come from tokens.css.
+ */
+@layer components {
+  /* Running stitch: the brand's recurring line, sewn from left to right */
+  .stitch-link {
+    position: relative;
+    display: inline-block;
+  }
+
+  .stitch-link::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    bottom: -0.2em;
+    height: 1.5px;
+    background: linear-gradient(90deg, currentColor 7px, transparent 0) 0 0 / 11px 100% repeat-x;
+    clip-path: inset(0 100% 0 0);
+    transition:
+      clip-path 260ms var(--ease-out),
+      background-position 600ms var(--ease-out);
+  }
+
+  .stitch-link[data-on]::after,
+  .stitch-link[aria-current="page"]::after {
+    clip-path: inset(0);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .stitch-link:hover::after,
+    .group:hover .stitch-link::after {
+      clip-path: inset(0);
+    }
+
+    /* A link that is always underlined sews on a few stitches */
+    .stitch-link[data-on]:hover::after,
+    .group:hover .stitch-link[data-on]::after {
+      background-position-x: 33px;
+    }
+  }
+
+  .btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 3.5rem;
+    padding: 0.875rem 1.875rem;
+    font-weight: 500;
+    text-align: center;
+    background: var(--accent);
+    color: var(--on-accent);
+    cursor: pointer;
+    transition:
+      transform var(--press) var(--ease-out),
+      background-color var(--state) ease,
+      color var(--state) ease;
+  }
+
+  .btn::before {
+    content: "";
+    position: absolute;
+    inset: 5px;
+    border: 1px dashed currentColor;
+    opacity: 0.45;
+    transition:
+      opacity 200ms ease,
+      inset 200ms var(--ease-out);
+  }
+
+  .btn:active {
+    transform: scale(0.975);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .btn:hover::before {
+      opacity: 0.95;
+      inset: 7px;
+    }
+
+    .btn-outline:hover {
+      background: var(--ink);
+      color: var(--page);
+    }
+  }
+
+  .btn-outline {
+    background: transparent;
+    color: var(--ink);
+    box-shadow: inset 0 0 0 1px currentColor;
+  }
+
+  .btn-small {
+    min-height: 3rem;
+    padding: 0.625rem 1.375rem;
+  }
+
+  .btn:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+  }
+
+  .btn[aria-busy] {
+    cursor: wait;
+    /* Still read while it works: "Sending…" */
+    opacity: 0.85;
+  }
+
+  .btn:disabled:active {
+    transform: none;
+  }
+
+  .icon-btn {
+    display: grid;
+    width: 2.75rem;
+    height: 2.75rem;
+    place-items: center;
+    cursor: pointer;
+    transition:
+      transform var(--press) var(--ease-out),
+      background-color var(--state) ease,
+      color var(--state) ease;
+  }
+
+  .icon-btn:active {
+    transform: scale(0.94);
+  }
+
+  .icon-btn-framed {
+    width: 3rem;
+    height: 3rem;
+    border: 1px solid var(--ink);
+    background: color-mix(in srgb, var(--page) 85%, transparent);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .icon-btn:not(.icon-btn-framed):hover {
+      color: var(--accent);
+    }
+
+    .icon-btn-framed:hover {
+      background: var(--ink);
+      color: var(--page);
+    }
+  }
+
+  /* Photographs in a card that can be opened come a little closer */
+  .card-photo {
+    transition: transform var(--reveal) var(--ease-out);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .card-link:hover .card-photo {
+      transform: scale(1.035);
+    }
+  }
+
+  .badge {
+    display: inline-block;
+    padding: 0.125rem 0.5rem;
+    border: 1px dashed currentColor;
+    font-family: var(--font-sans);
+    font-size: 0.875rem;
+    line-height: 1.4;
+  }
+
+  .badge-solid {
+    padding: 0.625rem 1rem;
+    border: 0;
+    background: var(--color-burgundy);
+    color: var(--color-ivory);
+    font-size: 1.0625rem;
+    font-weight: 500;
+  }
+
+  .framed {
+    border: 1px dashed var(--color-gold);
+    padding: clamp(2.5rem, 2rem + 2vw, 4.5rem) clamp(1.5rem, 0.9rem + 2.4vw, 3rem);
+  }
+
+  .rise {
+    display: block;
+  }
+
+  .faq summary {
+    list-style: none;
+  }
+
+  .faq summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .faq summary .display-3 {
+    font-family: var(--font-serif);
+    font-variation-settings: "opsz" 20;
+  }
+
+  .faq-mark::before,
+  .faq-mark::after {
+    content: "";
+    position: absolute;
+    top: calc(50% - 0.75px);
+    width: 100%;
+    height: 1.5px;
+    background: currentColor;
+    transition: transform 200ms var(--ease-out);
+  }
+
+  .faq:not([open]) .faq-mark::after {
+    transform: rotate(90deg);
+  }
+
+  .lightbox {
+    transition: opacity 200ms ease;
+  }
+
+  .lightbox[open] {
+    @starting-style {
+      opacity: 0;
+    }
+  }
+
+  .field {
+    display: block;
+    width: 100%;
+    min-height: 3.25rem;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--field-line);
+    border-radius: 0;
+    background: var(--field);
+    color: var(--ink);
+    transition: border-color var(--press) ease, box-shadow var(--press) ease;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .field:hover:not(:disabled),
+    .tick:hover:not(:disabled) {
+      border-color: var(--ink);
+    }
+  }
+
+  .field:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+
+  .field-select {
+    appearance: none;
+    padding-right: 2.75rem;
+    background:
+      linear-gradient(45deg, transparent 50%, var(--muted) 50%) calc(100% - 1.375rem) 55% / 0.4rem 0.4rem no-repeat,
+      linear-gradient(-45deg, transparent 50%, var(--muted) 50%) calc(100% - 1rem) 55% / 0.4rem 0.4rem no-repeat,
+      var(--field);
+    cursor: pointer;
+  }
+
+  .field:focus {
+    /* Seen only in high-contrast mode, where shadows are not drawn */
+    outline: 2px solid transparent;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 1px var(--accent), inset 0 -3px 0 var(--color-gold);
+  }
+
+  .field[aria-invalid] {
+    border-color: var(--problem);
+    box-shadow: 0 0 0 1px var(--problem);
+  }
+
+  .tick {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    appearance: none;
+    border: 1px solid var(--field-line);
+    border-radius: 0;
+    background: var(--field);
+    cursor: pointer;
+    transition: background-color var(--press) ease, border-color var(--press) ease;
+  }
+
+  .tick::before {
+    content: "";
+    width: 0.875rem;
+    height: 0.875rem;
+    background: var(--on-accent);
+    clip-path: polygon(14% 46%, 3% 58%, 38% 92%, 98% 20%, 86% 9%, 37% 69%);
+    opacity: 0;
+    transform: scale(0.6);
+    transition: transform var(--state) var(--ease-out), opacity var(--press) ease;
+  }
+
+  .tick:checked {
+    border-color: var(--accent);
+    background: var(--accent);
+  }
+
+  .tick:checked::before {
+    opacity: 1;
+    transform: none;
+  }
+
+  .tick[aria-invalid] {
+    border-color: var(--problem);
+    box-shadow: 0 0 0 1px var(--problem);
+  }
+
+  @media (forced-colors: active) {
+    .tick {
+      appearance: auto;
+    }
+  }
+
+  .note {
+    max-width: 62ch;
+    border-left: 3px solid var(--color-gold);
+    padding-left: 1.125rem;
+  }
+
+  .choice {
+    position: relative;
+    display: block;
+    cursor: pointer;
+    background: var(--field);
+    box-shadow: 0 0 0 1px var(--line);
+    transition:
+      transform 350ms var(--ease-out),
+      box-shadow 250ms ease;
+  }
+
+  .choice-plain {
+    box-shadow: 0 0 0 1px var(--field-line);
+    padding-right: 2.25rem;
+  }
+
+  .choice:active {
+    scale: 0.985;
+  }
+
+  .choice-input {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    cursor: pointer;
+    opacity: 0;
+  }
+
+  .choice-image {
+    transition: transform 700ms var(--ease-out);
+  }
+
+  .choice:has(:checked) {
+    box-shadow: 0 0 0 2px var(--accent);
+  }
+
+  .choice-photo:has(:checked) {
+    --lift: -6px;
+    box-shadow: 0 0 0 2px var(--accent), 0 1.4rem 2rem -1rem var(--shadow);
+  }
+
+  .choice:has(:checked) .choice-image {
+    transform: scale(1.06);
+  }
+
+  .choice:has(:focus-visible) {
+    outline: 2px solid var(--accent);
+    outline-offset: 4px;
+  }
+
+  .choice-tick {
+    position: absolute;
+    top: 0.625rem;
+    right: 0.625rem;
+    display: grid;
+    width: 1.625rem;
+    height: 1.625rem;
+    place-items: center;
+    background: var(--accent);
+    color: var(--on-accent);
+    opacity: 0;
+    transform: perspective(200px) rotateY(-90deg);
+    transition: transform 300ms var(--ease-out), opacity 150ms ease;
+  }
+
+  .choice:has(:checked) .choice-tick {
+    opacity: 1;
+    transform: perspective(200px) rotateY(0deg);
+  }
+
+  .add-picture {
+    display: grid;
+    width: 100%;
+    height: 100%;
+    place-items: center;
+    border: 1px dashed var(--field-line);
+    padding: 0.5rem;
+    font-weight: 500;
+    text-align: center;
+    cursor: pointer;
+  }
+
+  .add-picture:has(:focus-visible) {
+    outline: 2px solid var(--accent);
+    outline-offset: 4px;
+  }
+
+  .step-mark {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 1.75rem;
+    cursor: pointer;
+  }
+
+  .step-mark:disabled {
+    cursor: default;
+  }
+
+  .step-mark::before,
+  .step-mark::after {
+    content: "";
+    position: absolute;
+    inset: calc(50% - 1.5px) 0;
+    background: var(--line);
+  }
+
+  .step-mark::after {
+    background: var(--accent);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 450ms var(--ease-out);
+  }
+
+  .step-mark[data-done]::after,
+  .step-mark[aria-current]::after {
+    transform: scaleX(1);
+  }
+}

@@ -1,0 +1,157 @@
+/*
+ * AFSAIRA design tokens: every colour, size, space and speed used on the website.
+ * Change a value here and it changes everywhere. Pages and components never
+ * contain colours of their own. The same brand colours, for places that CSS cannot
+ * reach (emails, the payment window), are in src/config/palette.ts.
+ */
+
+/* 1. Brand colours */
+@theme {
+  --color-ivory: #f7f3eb;
+  --color-burgundy: #551d31;
+  --color-champagne: #d6bd91;
+  --color-espresso: #211916;
+  --color-gold: #b99a64;
+  --color-white: #ffffff;
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+}
+
+/* 2. What each colour is for. Components use only these names. */
+@theme inline {
+  --font-serif: var(--font-bodoni), "Bodoni 72", Didot, "Times New Roman", serif;
+  --font-sans: var(--font-instrument), system-ui, sans-serif;
+
+  --color-page: var(--page);
+  --color-surface: var(--field);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-line: var(--line);
+  --color-problem: var(--problem);
+
+  /* py-section, py-band, pt-page, mt-head, gap-x-column */
+  --spacing-section: var(--space-section);
+  --spacing-band: var(--space-band);
+  --spacing-page: var(--space-page);
+  --spacing-head: var(--space-head);
+  --spacing-column: var(--space-column);
+}
+
+/* 3. Light Beige, the default theme. Gold is ornament only: on ivory it is too pale for text. */
+:root {
+  color-scheme: light;
+  --page: var(--color-ivory);
+  --ink: var(--color-espresso);
+  --muted: #64544b;
+  --accent: var(--color-burgundy);
+  --on-accent: var(--color-ivory);
+  --line: #d9cbb2;
+  --field: var(--color-white);
+  --field-line: #8b7769;
+  --problem: #a11d2b;
+
+  /* Shadows are warm, never grey */
+  --shadow: rgb(27 14 10 / 0.45);
+  --shadow-soft: rgb(27 14 10 / 0.22);
+  --shadow-lift: 0 1.5rem 3rem -1rem var(--shadow);
+  /* Light passing over the emblem, and over a photograph */
+  --gleam: rgb(255 246 214 / 0.85);
+  --sheen: rgb(255 246 224 / 0.32);
+
+  /* Space grows smoothly from phone to wide screen */
+  --gutter: clamp(1.25rem, 5vw, 5rem);
+  --space-section: clamp(5rem, 3.4rem + 6.4vw, 10rem);
+  --space-band: clamp(4rem, 3.1rem + 3.6vw, 6.5rem);
+  --space-page: clamp(8rem, 7.3rem + 2.8vw, 10.5rem);
+  --space-head: clamp(2.75rem, 2.3rem + 1.8vw, 4.5rem);
+  --space-column: clamp(1.5rem, 0.9rem + 2.4vw, 4rem);
+
+  /* Speed: a press, a change of state, a photograph */
+  --press: 160ms;
+  --state: 240ms;
+  --reveal: 700ms;
+}
+
+/* 4. Dark */
+[data-theme="dark"] {
+  color-scheme: dark;
+  --page: var(--color-espresso);
+  --ink: var(--color-ivory);
+  --muted: #cbbdac;
+  --accent: var(--color-champagne);
+  --on-accent: var(--color-espresso);
+  --line: #4b3c33;
+  --field: #2c221e;
+  --field-line: #94816f;
+  --problem: #ffab9f;
+  --shadow: rgb(8 4 3 / 0.6);
+  --shadow-soft: rgb(8 4 3 / 0.4);
+}
+
+/* 5. Deep bands. Burgundy is the same in both themes; espresso is a shade away from the page in each. */
+@utility on-burgundy {
+  --page: var(--color-burgundy);
+  --ink: var(--color-ivory);
+  --muted: #e5d3c3;
+  --accent: var(--color-champagne);
+  --on-accent: var(--color-espresso);
+  --line: #7d4254;
+  background: var(--page);
+  color: var(--ink);
+}
+
+@utility on-espresso {
+  --page: #1b1411;
+  --ink: var(--color-ivory);
+  --muted: #cbbdac;
+  --accent: var(--color-champagne);
+  --on-accent: var(--color-espresso);
+  --line: #43352d;
+  background: var(--page);
+  color: var(--ink);
+
+  [data-theme="dark"] & {
+    --page: #2e231e;
+    --line: #58473c;
+  }
+}
+
+/* 6. Type. Bodoni for headings, Instrument Sans for everything else. */
+@utility display-1 {
+  font-size: clamp(3.75rem, 2rem + 7.4vw, 9rem);
+  line-height: 0.95;
+  letter-spacing: -0.025em;
+}
+
+@utility display-2 {
+  font-size: clamp(2.5rem, 1.6rem + 3.6vw, 5rem);
+  line-height: 1.04;
+  letter-spacing: -0.02em;
+}
+
+@utility display-3 {
+  font-size: clamp(1.5rem, 1.3rem + 0.9vw, 2.125rem);
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+
+@utility lead {
+  @media (width >= 64rem) {
+    font-size: 1.125rem;
+  }
+}
+
+@utility caption {
+  font-size: 0.9375rem;
+}
+
+/* 7. The page's edges */
+@utility wrap {
+  width: 100%;
+  max-width: 96rem;
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}

@@ -1,13 +1,14 @@
-import { TextLink } from "@/components/ui/button-link";
+import { TextLink } from "@/components/ui/text-link";
+import { Section, SectionHeading } from "@/components/ui/section";
 import { site } from "@/config/site";
 import { intro } from "@/content/home";
 
 export function BrandIntro() {
   return (
-    <section className="wrap grid gap-12 py-20 lg:grid-cols-12 lg:gap-x-10 lg:py-44">
-      <h2 data-words className="display-2 lg:col-span-9">{intro.statement}</h2>
+    <Section className="grid gap-x-column gap-y-12 lg:grid-cols-12">
+      <SectionHeading title={intro.statement} effect="words" className="lg:col-span-9" />
       <div data-reveal className="lg:col-span-5 lg:col-start-8">
-        <p className="lg:text-lg">{intro.text}</p>
+        <p className="lead">{intro.text}</p>
         <dl className="mt-10 flex flex-wrap gap-x-14 gap-y-6">
           {site.people.map((person) => (
             <div key={person.name} className="flex flex-col-reverse">
@@ -18,6 +19,6 @@ export function BrandIntro() {
         </dl>
         <TextLink href="/about" className="mt-8">About AFSAIRA</TextLink>
       </div>
-    </section>
+    </Section>
   );
 }

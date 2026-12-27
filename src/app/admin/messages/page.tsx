@@ -35,7 +35,7 @@ export default async function MessagesPage({ searchParams }: PageProps<"/admin/m
       <Rows label="Messages">
         {rows.map((m) => (
           <Row key={m.id} href={m.href} title={m.name} meta={[m.way, m.reference, m.at && formatDay(m.at)]} state={states[m.status]}>
-            {m.problem && <p className="mt-1 max-w-[60ch] text-[0.9375rem] break-words">{m.problem}</p>}
+            {m.problem && <p className="mt-1 max-w-[60ch] caption break-words">{m.problem}</p>}
             {m.status === "failed" && (
               <div className="flex flex-wrap gap-x-6">
                 <ActionButton action="message.retry" data={{ message: m.id }} label="Send again" about={`, ${m.name} ${m.reference ?? ""}`} />

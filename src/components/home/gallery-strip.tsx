@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef } from "react";
+import { IconButton } from "@/components/ui/icon-button";
 import { ArrowIcon } from "@/components/ui/icons";
 
 /** Sideways strip using native scrolling: swipe, trackpad, keyboard or buttons. */
@@ -14,9 +15,6 @@ export function GalleryStrip({ label, children }: { label: string; children: Rea
     list?.scrollBy({ left: direction * (step + 24), behavior: reduced ? "auto" : "smooth" });
   };
 
-  const button =
-    "border-ink grid size-12 cursor-pointer place-items-center border transition-[transform,background-color,color] duration-150 ease-out active:scale-95 hoverable:hover:bg-ink hoverable:hover:text-page";
-
   return (
     <>
       <ul
@@ -28,12 +26,12 @@ export function GalleryStrip({ label, children }: { label: string; children: Rea
         {children}
       </ul>
       <div className="wrap mt-6 flex gap-3">
-        <button type="button" aria-label="Previous pictures" onClick={() => move(-1)} className={button}>
+        <IconButton framed label="Previous pictures" onClick={() => move(-1)}>
           <ArrowIcon className="size-5 rotate-180" />
-        </button>
-        <button type="button" aria-label="Next pictures" onClick={() => move(1)} className={button}>
+        </IconButton>
+        <IconButton framed label="Next pictures" onClick={() => move(1)}>
           <ArrowIcon />
-        </button>
+        </IconButton>
       </div>
     </>
   );

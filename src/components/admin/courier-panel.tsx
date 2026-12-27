@@ -1,3 +1,4 @@
+import { Notice } from "@/components/ui/notice";
 import type { readParcel } from "@/lib/server/parcels";
 import { formatDay, formatRupees } from "@/lib/server/orders";
 import { ActionButton } from "./action-button";
@@ -8,7 +9,7 @@ type Parcel = ReturnType<typeof readParcel>;
 
 /** Compare couriers, book one, and follow the parcel. */
 export function CourierPanel({ order, total, parcel, ready }: { order: string; total: number; parcel: Parcel; ready?: boolean }) {
-  const problem = parcel?.problem && <p className="note mb-6 max-w-[62ch] break-words">{parcel.problem}</p>;
+  const problem = parcel?.problem && <Notice className="mb-6 max-w-[62ch] break-words">{parcel.problem}</Notice>;
 
   if (parcel?.state === "booked") {
     return (
@@ -55,7 +56,7 @@ export function CourierPanel({ order, total, parcel, ready }: { order: string; t
           <li key={o.id}>
             <div className="min-w-0 grow">
               <p className="font-serif text-xl">{o.name}</p>
-              <p className="text-muted text-[0.9375rem]">{o.arrives ? `Expected by ${o.arrives}` : "No delivery date given"}</p>
+              <p className="text-muted caption">{o.arrives ? `Expected by ${o.arrives}` : "No delivery date given"}</p>
             </div>
             <div className="grid shrink-0 justify-items-end text-right">
               <p className="font-medium">{formatRupees(o.rate)}</p>

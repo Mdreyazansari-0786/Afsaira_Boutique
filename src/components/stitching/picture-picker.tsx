@@ -36,7 +36,7 @@ export function PicturePicker({ pictures, onChange }: { pictures: Picture[]; onC
   return (
     <div>
       <p className="font-medium">Reference pictures <span className="text-muted font-normal">(optional)</span></p>
-      <p id="pictures-hint" className="text-muted max-w-[60ch] text-[0.9375rem]">
+      <p id="pictures-hint" className="text-muted max-w-[60ch] caption">
         Up to {pictureLimits.count} pictures of styles, necklines or fabrics you like. Send only pictures you are allowed to share, and no photographs of children.
       </p>
       <ul className="mt-4 grid grid-cols-3 gap-3 sm:grid-cols-5">
@@ -75,7 +75,7 @@ export function PicturePicker({ pictures, onChange }: { pictures: Picture[]; onC
           </li>
         )}
       </ul>
-      <p role="status" className="text-problem mt-2 text-[0.9375rem] empty:hidden">{message}</p>
+      <p role="status" className="text-problem mt-2 caption empty:hidden">{message}</p>
     </div>
   );
 }

@@ -15,13 +15,13 @@ export default async function AppointmentsPage() {
       <h1 className="display-1 mt-12 max-sm:text-[2.75rem] lg:mt-16">Appointments</h1>
       <section className="mt-10">
         <h2 className="sr-only">Your appointments</h2>
-        {appointments.length === 0 && <p className="lg:text-lg">You have no appointments. Ask for one below.</p>}
+        {appointments.length === 0 && <p className="lead">You have no appointments. Ask for one below.</p>}
         <ul>
           {appointments.map((a) => (
             <li key={a.id} className="border-line grid gap-x-8 gap-y-1 border-t border-dashed py-5 last:border-b sm:grid-cols-[1fr_1.4fr_auto]">
               <div>
                 <h3 className="font-serif text-2xl">{a.purpose}</h3>
-                {a.reference && <p className="text-muted text-[0.9375rem]">For {a.reference}</p>}
+                {a.reference && <p className="text-muted caption">For {a.reference}</p>}
               </div>
               <div>
                 <p>{formatDay(a.date)}, {a.time.toLowerCase()}</p>
@@ -37,7 +37,7 @@ export default async function AppointmentsPage() {
       <section className="mt-20 grid gap-x-16 gap-y-12 lg:mt-28 lg:grid-cols-12">
         <div className="lg:col-span-7">
           <h2 className="display-2">Ask for a day</h2>
-          <p className="mt-4 mb-10 max-w-[50ch] lg:text-lg">Suggest a day that suits you. It is not booked until we confirm it.</p>
+          <p className="mt-4 mb-10 max-w-[50ch] lead">Suggest a day that suits you. It is not booked until we confirm it.</p>
           <AppointmentForm phone={customer.phone ?? ""} />
         </div>
         <div className="max-lg:hidden lg:col-span-5"><PhotoStack photos={appointmentPhotos} sizes="28vw" className="sticky top-32" /></div>

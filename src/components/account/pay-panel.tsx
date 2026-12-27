@@ -3,6 +3,9 @@
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import { Notice } from "@/components/ui/notice";
+import { palette } from "@/config/palette";
+import { Button } from "@/components/ui/button";
 import photo from "@/assets/photos/tape-hands.webp";
 import type { Checkout } from "@/lib/server/payments";
 import { explain, send } from "./send";
@@ -74,7 +77,7 @@ export function PayPanel({ order, amount, title, text, button, test }: Props) {
       let answered = false;
       new Razorpay({
         key: checkout.key, order_id: checkout.order, amount: checkout.amount, currency: "INR", name: checkout.name, description: checkout.description, image: checkout.image,
-        prefill: checkout.prefill, theme: { color: "#551D31" }, modal: { confirm_close: true, ondismiss: () => !answered && void ask({ order }) },
+        prefill: checkout.prefill, theme: { color: palette.burgundy }, modal: { confirm_close: true, ondismiss: () => !answered && void ask({ order }) },
         handler: (answer: Answer) => {
           answered = true;
           void ask({ checkout: answer.razorpay_order_id, payment: answer.razorpay_payment_id, signature: answer.razorpay_signature });
@@ -96,12 +99,12 @@ export function PayPanel({ order, amount, title, text, button, test }: Props) {
       </div>
       <div>
         <h3 className="display-3">{shown?.title ?? title}</h3>
-        <p className="mt-3 max-w-[52ch] lg:text-lg" aria-live="polite">{shown?.text ?? text}</p>
-        {test && <p className="note mt-5 max-w-[52ch]">Test mode. No real money moves, and only Razorpay&apos;s test cards work.</p>}
+        <p className="mt-3 max-w-[52ch] lead" aria-live="polite">{shown?.text ?? text}</p>
+        {test && <Notice className="mt-5 max-w-[52ch]">Test mode. No real money moves, and only Razorpay&apos;s test cards work.</Notice>}
         {amount !== null && state !== "received" && (
-          <button type="button" onClick={() => (state === "checking" ? ask({ order }) : pay())} disabled={busy} className="btn mt-6 cursor-pointer disabled:cursor-wait disabled:opacity-60">
+          <Button onClick={() => (state === "checking" ? ask({ order }) : pay())} busy={busy} className="mt-6">
             {state === "starting" ? "Opening…" : state === "open" ? "Waiting for Razorpay…" : state === "asking" ? "Checking…" : state === "checking" ? "Check again" : state === "unfinished" ? `Try again: ${button.charAt(0).toLowerCase()}${button.slice(1)}` : button}
-          </button>
+          </Button>
         )}
         <p role="alert" className="text-problem mt-3 max-w-[52ch] font-medium empty:hidden">{problem}</p>
       </div>

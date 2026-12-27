@@ -1,4 +1,4 @@
-import type { Metadata, Viewport } from "next";
+import type { Metadata } from "next";
 import { Frame } from "@/components/layout/frame";
 import { Footer } from "@/components/layout/footer";
 import { Header } from "@/components/layout/header";
@@ -23,10 +23,6 @@ export const metadata: Metadata = {
   },
   twitter: { card: "summary_large_image" },
   robots: isIndexable ? undefined : { index: false, follow: false },
-};
-
-export const viewport: Viewport = {
-  themeColor: "#f7f3eb",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

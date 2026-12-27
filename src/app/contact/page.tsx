@@ -1,6 +1,7 @@
+import { TextLink } from "@/components/ui/text-link";
 import { StitchingCta } from "@/components/layout/stitching-cta";
-import { TextLink } from "@/components/ui/button-link";
 import { ContactList } from "@/components/ui/contact-list";
+import { PageHeading, Section, SectionHeading } from "@/components/ui/section";
 import { contact } from "@/content/pages";
 import { pageMetadata } from "@/lib/page-metadata";
 
@@ -13,13 +14,12 @@ export const metadata = pageMetadata({
 export default function ContactPage() {
   return (
     <>
-      <div className="wrap pt-36 pb-20 lg:pt-44 lg:pb-28">
-        <h1 className="display-1">{contact.title}</h1>
-        <p className="mt-6 max-w-[46ch] lg:text-lg">{contact.lead}</p>
-        <div className="mt-14 grid gap-x-12 gap-y-14 lg:mt-20 lg:grid-cols-12">
+      <div className="wrap pt-page pb-section">
+        <PageHeading title={contact.title} lead={contact.lead} />
+        <div className="mt-head grid gap-x-column gap-y-14 lg:grid-cols-12">
           <section className="lg:col-span-5">
             <h2 className="display-3">{contact.detailsTitle}</h2>
-            <ContactList className="mt-6 lg:text-lg" />
+            <ContactList className="mt-6 lead" />
             <TextLink href={contact.formLink.href} className="mt-7">{contact.formLink.label}</TextLink>
           </section>
           <section className="lg:col-span-6 lg:col-start-7">
@@ -33,22 +33,20 @@ export default function ContactPage() {
         </div>
       </div>
 
-      <section className="border-line border-t border-dashed">
-        <div className="wrap grid gap-x-12 gap-y-10 py-20 lg:grid-cols-12 lg:py-32">
-          <h2 data-lines className="display-2 lg:col-span-5">{contact.questionsTitle}</h2>
-          <div className="lg:col-span-6 lg:col-start-7">
-            {contact.questions.map(({ q, a }) => (
-              <details key={q} className="faq border-line border-b">
-                <summary className="flex cursor-pointer items-center justify-between gap-6 py-5">
-                  <span className="display-3">{q}</span>
-                  <span aria-hidden="true" className="faq-mark relative size-4 shrink-0" />
-                </summary>
-                <p className="text-muted max-w-[56ch] pb-7">{a}</p>
-              </details>
-            ))}
-          </div>
+      <Section seam className="grid gap-x-column gap-y-10 lg:grid-cols-12">
+        <SectionHeading title={contact.questionsTitle} className="lg:col-span-5" />
+        <div className="lg:col-span-6 lg:col-start-7">
+          {contact.questions.map(({ q, a }) => (
+            <details key={q} className="faq border-line border-b">
+              <summary className="flex cursor-pointer items-center justify-between gap-6 py-5">
+                <span className="display-3">{q}</span>
+                <span aria-hidden="true" className="faq-mark relative size-4 shrink-0" />
+              </summary>
+              <p className="text-muted max-w-[56ch] pb-7">{a}</p>
+            </details>
+          ))}
         </div>
-      </section>
+      </Section>
       <StitchingCta />
     </>
   );

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Image, { type StaticImageData } from "next/image";
 import Link from "next/link";
+import { Notice } from "@/components/ui/notice";
 import dressForm from "@/assets/photos/dress-form.webp";
 import embroidery from "@/assets/photos/embroidery.webp";
 import fabricStack from "@/assets/photos/fabric-stack.webp";
@@ -51,9 +52,9 @@ export default async function SetupPage() {
               <p className="mt-1">{words[id].text}</p>
               {note && <p className="text-muted mt-2">{note}</p>}
               {state === "off" && missing.length > 0 && (
-                <Fold label="Still missing"><ul className="grid gap-1 text-[0.9375rem]">{missing.map((name) => <li key={name}><code className="break-all">{name}</code></li>)}</ul></Fold>
+                <Fold label="Still missing"><ul className="grid gap-1 caption">{missing.map((name) => <li key={name}><code className="break-all">{name}</code></li>)}</ul></Fold>
               )}
-              {hook && <Fold label="Webhook address"><code className="text-[0.9375rem] break-all">{address}{hook}</code></Fold>}
+              {hook && <Fold label="Webhook address"><code className="caption break-all">{address}{hook}</code></Fold>}
             </li>
           ))}
         </ul>
@@ -78,7 +79,7 @@ export default async function SetupPage() {
           <div className="mt-5">
             {Object.values(customerMessages).map(({ whatsapp }) => (
               <Fold key={whatsapp.name} label={whatsapp.name}>
-                <p className="note select-all">{whatsapp.words}</p>
+                <Notice className="select-all">{whatsapp.words}</Notice>
               </Fold>
             ))}
           </div>

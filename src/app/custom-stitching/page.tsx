@@ -1,5 +1,7 @@
 import { StitchingForm } from "@/components/stitching/stitching-form";
 import { ContactList } from "@/components/ui/contact-list";
+import { Notice } from "@/components/ui/notice";
+import { PageHeading } from "@/components/ui/section";
 import { stitchingPage } from "@/content/stitching-form";
 import { garmentChoices } from "@/lib/enquiry/options";
 import { pageMetadata } from "@/lib/page-metadata";
@@ -20,17 +22,12 @@ export default async function CustomStitchingPage({ searchParams }: PageProps<"/
   const open = bookingIsOpen();
   const customer = await getCustomer();
   return (
-    <div className="wrap pt-32 pb-24 lg:pt-40 lg:pb-36">
+    <div className="wrap pt-page pb-section">
       <header className="mb-10 lg:mb-14">
-        <h1 className="display-1">{stitchingPage.title}</h1>
-        <p className="mt-5 max-w-[48ch] lg:text-lg">{stitchingPage.lead}</p>
-        {!open && (
-          <div className="note mt-8 max-w-3xl">
-            <p>{stitchingPage.closed}</p>
-          </div>
-        )}
+        <PageHeading title={stitchingPage.title} lead={stitchingPage.lead} />
+        {!open && <Notice className="mt-8">{stitchingPage.closed}</Notice>}
         <noscript>
-          <p className="note mt-8 max-w-3xl">This form needs JavaScript. You can also reach us directly.</p>
+          <Notice className="mt-8 max-w-3xl">This form needs JavaScript. You can also reach us directly.</Notice>
           <ContactList className="mt-6 max-w-md" />
         </noscript>
       </header>

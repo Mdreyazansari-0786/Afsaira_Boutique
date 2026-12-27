@@ -1,10 +1,10 @@
 "use client";
 
 import { useId, useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
 import { focusFirstError } from "@/components/account/send";
-import { errorId, Field, Problem } from "@/components/ui/field";
+import { Checkbox, errorId, Field, Problem, SelectField } from "@/components/ui/field";
 import { areaIds, areas, type Area } from "@/lib/admin/areas";
-import { SelectField } from "./action-form";
 import { useAction } from "./use-action";
 
 type Props = { email?: string; role?: string; areas?: Area[] };
@@ -39,17 +39,16 @@ export function StaffForm({ email: known, role: startRole = "staff", areas: star
           <legend className="mb-3 font-medium">May open</legend>
           <div className="grid gap-3">
             {areaIds.map((area) => (
-              <label key={area} className="flex cursor-pointer gap-3.5">
-                <input type="checkbox" className="tick" checked={chosen.includes(area)} onChange={(event) => { setChosen((now) => (event.target.checked ? [...now, area] : now.filter((a) => a !== area))); clear(); }} />
-                <span>{areas[area].label}<span className="text-muted block text-[0.9375rem]">{areas[area].text}</span></span>
-              </label>
+              <Checkbox key={area} checked={chosen.includes(area)} onChange={(on) => { setChosen((now) => (on ? [...now, area] : now.filter((a) => a !== area))); clear(); }}>
+                {areas[area].label}<span className="text-muted caption block">{areas[area].text}</span>
+              </Checkbox>
             ))}
           </div>
           <Problem name={`${prefix}areas`} message={errors.areas} />
         </fieldset>
       )}
       <div className="flex flex-wrap items-center gap-x-5">
-        <button type="submit" disabled={busy} className="btn btn-small cursor-pointer disabled:cursor-wait disabled:opacity-60">{busy ? "Saving…" : known ? "Save access" : "Give access"}</button>
+        <Button type="submit" size="small" busy={busy}>{busy ? "Saving…" : known ? "Save access" : "Give access"}</Button>
         <p role="status">{saved && !busy ? "Saved." : ""}</p>
         <div role="alert" className="basis-full"><Problem name={`${prefix}form`} message={errors.form} /></div>
       </div>

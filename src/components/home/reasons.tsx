@@ -1,10 +1,11 @@
+import { Section, SectionHeading } from "@/components/ui/section";
 import { reasons } from "@/content/home";
 
 export function Reasons() {
   return (
-    <section className="wrap py-20 lg:py-40">
-      <h2 data-lines className="display-2">{reasons.title}</h2>
-      <ul className="mt-12 grid gap-x-16 sm:grid-cols-2 lg:mt-20">
+    <Section>
+      <SectionHeading title={reasons.title} />
+      <ul className="mt-head grid gap-x-column sm:grid-cols-2">
         {reasons.items.map((item) => (
           <li key={item.title} data-reveal className="border-line border-t py-8 lg:py-10">
             <h3 className="display-3">{item.title}</h3>
@@ -12,6 +13,6 @@ export function Reasons() {
           </li>
         ))}
       </ul>
-    </section>
+    </Section>
   );
 }

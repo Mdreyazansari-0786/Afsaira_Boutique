@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Button } from "@/components/ui/button";
 import type { ActionName } from "@/lib/admin/shapes";
 import { useAction } from "./use-action";
 
@@ -35,7 +36,7 @@ export function ActionButton({ action, data, label, about, sure, look = "link" }
           {link("No, keep it", () => setAsking(false))}
         </>
       ) : look === "button" ? (
-        <button type="button" disabled={busy} onClick={press} className="btn btn-small cursor-pointer disabled:cursor-wait disabled:opacity-60">{busy ? "Saving…" : label}{hidden}</button>
+        <Button size="small" busy={busy} onClick={press}>{busy ? "Saving…" : label}{hidden}</Button>
       ) : (
         link(<>{busy ? "Saving…" : label}{hidden}</>, press, look === "quiet" ? "text-muted" : "font-medium")
       )}

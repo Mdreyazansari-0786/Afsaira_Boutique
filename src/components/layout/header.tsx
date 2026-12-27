@@ -34,13 +34,13 @@ export function Header() {
         <Wordmark />
 
         <nav aria-label="Main" className="hidden lg:block">
-          <ul className="flex items-center gap-7 xl:gap-9">
+          <ul className="flex items-center gap-5 whitespace-nowrap xl:gap-9">
             {mainNav.map((item) => (
               <li key={item.href}>
                 <Link
                   href={item.href}
                   aria-current={pathname === item.href ? "page" : isCurrent(item.href) ? "true" : undefined}
-                  className="group flex min-h-11 items-center text-[0.9375rem]"
+                  className="group flex min-h-11 items-center caption"
                 >
                   <span className="stitch-link" data-on={isCurrent(item.href) ? "" : undefined}>
                     {item.label}
@@ -52,11 +52,11 @@ export function Header() {
         </nav>
 
         <div className="-mr-2.5 flex items-center">
-          <Link href="/account" aria-label="Your account" className="grid size-11 place-items-center">
+          <Link href="/account" aria-label="Your account" className="icon-btn">
             <AccountIcon />
           </Link>
           <ThemeToggle />
-          <MobileMenu />
+          <MobileMenu isCurrent={isCurrent} />
         </div>
       </div>
     </header>

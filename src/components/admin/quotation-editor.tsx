@@ -1,6 +1,8 @@
 "use client";
 
 import { useId, useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { TextButton } from "@/components/ui/text-link";
 import { focusFirstError } from "@/components/account/send";
 import { Field, Problem } from "@/components/ui/field";
 import { useAction } from "./use-action";
@@ -68,9 +70,7 @@ export function QuotationEditor({ enquiry, replaces, today, start, advancePercen
         </ul>
         <div className="border-accent mt-5 flex flex-wrap items-baseline justify-between gap-x-6 border-t-2 pt-3">
           {lines.length < 20 && (
-            <button type="button" onClick={() => setLines((now) => [...now, { key: ++counter.current, label: "", amount: "" }])} className="min-h-11 cursor-pointer font-medium">
-              <span className="stitch-link" data-on="">Add a line</span>
-            </button>
+            <TextButton onClick={() => setLines((now) => [...now, { key: ++counter.current, label: "", amount: "" }])}>Add a line</TextButton>
           )}
           <p className="ml-auto">Total <output className="ml-3 font-serif text-3xl">{words(total)}</output></p>
         </div>
@@ -79,7 +79,7 @@ export function QuotationEditor({ enquiry, replaces, today, start, advancePercen
         <div>
           <Field {...field("advance")} label="Advance before work begins" hint="In rupees. 0 if none is needed." inputMode="numeric" maxLength={12} autoComplete="off" />
           {usual !== null && usual > 0 && read(rest.advance) !== usual && (
-            <button type="button" onClick={() => { setRest((now) => ({ ...now, advance: String(usual) })); clear(); }} className="min-h-11 cursor-pointer"><span className="stitch-link" data-on="">Use the usual {advancePercent}%: {words(usual)}</span></button>
+            <TextButton onClick={() => { setRest((now) => ({ ...now, advance: String(usual) })); clear(); }}>Use the usual {advancePercent}%: {words(usual)}</TextButton>
           )}
         </div>
         <Field {...field("expectedBy")} label="Ready by about" hint="The customer sees this date." type="date" min={today} />
@@ -87,7 +87,7 @@ export function QuotationEditor({ enquiry, replaces, today, start, advancePercen
         <Field {...field("message")} label="Message to the customer" optional rows={4} maxLength={1000} className="col-span-full" />
       </div>
       <div>
-        <button type="submit" disabled={busy} className="btn cursor-pointer disabled:cursor-wait disabled:opacity-60">{busy ? "Sending…" : replaces ? "Send this new quotation" : "Send this quotation"}</button>
+        <Button type="submit" busy={busy}>{busy ? "Sending…" : replaces ? "Send this new quotation" : "Send this quotation"}</Button>
         <div role="alert"><Problem name={`${prefix}form`} message={errors.form ?? errors.items} /></div>
       </div>
     </form>

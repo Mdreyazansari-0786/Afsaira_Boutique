@@ -2,8 +2,7 @@
 
 import Image from "next/image";
 import type { StackPhoto } from "@/components/three-d/photo-stack";
-import { errorId, Field, Problem, type FieldProps } from "@/components/ui/field";
-import { CheckIcon } from "@/components/ui/icons";
+import { Checkbox, ChoiceCard, errorId, Field, Problem, type FieldProps } from "@/components/ui/field";
 import type { Draft, Errors } from "@/lib/enquiry/schema";
 
 /** What every step receives: the answers, a way to change them, and any messages. */
@@ -27,22 +26,10 @@ export function Choices({ form, name, legend, hideLegend, options, columns }: {
       <legend className={hideLegend ? "sr-only" : "mb-3 font-medium"}>{legend}</legend>
       <div className={`grid gap-3 sm:gap-5 ${columns}`}>
         {options.map(({ id, label, text, photo }) => (
-          <label key={id} data-tilt={photo ? "card" : undefined} className={`choice ${photo ? "choice-photo" : "choice-plain"}`}>
-            <input
-              type="radio" name={name} value={id} checked={form.draft[name] === id}
-              onChange={() => form.set({ [name]: id })} className="choice-input"
-            />
-            {photo && (
-              <span className="relative block aspect-4/5 overflow-hidden">
-                <Image src={photo.image} alt="" fill sizes="(min-width: 64rem) 15rem, 45vw" className="choice-image object-cover" style={{ objectPosition: photo.position }} />
-              </span>
-            )}
-            <span className="block px-3.5 py-3 sm:px-4">
-              <span className="block font-medium">{label}</span>
-              {text && <span className="text-muted mt-0.5 block text-[0.9375rem] leading-snug">{text}</span>}
-            </span>
-            <span className="choice-tick"><CheckIcon className="size-4" /></span>
-          </label>
+          <ChoiceCard
+            key={id} name={name} value={id} label={label} text={text} checked={form.draft[name] === id} onChange={() => form.set({ [name]: id })}
+            picture={photo && <Image src={photo.image} alt="" fill sizes="(min-width: 64rem) 15rem, 45vw" className="choice-image object-cover" style={{ objectPosition: photo.position }} />}
+          />
         ))}
       </div>
       <Problem name={name} message={error} />
@@ -51,19 +38,5 @@ export function Choices({ form, name, legend, hideLegend, options, columns }: {
 }
 
 export function Tick({ form, name, children }: { form: Form; name: FlagKey; children: React.ReactNode }) {
-  const error = form.errors[name];
-  return (
-    <div>
-      <label className="flex cursor-pointer gap-3.5">
-        <input
-          type="checkbox" name={name} checked={form.draft[name]} aria-invalid={error ? true : undefined}
-          aria-describedby={error ? errorId(name) : undefined}
-          onChange={(event) => form.set({ [name]: event.target.checked })}
-          className="tick mt-0.5"
-        />
-        <span className="max-w-[62ch]">{children}</span>
-      </label>
-      <Problem name={name} message={error} />
-    </div>
-  );
+  return <Checkbox name={name} checked={form.draft[name]} error={form.errors[name]} onChange={(on) => form.set({ [name]: on })}>{children}</Checkbox>;
 }

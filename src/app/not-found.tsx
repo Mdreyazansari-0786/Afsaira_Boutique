@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
+import { ButtonLink } from "@/components/ui/button";
 import { MessagePage } from "@/components/layout/message-page";
-import { ButtonLink } from "@/components/ui/button-link";
 
 export const metadata: Metadata = { title: "Page not found" };
 

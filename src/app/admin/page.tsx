@@ -49,7 +49,7 @@ export default async function OverviewPage() {
   return (
     <AdminPage
       title={`Hello, ${staff.name.split(/\s+/)[0]}`}
-      lead={<p className="lg:text-lg">{facts.length > 0 ? `${facts.join(". ")}.` : "Choose where to go from the menu."}</p>}
+      lead={<p className="lead">{facts.length > 0 ? `${facts.join(". ")}.` : "Choose where to go from the menu."}</p>}
       aside={<PhotoStack photos={overviewPhotos} sizes="16rem" className="mr-10 w-52 max-lg:hidden" />}
     >
       {(requests || orders) && (

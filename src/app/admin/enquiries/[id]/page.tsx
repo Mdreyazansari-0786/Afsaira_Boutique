@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Notice } from "@/components/ui/notice";
+import { ButtonLink } from "@/components/ui/button";
 import { ActionButton } from "@/components/admin/action-button";
 import { ActionForm } from "@/components/admin/action-form";
 import { QuotationEditor } from "@/components/admin/quotation-editor";
@@ -35,7 +36,7 @@ function Quotation({ quotation: q }: { quotation: StaffEnquiry["quotations"][num
         {q.items.map((item, i) => <li key={i} className="flex justify-between gap-6"><span className="min-w-0 break-words">{item.label}</span><span className="tabular-nums">{formatRupees(item.amount)}</span></li>)}
       </ul>
       {q.message && <p className="mt-3 break-words whitespace-pre-line">{q.message}</p>}
-      <p className="text-muted mt-3 text-[0.9375rem]">
+      <p className="text-muted mt-3 caption">
         {[q.advance ? `Advance ${formatRupees(q.advance)}` : "No advance", `ready by ${formatDay(q.expectedBy)}`, `price held until ${formatDay(q.validUntil)}`, q.sentBy && `sent by ${q.sentBy}`, q.answeredAt && `answered ${formatDay(q.answeredAt)}`].filter(Boolean).join(", ")}
       </p>
     </div>
@@ -77,7 +78,7 @@ export default async function EnquiryPage({ params }: PageProps<"/admin/enquirie
           <div className="mt-3 flex flex-wrap items-center gap-x-6">
             {status === "new" && <ActionButton action="enquiry.status" data={{ enquiry: id, to: "in-review" }} label="Start reviewing" look="button" />}
             {(status === "closed" || status === "declined") && <ActionButton action="enquiry.status" data={{ enquiry: id, to: "in-review" }} label="Open again" look="button" />}
-            {enquiry.hasOrder && may(staff, ["orders", "money"]) && <Link href={`/admin/orders/${id}`} className="btn btn-small">Go to the order</Link>}
+            {enquiry.hasOrder && may(staff, ["orders", "money"]) && <ButtonLink href={`/admin/orders/${id}`} size="small">Go to the order</ButtonLink>}
             <WhatsApp phone={customer.phone} message={message} />
             {canQuote && <ActionButton action="enquiry.status" data={{ enquiry: id, to: "closed" }} label="Close this enquiry" look="quiet" sure="The customer sees that it is closed, and any open quotation stops being valid." />}
           </div>
@@ -91,7 +92,7 @@ export default async function EnquiryPage({ params }: PageProps<"/admin/enquirie
             {latest && <Quotation quotation={latest} />}
             {earlier.length > 0 && <Fold label={`Earlier quotations (${earlier.length})`}><div className="grid gap-4">{earlier.map((q) => <Quotation key={q.id} quotation={q} />)}</div></Fold>}
             {!enquiry.hasAccount && canQuote && (
-              <p className="note my-6">{firstName} has no account yet, so they cannot see or approve a quotation. The WhatsApp message above tells them how once you have sent it.</p>
+              <Notice className="my-6">{firstName} has no account yet, so they cannot see or approve a quotation. The WhatsApp message above tells them how once you have sent it.</Notice>
             )}
             {canQuote && (latest && status !== "changes-requested" ? <div className="mt-6"><Fold label="Write a new quotation">{editor}</Fold></div> : <div className={latest ? "mt-8" : ""}>{editor}</div>)}
           </Panel>

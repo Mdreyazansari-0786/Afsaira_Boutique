@@ -16,7 +16,7 @@ export function ShowcaseItem({ kind, id, published, picture, title, text, fields
         <Photo photo={picture} alt="" fill sizes="(min-width: 64rem) 20rem, 45vw" className="object-cover" />
       </div>
       <h3 className="mt-4 font-serif text-xl break-words">{title}</h3>
-      <p className="text-muted text-[0.9375rem] break-words">{text}</p>
+      <p className="text-muted caption break-words">{text}</p>
       <p className="mt-1 font-medium">{published ? "On the website" : "Hidden"}</p>
       <div className="flex flex-wrap gap-x-5">
         <ActionButton action="showcase.publish" data={{ kind, item: id, published: !published }} label={published ? "Hide" : "Put on the website"} about={title} />

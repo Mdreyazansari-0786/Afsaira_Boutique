@@ -26,7 +26,7 @@ export function OutfitBoard({ draft }: { draft: Draft }) {
     <div>
       <PhotoStack photos={boardPhotos(draft)} sizes="28vw" />
       <p className="mt-8 font-serif text-2xl">{chosen.length ? chosen.join(", ") : "Your outfit starts here"}</p>
-      <p className="text-muted mt-1.5 text-[0.9375rem]">Sample photographs. Yours is made to your own design.</p>
+      <p className="text-muted mt-1.5 caption">Sample photographs. Yours is made to your own design.</p>
     </div>
   );
 }

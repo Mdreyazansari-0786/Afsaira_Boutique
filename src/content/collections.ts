@@ -33,7 +33,7 @@ export type Collection = {
 };
 
 export const womenCollection: Collection = {
-  title: "Women's Collection",
+  title: "Women’s Collection",
   description:
     "Ethnic, festive and bridal wear for women: kurtis, suits, palazzos, lehengas, blouses and gowns, made to your measurements.",
   lead: "Ethnic, festive and bridal wear, each piece cut to your own measurements.",
@@ -42,7 +42,7 @@ export const womenCollection: Collection = {
   sections: [
     {
       id: "ethnic",
-      title: "Women's Ethnic Wear",
+      title: "Women’s Ethnic Wear",
       text: "Shapes for work, visits and long days, in the fabric and length you choose.",
       image: kurtiCourtyard,
       alt: "Woman in a long pale green kurti and white trousers in a courtyard",
@@ -71,7 +71,7 @@ export const womenCollection: Collection = {
 };
 
 export const girlsCollection: Collection = {
-  title: "Girls' Collection",
+  title: "Girls’ Collection",
   description: "Festive and everyday outfits for girls, stitched to her own measurements.",
   lead: "Festive and everyday outfits, stitched to her own measurements.",
   band: bandhaniPink,

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Notice } from "@/components/ui/notice";
 import { ActionButton } from "@/components/admin/action-button";
 import { ActionForm } from "@/components/admin/action-form";
 import { CourierPanel } from "@/components/admin/courier-panel";
@@ -75,7 +76,7 @@ export default async function OrderPage({ params }: PageProps<"/admin/orders/[id
         {makes && stage === "ready" && (
           <div className="mt-6">
             <h3 className="mb-4 font-medium">Send it</h3>
-            {left > 0 && <p className="note mb-5">{formatRupees(left)} is still left to pay.</p>}
+            {left > 0 && <Notice className="mb-5">{formatRupees(left)} is still left to pay.</Notice>}
             {byShiprocket || held ? (
               <>
                 <CourierPanel order={id} total={order.total} parcel={parcel} ready />
@@ -93,8 +94,8 @@ export default async function OrderPage({ params }: PageProps<"/admin/orders/[id
             {payments.map((p) => (
               <li key={p.id} className="border-line border-t border-dashed py-3">
                 <p className={p.voided ? "text-muted line-through" : ""}>{p.kind === "refund" && "Refund of "}{formatRupees(p.amount)}, {p.method}, {formatDay(p.paidOn)}</p>
-                {p.note && <p className="text-muted text-[0.9375rem] break-words">{p.note}</p>}
-                <p className="text-muted text-[0.9375rem]">Recorded by {p.by}{p.voided && `. Crossed out: ${p.voided}`}</p>
+                {p.note && <p className="text-muted caption break-words">{p.note}</p>}
+                <p className="text-muted caption">Recorded by {p.by}{p.voided && `. Crossed out: ${p.voided}`}</p>
                 {money && !p.voided && !p.online && (
                   <Fold label="This is a mistake">
                     <ActionForm action="payment.void" fixed={{ payment: p.id }} submit="Cross it out" fields={[{ name: "reason", label: "What was wrong?", wide: true, maxLength: 200 }]} />
@@ -147,7 +148,7 @@ export default async function OrderPage({ params }: PageProps<"/admin/orders/[id
             <Facts rows={order.make.details} />
             <ReferencePictures enquiry={id} count={order.make.pictures} />
             <h3 className="mt-6 mb-3 font-medium">Measurements to cut by</h3>
-            {order.make.measured ? <Measured measured={order.make.measured} /> : <p className="note">Nobody at AFSAIRA has checked the measurements yet. Do that before cutting.</p>}
+            {order.make.measured ? <Measured measured={order.make.measured} /> : <Notice>Nobody at AFSAIRA has checked the measurements yet. Do that before cutting.</Notice>}
           </Panel>
         )}
 

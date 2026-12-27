@@ -32,13 +32,13 @@ export function AdminNav({ groups, name, role }: { groups: Groups; name: string;
       <nav aria-label="Admin" className="grid gap-6 lg:gap-4">
         {groups.map((group) => (
           <div key={group.title}>
-            <p className="text-muted text-[0.9375rem]">{group.title}</p>
+            <p className="text-muted caption">{group.title}</p>
             <ul>
               {group.links.map(({ label, href }) => (
                 <li key={href}>
                   <Link href={href} aria-current={isCurrent(href) ? "page" : undefined} className="group flex min-h-11 items-center lg:min-h-8">
                     <span className="stitch-link" data-on={isCurrent(href) ? "" : undefined}>{label}</span>
-                    <Opening className="text-muted ml-2 text-[0.9375rem] empty:hidden" />
+                    <Opening className="text-muted ml-2 caption empty:hidden" />
                   </Link>
                 </li>
               ))}
@@ -48,7 +48,7 @@ export function AdminNav({ groups, name, role }: { groups: Groups; name: string;
       </nav>
       <div className="border-line mt-8 border-t border-dashed pt-5 lg:mt-5 lg:pt-4">
         <p className="break-words">{name}</p>
-        <p className="text-muted text-[0.9375rem]">{role}</p>
+        <p className="text-muted caption">{role}</p>
         <div className="mt-1 flex flex-wrap gap-x-6">
           <Link href="/" className="group flex min-h-11 items-center"><span className="stitch-link">Website</span></Link>
           <button type="button" onClick={signOut} className="group min-h-11 cursor-pointer"><span className="stitch-link">Sign out</span></button>

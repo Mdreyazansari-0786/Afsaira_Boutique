@@ -4,6 +4,7 @@ import { ContactList } from "@/components/ui/contact-list";
 import { exploreNav, policyNav, type NavLink } from "@/config/navigation";
 import { site } from "@/config/site";
 import { newsletter } from "@/content/home";
+import { ThemeChoice } from "./theme-toggle";
 
 function LinkColumn({ title, links }: { title: string; links: NavLink[] }) {
   return (
@@ -25,7 +26,7 @@ function LinkColumn({ title, links }: { title: string; links: NavLink[] }) {
 export function Footer() {
   return (
     <footer className="on-espresso">
-      <div className="wrap grid gap-x-10 gap-y-14 py-20 md:grid-cols-2 lg:grid-cols-[1.1fr_1fr_1fr_1.3fr] lg:py-28">
+      <div className="wrap grid gap-x-column gap-y-14 py-band md:grid-cols-2 lg:grid-cols-[1.1fr_1fr_1fr_1.3fr]">
         <div>
           <div className="w-52 lg:w-60">
             <Emblem width={240} alt={site.fullName} />
@@ -44,9 +45,10 @@ export function Footer() {
           </section>
         </div>
       </div>
-      <div className="wrap border-line text-muted flex flex-wrap justify-between gap-x-8 gap-y-2 border-t border-dashed py-7 text-[0.9375rem]">
+      <div className="wrap border-line text-muted caption flex flex-wrap items-center justify-between gap-x-8 gap-y-2 border-t border-dashed py-6">
         <p>© {new Date().getFullYear()} {site.fullName}</p>
         <p>{site.people.map((p) => `${p.role}: ${p.name}`).join("  ·  ")}</p>
+        <ThemeChoice />
       </div>
     </footer>
   );

@@ -18,9 +18,9 @@ function Text({ children }: { children: string }) {
 
 export function PolicyPage({ policy }: { policy: Policy }) {
   return (
-    <article className="wrap pt-36 pb-24 lg:pt-44 lg:pb-36">
+    <article className="wrap pt-page pb-section">
       <h1 className="display-2 max-w-[16ch]">{policy.title}</h1>
-      <p className="mt-5 max-w-[56ch] lg:text-lg">{policy.description}</p>
+      <p className="mt-5 max-w-[56ch] lead">{policy.description}</p>
       {policy.effectiveFrom ? (
         <p className="text-muted mt-4">In force from {policy.effectiveFrom}.</p>
       ) : (
@@ -29,7 +29,7 @@ export function PolicyPage({ policy }: { policy: Policy }) {
           marked &ldquo;To confirm&rdquo; are still being decided, and the text will be reviewed before online booking opens.
         </p>
       )}
-      <div className="mt-14 grid gap-x-12 gap-y-12 lg:mt-20 lg:grid-cols-12">
+      <div className="mt-head grid gap-x-column gap-y-12 lg:grid-cols-12">
         <nav aria-label="On this page" className="lg:col-span-4">
           <ol className="lg:sticky lg:top-28">
             {policy.sections.map((section) => (

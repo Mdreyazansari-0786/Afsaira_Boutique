@@ -39,9 +39,22 @@ Copy `.env.example` to `.env.local` to change settings. Never commit real keys.
 | Wording of automatic emails and WhatsApp messages | `src/content/messages.ts` |
 | Staff areas and the admin menu | `src/lib/admin/areas.ts` |
 | Names of enquiry, order and appointment stages, delivery and payment methods | `src/lib/orders/stages.ts` |
-| Colours and text sizes | top of `src/app/globals.css` |
+| Colours, text sizes, spacing and speeds | `src/styles/tokens.css` |
 
 Missing contact details show as "To be added" until they are filled in.
+
+## Design system
+
+Every page is built from the same parts. To see them all, run `npm run dev` and open <http://localhost:3000/design-system>. That page does not exist on the live website.
+
+- **Colours**: `src/styles/tokens.css` holds the brand colours and what each is used for in the Light Beige theme (the default), the Dark theme and the burgundy and espresso bands. `src/config/palette.ts` repeats the brand colours for emails and the payment window.
+- **Type**: Bodoni Moda for headings (`display-1`, `display-2`, `display-3`), Instrument Sans for everything else (`lead`, `caption`).
+- **Space**: `py-section`, `py-band`, `pt-page`, `mt-head` and `gap-x-column` grow smoothly from phone to wide screen. `wrap` sets the edges of the page.
+- **Parts**, in `src/components/ui`: `Button`, `ButtonLink`, `TextLink`, `TextButton`, `IconButton`, `Badge`, `Notice`, `Section`, `SectionHeading`, `PageHeading`, `PhotoFrame`, `PhotoCard`, `FramedCard`, `Field`, `SelectField`, `Checkbox` and `ChoiceCard`. Their look is in `src/styles/components.css`.
+- **Theme**: `src/lib/theme.ts` changes and remembers it. `src/lib/head-script.ts` applies it before the page appears.
+- **Logo**: made from the supplied artwork in `src/assets/logo.webp`, unchanged.
+
+`tests/design-system.test.mjs` fails if text becomes hard to read in any theme, if the two colour files disagree, or if a page brings its own colours or rounded corners.
 
 ## How it fits together
 
@@ -222,7 +235,7 @@ npm run build
 npm run test:backend
 ```
 
-This checks the database rules, enquiries, accounts, quotations, tracking, appointments, the admin area, payments, messages and couriers against local Firebase emulators, with stand-ins for every other service. It needs Java 21 or newer and touches no real account.
+This checks the design system, the database rules, enquiries, accounts, quotations, tracking, appointments, the admin area, payments, messages and couriers against local Firebase emulators, with stand-ins for every other service. It needs Java 21 or newer and touches no real account.
 
 ## Policies are drafts
 

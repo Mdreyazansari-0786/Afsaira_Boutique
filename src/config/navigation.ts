@@ -10,8 +10,8 @@ export const mainNav: NavLink[] = [
 ];
 
 export const exploreNav: NavLink[] = [
-  { label: "Women's Collection", href: "/collections/women" },
-  { label: "Girls' Collection", href: "/collections/girls" },
+  { label: "Women’s Collection", href: "/collections/women" },
+  { label: "Girls’ Collection", href: "/collections/girls" },
   { label: "Custom Stitching", href: "/custom-stitching" },
   { label: "Design Gallery", href: "/gallery" },
   { label: "About AFSAIRA", href: "/about" },

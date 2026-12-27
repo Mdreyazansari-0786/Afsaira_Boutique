@@ -1,59 +1,9 @@
 @import "tailwindcss";
+@import "../styles/tokens.css";
+@import "../styles/components.css";
 
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 @custom-variant hoverable (@media (hover: hover) and (pointer: fine));
-
-@theme {
-  --color-champagne: #d6bd91;
-  --color-ivory: #f7f3eb;
-  --color-burgundy: #551d31;
-  --color-espresso: #211916;
-  --color-gold: #b99a64;
-
-  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
-}
-
-@theme inline {
-  --font-serif: var(--font-bodoni), "Bodoni 72", Didot, "Times New Roman", serif;
-  --font-sans: var(--font-instrument), system-ui, sans-serif;
-
-  --color-page: var(--page);
-  --color-ink: var(--ink);
-  --color-muted: var(--muted);
-  --color-accent: var(--accent);
-  --color-on-accent: var(--on-accent);
-  --color-line: var(--line);
-  --color-problem: var(--problem);
-}
-
-/* Gold is ornament only: on ivory it is too pale for text. */
-:root {
-  color-scheme: light;
-  --page: #f7f3eb;
-  --ink: #211916;
-  --muted: #64544b;
-  --accent: #551d31;
-  --on-accent: #f7f3eb;
-  --line: #d9cbb2;
-  --field: #ffffff;
-  --field-line: #8b7769;
-  --problem: #a11d2b;
-  --gutter: clamp(1.25rem, 5vw, 5rem);
-}
-
-[data-theme="dark"] {
-  color-scheme: dark;
-  --page: #211916;
-  --ink: #f7f3eb;
-  --muted: #cbbdac;
-  --accent: #d6bd91;
-  --on-accent: #211916;
-  --line: #4b3c33;
-  --field: #2c221e;
-  --field-line: #94816f;
-  --problem: #ffab9f;
-}
 
 @layer base {
   html {
@@ -74,9 +24,6 @@
     font-size: 1.0625rem;
     line-height: 1.6;
     -webkit-font-smoothing: antialiased;
-    transition:
-      background-color 300ms ease,
-      color 300ms ease;
   }
 
   h1,
@@ -105,328 +52,11 @@
   }
 }
 
-@utility wrap {
-  width: 100%;
-  max-width: 96rem;
-  margin-inline: auto;
-  padding-inline: var(--gutter);
-}
-
-@utility display-1 {
-  font-size: clamp(3.75rem, 2rem + 7.4vw, 9rem);
-  line-height: 0.95;
-  letter-spacing: -0.025em;
-}
-
-@utility display-2 {
-  font-size: clamp(2.5rem, 1.6rem + 3.6vw, 5rem);
-  line-height: 1.04;
-  letter-spacing: -0.02em;
-}
-
-@utility display-3 {
-  font-size: clamp(1.5rem, 1.3rem + 0.9vw, 2.125rem);
-  line-height: 1.15;
-  letter-spacing: -0.01em;
-}
-
-/* Deep sections use one fixed palette in both themes. */
-@utility on-burgundy {
-  --page: #551d31;
-  --ink: #f7f3eb;
-  --muted: #e5d3c3;
-  --accent: #d6bd91;
-  --on-accent: #211916;
-  --line: #7d4254;
-  background: var(--page);
-  color: var(--ink);
-}
-
-@utility on-espresso {
-  --page: #1b1411;
-  --ink: #f7f3eb;
-  --muted: #cbbdac;
-  --accent: #d6bd91;
-  --on-accent: #211916;
-  --line: #43352d;
-  background: var(--page);
-  color: var(--ink);
-}
-
-@layer components {
-  /* Running stitch: the brand's recurring line */
-  .stitch-link {
-    position: relative;
-    display: inline-block;
-  }
-
-  .stitch-link::after {
-    content: "";
-    position: absolute;
-    inset-inline: 0;
-    bottom: -0.2em;
-    height: 1.5px;
-    background: repeating-linear-gradient(90deg, currentColor 0 7px, transparent 7px 11px);
-    clip-path: inset(0 100% 0 0);
-    transition: clip-path 260ms var(--ease-out);
-  }
-
-  .stitch-link[data-on]::after,
-  .stitch-link[aria-current="page"]::after {
-    clip-path: inset(0);
-  }
-
-  @media (hover: hover) and (pointer: fine) {
-    .stitch-link:hover::after,
-    .group:hover .stitch-link::after {
-      clip-path: inset(0);
-    }
-  }
-
-  .btn {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 3.5rem;
-    padding: 0.875rem 1.875rem;
-    font-weight: 500;
-    text-align: center;
-    background: var(--accent);
-    color: var(--on-accent);
-    transition: transform 160ms var(--ease-out);
-  }
-
-  .btn::before {
-    content: "";
-    position: absolute;
-    inset: 5px;
-    border: 1px dashed currentColor;
-    opacity: 0.45;
-    transition:
-      opacity 200ms ease,
-      inset 200ms var(--ease-out);
-  }
-
-  .btn:active {
-    transform: scale(0.975);
-  }
-
-  @media (hover: hover) and (pointer: fine) {
-    .btn:hover::before {
-      opacity: 0.95;
-      inset: 7px;
-    }
-  }
-
-  .rise {
-    display: block;
-  }
-
-  .faq summary {
-    list-style: none;
-  }
-
-  .faq summary::-webkit-details-marker {
-    display: none;
-  }
-
-  .faq summary .display-3 {
-    font-family: var(--font-serif);
-    font-variation-settings: "opsz" 20;
-  }
-
-  .faq-mark::before,
-  .faq-mark::after {
-    content: "";
-    position: absolute;
-    top: calc(50% - 0.75px);
-    width: 100%;
-    height: 1.5px;
-    background: currentColor;
-    transition: transform 200ms var(--ease-out);
-  }
-
-  .faq:not([open]) .faq-mark::after {
-    transform: rotate(90deg);
-  }
-
-  .lightbox {
-    transition: opacity 200ms ease;
-  }
-
-  .lightbox[open] {
-    @starting-style {
-      opacity: 0;
-    }
-  }
-
-  .field {
-    display: block;
-    width: 100%;
-    min-height: 3.25rem;
-    padding: 0.75rem 1rem;
-    border: 1px solid var(--field-line);
-    border-radius: 0;
-    background: var(--field);
-    color: var(--ink);
-    transition: border-color 160ms ease, box-shadow 160ms ease;
-  }
-
-  .field:focus {
-    outline: none;
-    border-color: var(--accent);
-    box-shadow: 0 0 0 1px var(--accent), inset 0 -3px 0 var(--color-gold);
-  }
-
-  .field[aria-invalid] {
-    border-color: var(--problem);
-    box-shadow: 0 0 0 1px var(--problem);
-  }
-
-  .tick {
-    flex: none;
-    width: 1.5rem;
-    height: 1.5rem;
-    accent-color: var(--accent);
-    cursor: pointer;
-  }
-
-  .note {
-    max-width: 62ch;
-    border-left: 3px solid var(--color-gold);
-    padding-left: 1.125rem;
-  }
-
-  .choice {
-    position: relative;
-    display: block;
-    cursor: pointer;
-    background: var(--field);
-    box-shadow: 0 0 0 1px var(--line);
-    transition:
-      transform 350ms var(--ease-out),
-      box-shadow 250ms ease;
-  }
-
-  .choice-plain {
-    box-shadow: 0 0 0 1px var(--field-line);
-    padding-right: 2.25rem;
-  }
-
-  .choice:active {
-    scale: 0.985;
-  }
-
-  .choice-input {
-    position: absolute;
-    inset: 0;
-    z-index: 1;
-    width: 100%;
-    height: 100%;
-    margin: 0;
-    cursor: pointer;
-    opacity: 0;
-  }
-
-  .choice-image {
-    transition: transform 700ms var(--ease-out);
-  }
-
-  .choice:has(:checked) {
-    box-shadow: 0 0 0 2px var(--accent);
-  }
-
-  .choice-photo:has(:checked) {
-    --lift: -6px;
-    box-shadow: 0 0 0 2px var(--accent), 0 1.4rem 2rem -1rem rgb(27 14 10 / 0.55);
-  }
-
-  .choice:has(:checked) .choice-image {
-    transform: scale(1.06);
-  }
-
-  .choice:has(:focus-visible) {
-    outline: 2px solid var(--accent);
-    outline-offset: 4px;
-  }
-
-  .choice-tick {
-    position: absolute;
-    top: 0.625rem;
-    right: 0.625rem;
-    display: grid;
-    width: 1.625rem;
-    height: 1.625rem;
-    place-items: center;
-    background: var(--accent);
-    color: var(--on-accent);
-    opacity: 0;
-    transform: perspective(200px) rotateY(-90deg);
-    transition: transform 300ms var(--ease-out), opacity 150ms ease;
-  }
-
-  .choice:has(:checked) .choice-tick {
-    opacity: 1;
-    transform: perspective(200px) rotateY(0deg);
-  }
-
-  .add-picture {
-    display: grid;
-    width: 100%;
-    height: 100%;
-    place-items: center;
-    border: 1px dashed var(--field-line);
-    padding: 0.5rem;
-    font-weight: 500;
-    text-align: center;
-    cursor: pointer;
-  }
-
-  .add-picture:has(:focus-visible) {
-    outline: 2px solid var(--accent);
-    outline-offset: 4px;
-  }
-
-  .step-mark {
-    position: relative;
-    display: block;
-    width: 100%;
-    height: 1.75rem;
-    cursor: pointer;
-  }
-
-  .step-mark:disabled {
-    cursor: default;
-  }
-
-  .step-mark::before,
-  .step-mark::after {
-    content: "";
-    position: absolute;
-    inset: calc(50% - 1.5px) 0;
-    background: var(--line);
-  }
-
-  .step-mark::after {
-    background: var(--accent);
-    transform: scaleX(0);
-    transform-origin: left;
-    transition: transform 450ms var(--ease-out);
-  }
-
-  .step-mark[data-done]::after,
-  .step-mark[aria-current]::after {
-    transform: scaleX(1);
-  }
-
-  .placeholder-tag {
-    display: inline-block;
-    border: 1px dashed currentColor;
-    padding: 0.125rem 0.5rem;
-    font-size: 0.875rem;
-    line-height: 1.4;
-  }
+/* Changing the theme fades the whole page across at once */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 320ms;
+  animation-timing-function: ease;
 }
 
 /* Hero entrance: plain CSS, so it never waits for JavaScript. */
@@ -501,7 +131,7 @@
   z-index: 100;
   display: grid;
   place-items: center;
-  background: #f7f3eb;
+  background: var(--page);
   pointer-events: none;
   animation: intro-lift 700ms var(--ease-in-out) 1600ms forwards;
 }
@@ -630,7 +260,7 @@
   content: "";
   position: absolute;
   inset: -20% 0;
-  background: linear-gradient(105deg, transparent 38%, rgb(255 246 214 / 0.85) 50%, transparent 62%);
+  background: linear-gradient(105deg, transparent 38%, var(--gleam) 50%, transparent 62%);
   transform: translateX(-110%);
 }
 
@@ -731,7 +361,7 @@
   content: "";
   position: absolute;
   inset: 0;
-  background: radial-gradient(circle at var(--gx, 50%) var(--gy, 50%), rgb(255 246 224 / 0.32), transparent 55%);
+  background: radial-gradient(circle at var(--gx, 50%) var(--gy, 50%), var(--sheen), transparent 55%);
   opacity: 0;
   pointer-events: none;
   transition: opacity 300ms ease;
@@ -751,7 +381,7 @@
 .stack-card {
   position: absolute;
   overflow: hidden;
-  box-shadow: 0 1.5rem 3rem -1rem rgb(27 14 10 / 0.45);
+  box-shadow: var(--shadow-lift);
 }
 
 .stack-card-1 {
@@ -864,7 +494,7 @@
   width: var(--w);
   height: 100%;
   overflow: hidden;
-  box-shadow: 0 1.5rem 3rem -1rem rgb(27 14 10 / 0.45);
+  box-shadow: var(--shadow-lift);
   transform: perspective(1200px) translateX(calc(var(--o) * 58%)) translateZ(calc(var(--d) * -120px)) rotateY(var(--ry));
 }
 
@@ -906,7 +536,7 @@
   margin-inline: auto;
   padding-top: 4.5rem;
   transform-origin: 50% 0;
-  filter: drop-shadow(0 1.25rem 1.5rem rgb(27 14 10 / 0.22));
+  filter: drop-shadow(0 1.25rem 1.5rem var(--shadow-soft));
 }
 
 .swing-tag::before {
@@ -973,11 +603,6 @@
 @utility admin-heading {
   font-size: 1.625rem;
   line-height: 1.2;
-}
-
-.btn-small {
-  min-height: 3rem;
-  padding: 0.625rem 1.375rem;
 }
 
 .admin-rows > li {

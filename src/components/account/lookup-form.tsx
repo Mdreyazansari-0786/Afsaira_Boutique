@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
 import { Field, Problem } from "@/components/ui/field";
 import type { Tracking } from "@/lib/server/orders";
 import { explain, focusFirstError, send } from "./send";
@@ -47,9 +48,9 @@ export function LookupForm({ purpose, onFound }: { purpose: "track" | "claim"; o
       <Field {...field("reference")} label="Reference" hint="You got it when you sent the enquiry, such as AF-2K7MNPQ." autoComplete="off" maxLength={20} />
       <Field {...field("phone")} label="Mobile number" hint="The one on the enquiry." type="tel" inputMode="tel" autoComplete="tel" maxLength={20} />
       <div>
-        <button type="submit" disabled={busy} className="btn cursor-pointer disabled:cursor-wait disabled:opacity-60">
+        <Button type="submit" busy={busy}>
           {busy ? "Looking…" : purpose === "track" ? "Show progress" : "Add to my account"}
-        </button>
+        </Button>
         <div role="alert"><Problem name="form" message={errors.form} /></div>
       </div>
     </form>

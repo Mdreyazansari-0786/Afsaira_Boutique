@@ -1,12 +1,11 @@
+import { SectionHeading } from "@/components/ui/section";
 import { howItWorks } from "@/content/home";
 
 export function HowItWorks() {
   return (
     <section className="on-espresso">
-      <div className="wrap grid gap-x-10 gap-y-14 py-24 lg:grid-cols-12 lg:py-36">
-        <h2 data-lines className="display-2 lg:sticky lg:top-32 lg:col-span-5 lg:self-start">
-          {howItWorks.title}
-        </h2>
+      <div className="wrap grid gap-x-column gap-y-14 py-section lg:grid-cols-12">
+        <SectionHeading title={howItWorks.title} className="lg:sticky lg:top-32 lg:col-span-5 lg:self-start" />
         <ol className="lg:col-span-6 lg:col-start-7">
           {howItWorks.steps.map((step, i) => (
             <li key={step.title} data-draw-area className="group/step relative pb-12 pl-14 last:pb-0 lg:pb-16 lg:pl-18">

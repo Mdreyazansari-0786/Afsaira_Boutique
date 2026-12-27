@@ -35,7 +35,7 @@ export function AccountNav({ staff }: { staff: boolean }) {
           <li key={href}>
             <Link href={href} aria-current={isCurrent(href) ? "page" : undefined} className="group flex min-h-12 items-center">
               <span className="stitch-link" data-on={isCurrent(href) ? "" : undefined}>{label}</span>
-              <Opening className="text-muted ml-2 text-[0.9375rem] empty:hidden" />
+              <Opening className="text-muted ml-2 caption empty:hidden" />
             </Link>
           </li>
         ))}

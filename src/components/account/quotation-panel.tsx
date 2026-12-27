@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
-import { Field, Problem } from "@/components/ui/field";
+import { Button } from "@/components/ui/button";
+import { TextButton } from "@/components/ui/text-link";
+import { Checkbox, Field, Problem } from "@/components/ui/field";
 import type { Address } from "@/lib/orders/schema";
 import type { QuotationView } from "@/lib/server/orders";
 import { explain, focusFirstError, send } from "./send";
@@ -73,12 +75,12 @@ export function QuotationPanel({ enquiry, quotation, address, emailVerified, wor
         <>
           <div className="flex flex-wrap items-center gap-x-7 gap-y-2">
             {!quotation.expired && (
-              <button type="button" onClick={() => open("approve")} disabled={!emailVerified} className="btn cursor-pointer disabled:cursor-not-allowed disabled:opacity-55">
+              <Button onClick={() => open("approve")} disabled={!emailVerified}>
                 Approve this quotation
-              </button>
+              </Button>
             )}
-            <button type="button" onClick={() => open("changes")} className="min-h-11 cursor-pointer font-medium"><span className="stitch-link" data-on="">Ask for changes</span></button>
-            <button type="button" onClick={() => open("decline")} className="text-muted min-h-11 cursor-pointer"><span className="stitch-link" data-on="">Decline</span></button>
+            <TextButton onClick={() => open("changes")}>Ask for changes</TextButton>
+            <TextButton onClick={() => open("decline")} className="text-muted">Decline</TextButton>
           </div>
           {!emailVerified && !quotation.expired && <p className="text-muted mt-3">To approve, first confirm your email with the link we sent you. Then reload this page.</p>}
         </>
@@ -108,22 +110,10 @@ export function QuotationPanel({ enquiry, quotation, address, emailVerified, wor
                 <Field {...parcelField("state")} label="State" autoComplete="shipping address-level1" maxLength={60} />
                 <Field {...parcelField("pincode")} label="PIN code" inputMode="numeric" autoComplete="shipping postal-code" maxLength={6} />
               </div>
-              <div>
-                <label className="flex cursor-pointer gap-3.5">
-                  <input
-                    type="checkbox" className="tick mt-0.5" checked={agreed} aria-invalid={errors.agreed ? true : undefined} aria-describedby={errors.agreed ? "agreed-error" : undefined}
-                    onChange={(event) => {
-                      setAgreed(event.target.checked);
-                      setErrors((now) => ({ ...now, agreed: "", form: "" }));
-                    }}
-                  />
-                  <span>
+              <Checkbox id="agreed" checked={agreed} error={errors.agreed} onChange={(on) => { setAgreed(on); setErrors((now) => ({ ...now, agreed: "", form: "" })); }}>
                     I approve this quotation of {words.total} and agree to the{" "}
                     <Link href="/terms" target="_blank" className="underline underline-offset-4">Terms<span className="sr-only"> (opens in a new tab)</span></Link>.
-                  </span>
-                </label>
-                <Problem name="agreed" message={errors.agreed} />
-              </div>
+                  </Checkbox>
               <p className="text-muted">
                 {!words.advance ? "You pay nothing now, and no advance is needed." : words.online ? `You pay nothing yet. Once you have approved, you can pay the advance of ${words.advance} here. We start work after that.` : `You pay nothing on this page. We contact you to arrange the advance of ${words.advance}, and start work after that.`}
               </p>
@@ -143,10 +133,10 @@ export function QuotationPanel({ enquiry, quotation, address, emailVerified, wor
 
           <div>
             <div className="flex flex-wrap items-center gap-x-7 gap-y-2">
-              <button type="submit" disabled={waiting} className="btn cursor-pointer disabled:cursor-wait disabled:opacity-60">
+              <Button type="submit" busy={waiting}>
                 {waiting ? "Saving…" : choice === "approve" ? "Approve and order" : choice === "changes" ? "Send my changes" : "Decline"}
-              </button>
-              <button type="button" disabled={waiting} onClick={() => setChoice(null)} className="min-h-11 cursor-pointer font-medium"><span className="stitch-link" data-on="">Go back</span></button>
+              </Button>
+              <TextButton disabled={waiting} onClick={() => setChoice(null)}>Go back</TextButton>
             </div>
             <div role="alert"><Problem name="form" message={errors.form} /></div>
           </div>

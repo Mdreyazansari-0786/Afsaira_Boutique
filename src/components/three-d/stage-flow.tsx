@@ -44,7 +44,7 @@ export function StageFlow({ steps, current }: { steps: Step[]; current: OrderSta
               {done && <CheckIcon className="size-4 shrink-0" />}
               <span className="sr-only">{done ? "(reached)" : "(not yet)"}</span>
             </span>
-            {date && <span className="text-muted text-[0.9375rem]">{date}</span>}
+            {date && <span className="text-muted caption">{date}</span>}
           </li>
         ))}
       </ol>

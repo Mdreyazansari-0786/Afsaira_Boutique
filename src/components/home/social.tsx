@@ -1,4 +1,6 @@
 import Image from "next/image";
+import { ButtonLink } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import fabricWall from "@/assets/photos/fabric-wall.webp";
 import { site } from "@/config/site";
 import { social } from "@/content/home";
@@ -16,9 +18,9 @@ export function Social() {
         <p className="text-muted mt-4">{social.text}</p>
         <p className="mt-6">
           {instagram ? (
-            <a href={instagram} className="btn">Follow AFSAIRA on Instagram</a>
+            <ButtonLink href={instagram}>Follow AFSAIRA on Instagram</ButtonLink>
           ) : (
-            <span className="placeholder-tag">Instagram link to be added</span>
+            <Badge>Instagram link to be added</Badge>
           )}
         </p>
       </div>

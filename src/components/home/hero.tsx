@@ -1,5 +1,6 @@
+import { ButtonLink } from "@/components/ui/button";
+import { TextLink } from "@/components/ui/text-link";
 import { PhotoRing } from "@/components/three-d/photo-ring";
-import { ButtonLink, TextLink } from "@/components/ui/button-link";
 import { hero } from "@/content/home";
 
 const index = (i: number) => ({ "--i": i }) as React.CSSProperties;
@@ -22,7 +23,7 @@ export function Hero() {
               </span>
             ))}
           </h1>
-          <p className="settle mt-4 max-w-[42ch] sm:mt-6 landscape:mt-[min(2.25rem,3.5svh)] lg:text-lg" style={index(0)}>
+          <p className="settle mt-4 max-w-[42ch] landscape:max-w-[min(42ch,38vw)] sm:mt-6 landscape:mt-[min(2.25rem,3.5svh)] lead" style={index(0)}>
             {hero.text}
           </p>
           <div className="settle mt-5 flex flex-wrap items-center gap-x-8 gap-y-3 sm:mt-7 landscape:mt-[min(2.5rem,4svh)]" style={index(1)}>

@@ -1,5 +1,7 @@
-import { TextLink } from "@/components/ui/button-link";
+import { Badge } from "@/components/ui/badge";
+import { TextLink } from "@/components/ui/text-link";
 import { Photo } from "@/components/ui/photo";
+import { SectionHeading } from "@/components/ui/section";
 import { gallery } from "@/content/home";
 import { galleryForVisitors } from "@/lib/server/showcase";
 import { GalleryStrip } from "./gallery-strip";
@@ -7,15 +9,15 @@ import { GalleryStrip } from "./gallery-strip";
 export async function Gallery() {
   const items = (await galleryForVisitors()).slice(0, 5);
   return (
-    <section className="border-line overflow-hidden border-t border-dashed py-24 lg:py-36">
-      <div className="wrap grid gap-x-10 gap-y-5 lg:grid-cols-12">
-        <h2 data-lines className="display-2 lg:col-span-7">{gallery.title}</h2>
+    <section className="border-line overflow-hidden border-t border-dashed py-section">
+      <div className="wrap grid gap-x-column gap-y-5 lg:grid-cols-12">
+        <SectionHeading title={gallery.title} className="lg:col-span-7" />
         <div data-reveal className="lg:col-span-5 lg:self-end">
           <p className="text-muted max-w-[46ch]">{items.some((item) => item.placeholder) ? gallery.text : gallery.ownText}</p>
           <TextLink href={gallery.link.href} className="mt-3">{gallery.link.label}</TextLink>
         </div>
       </div>
-      <div className="mt-12 lg:mt-16">
+      <div className="mt-head">
         <GalleryStrip label={gallery.title}>
           {items.map((item) => (
             <li key={item.id} className="w-[72vw] max-w-88 shrink-0 snap-start lg:max-w-104">
@@ -30,7 +32,7 @@ export async function Gallery() {
                 </div>
                 <figcaption className="mt-4 flex flex-wrap items-center justify-between gap-2">
                   {item.caption}
-                  {item.placeholder && <span className="placeholder-tag text-muted">Sample</span>}
+                  {item.placeholder && <Badge>Sample</Badge>}
                 </figcaption>
               </figure>
             </li>

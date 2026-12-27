@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 export default async function AccountLayout({ children }: LayoutProps<"/account">) {
   if (!accountsAreOpen()) return <AccountsClosed />;
   return (
-    <div className="wrap pt-28 pb-24 lg:pt-32 lg:pb-36">
+    <div className="wrap pt-28 pb-section lg:pt-32">
       <AccountNav staff={(await identify()).state === "staff"} />
       {children}
     </div>

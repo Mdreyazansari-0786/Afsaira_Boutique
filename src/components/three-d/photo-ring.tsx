@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { IconButton } from "@/components/ui/icon-button";
 import { ArrowIcon, PauseIcon, PlayIcon } from "@/components/ui/icons";
 import type { StackPhoto } from "./photo-stack";
 
@@ -91,9 +92,6 @@ export function PhotoRing({ photos, label, note }: { photos: StackPhoto[]; label
     run();
   };
 
-  const button =
-    "bg-page/85 grid size-11 cursor-pointer place-items-center border border-current transition-transform duration-150 ease-out active:scale-95";
-
   return (
     <div role="group" aria-roledescription="carousel" aria-label={label}>
       <div
@@ -150,16 +148,16 @@ export function PhotoRing({ photos, label, note }: { photos: StackPhoto[]; label
         </div>
       </div>
       <div className="ring-controls">
-        <button type="button" aria-label="Previous photograph" className={button} onClick={() => turn(-1)}>
+        <IconButton framed label="Previous photograph" onClick={() => turn(-1)}>
           <ArrowIcon className="size-5 rotate-180" />
-        </button>
-        <button type="button" aria-label={playing ? "Stop turning" : "Start turning"} className={`${button} motion-reduce:hidden`} onClick={() => setPlaying(!playing)}>
+        </IconButton>
+        <IconButton framed label={playing ? "Stop turning" : "Start turning"} className="motion-reduce:hidden" onClick={() => setPlaying(!playing)}>
           {playing ? <PauseIcon /> : <PlayIcon />}
-        </button>
-        <button type="button" aria-label="Next photograph" className={button} onClick={() => turn(1)}>
+        </IconButton>
+        <IconButton framed label="Next photograph" onClick={() => turn(1)}>
           <ArrowIcon />
-        </button>
-        {note && <p className="text-muted ml-2 self-center text-[0.9375rem]">{note}</p>}
+        </IconButton>
+        {note && <p className="text-muted ml-2 self-center caption">{note}</p>}
       </div>
     </div>
   );

@@ -1,8 +1,9 @@
 "use client";
 
 import { useId, useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
 import { focusFirstError } from "@/components/account/send";
-import { errorId, Field, Problem } from "@/components/ui/field";
+import { Field, Problem, SelectField } from "@/components/ui/field";
 import type { ActionName } from "@/lib/admin/shapes";
 import { useAction } from "./use-action";
 
@@ -24,22 +25,6 @@ type Props = {
   withId?: boolean;
   columns?: string;
 };
-
-export function SelectField({ id, name, label, value, options, error, onChange }: { id: string; name: string; label: string; value: string; options: Options; error?: string; onChange: (value: string) => void }) {
-  return (
-    <div>
-      <label htmlFor={id} className="font-medium">{label}</label>
-      <select
-        id={id} name={name} value={value} onChange={(event) => onChange(event.target.value)} className="field mt-2 cursor-pointer"
-        aria-invalid={error ? true : undefined} aria-describedby={error ? errorId(id) : undefined}
-      >
-        <option value="" disabled>Choose</option>
-        {Object.entries(options).map(([key, text]) => <option key={key} value={key}>{text}</option>)}
-      </select>
-      <Problem name={id} message={error} />
-    </div>
-  );
-}
 
 const startValues = (fields: FormField[]) => Object.fromEntries(fields.map((field) => [field.name, field.start ?? ""]));
 
@@ -95,7 +80,7 @@ export function ActionForm({ action, fixed, fields, submit, done = "Saved.", aga
         })}
       </div>
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-        <button type="submit" disabled={busy} className="btn btn-small cursor-pointer disabled:cursor-wait disabled:opacity-60">{busy ? "Saving…" : submit}</button>
+        <Button type="submit" size="small" busy={busy}>{busy ? "Saving…" : submit}</Button>
         <p role="status" className="empty:hidden">{saved && !busy ? done : ""}</p>
         <div role="alert" className="basis-full empty:hidden">{errors.form && <Problem name={`${prefix}form`} message={errors.form} />}</div>
       </div>

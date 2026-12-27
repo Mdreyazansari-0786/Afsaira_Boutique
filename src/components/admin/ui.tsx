@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { Button } from "@/components/ui/button";
 import { Opening } from "@/components/account/opening";
 import { garmentPhotos } from "@/content/garment-photos";
 import type { GarmentChoice } from "@/lib/enquiry/options";
@@ -66,7 +67,7 @@ export function Search({ action, value, label = "Reference or mobile number" }: 
         <label htmlFor="q" className="font-medium">{label}</label>
         <input id="q" name="q" type="search" defaultValue={value} maxLength={20} autoComplete="off" className="field mt-2" />
       </div>
-      <button type="submit" className="btn btn-small cursor-pointer">Find</button>
+      <Button type="submit" size="small">Find</Button>
     </form>
   );
 }
@@ -99,13 +100,13 @@ export function Row({ garment, href, title, meta, state, urgent, extra, children
         <h3 className="font-serif text-xl">
           <Link href={href} className="after:absolute after:inset-0"><span className="stitch-link">{title}</span><Opening className="text-muted ml-3 font-sans text-base empty:hidden" /></Link>
         </h3>
-        <p className="text-muted text-[0.9375rem] break-words">{meta.filter(Boolean).join(", ")}</p>
+        <p className="text-muted caption break-words">{meta.filter(Boolean).join(", ")}</p>
         {children && <div className="relative z-1">{children}</div>}
       </div>
       <div className="shrink-0 sm:text-right">
         <p className="font-medium">{state}</p>
-        {urgent && <p className="text-problem text-[0.9375rem] font-medium">{urgent}</p>}
-        {extra && <div className="text-muted text-[0.9375rem]">{extra}</div>}
+        {urgent && <p className="text-problem caption font-medium">{urgent}</p>}
+        {extra && <div className="text-muted caption">{extra}</div>}
       </div>
     </li>
   );
@@ -146,7 +147,7 @@ export function Measured({ measured: m }: { measured: { words: readonly (readonl
     <>
       <Facts rows={m.words} />
       {m.note && <p className="mt-3 break-words whitespace-pre-line">{m.note}</p>}
-      <p className="text-muted mt-3 text-[0.9375rem]">Taken or checked by {m.by}{m.at && `, ${formatDay(m.at)}`}</p>
+      <p className="text-muted mt-3 caption">Taken or checked by {m.by}{m.at && `, ${formatDay(m.at)}`}</p>
     </>
   );
 }

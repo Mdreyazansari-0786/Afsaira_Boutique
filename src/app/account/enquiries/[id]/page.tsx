@@ -60,7 +60,7 @@ function Quotations({ enquiry, panel }: { enquiry: EnquiryView; panel: (quotatio
         <div className="lg:order-2 lg:col-span-5 lg:-mt-16"><PriceTag quotation={latest} garment={enquiry.garment} /></div>
         <div className="lg:col-span-7">
           <p className="font-medium">{latest.open && latest.expired ? "This quotation has passed its last day" : answers[latest.status]}</p>
-          {latest.message && <p className="mt-5 max-w-[56ch] whitespace-pre-line lg:text-lg">{latest.message}</p>}
+          {latest.message && <p className="mt-5 max-w-[56ch] whitespace-pre-line lead">{latest.message}</p>}
           <dl className="mt-7 grid max-w-xl grid-cols-[auto_1fr] gap-x-8 gap-y-2.5">
             <dt className="text-muted">Ready by about</dt><dd>{formatDay(latest.expectedBy)}</dd>
             <dt className="text-muted">Advance</dt><dd>{latest.advance ? `${formatRupees(latest.advance)} before we begin` : "None needed"}</dd>
@@ -106,7 +106,7 @@ export default async function EnquiryPage({ params }: PageProps<"/account/enquir
           <h1 className="display-1 break-words">{enquiry.garment}</h1>
           <p className="text-muted mt-4">{enquiry.reference}{enquiry.sentAt && `, sent ${formatDay(enquiry.sentAt)}`}</p>
           <p className="display-3 mt-9">{state.label}</p>
-          <p className="mt-2 max-w-[48ch] lg:text-lg">{state.text}</p>
+          <p className="mt-2 max-w-[48ch] lead">{state.text}</p>
           {(enquiry.whatsapp || channels().whatsapp) && <UpdatesChoice enquiry={id} on={enquiry.whatsapp} />}
         </div>
         <PhotoStack photos={photos as React.ComponentProps<typeof PhotoStack>["photos"]} sizes="(min-width: 64rem) 28vw, 80vw" className="mx-auto w-full max-w-xs lg:col-span-5 lg:max-w-sm" />

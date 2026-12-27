@@ -1,15 +1,15 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { Badge } from "@/components/ui/badge";
+import { TextButton } from "@/components/ui/text-link";
+import { IconButton } from "@/components/ui/icon-button";
 import { ArrowIcon } from "@/components/ui/icons";
 import { Photo } from "@/components/ui/photo";
 import type { GalleryItem } from "@/content/gallery";
 import { occasions, type Occasion } from "@/content/gallery-occasions";
 
 type Filter = Occasion | "All";
-
-const iconButton =
-  "grid size-12 cursor-pointer place-items-center border border-current transition-transform duration-150 ease-out active:scale-95";
 
 /** Filterable pictures. Selecting one opens it full screen, with arrow keys to move. */
 export function GalleryGrid({ items }: { items: GalleryItem[] }) {
@@ -63,7 +63,7 @@ export function GalleryGrid({ items }: { items: GalleryItem[] }) {
               </span>
               <span className="mt-3 flex flex-wrap items-center justify-between gap-2">
                 {item.caption}
-                {item.placeholder && <span className="placeholder-tag text-muted">Sample</span>}
+                {item.placeholder && <Badge>Sample</Badge>}
               </span>
             </button>
           </li>
@@ -83,9 +83,7 @@ export function GalleryGrid({ items }: { items: GalleryItem[] }) {
           <div className="flex h-full flex-col">
             <div className="wrap flex h-18 shrink-0 items-center justify-between">
               <p className="text-muted">{index + 1} of {shown.length}</p>
-              <button type="button" onClick={() => dialog.current?.close()} className="min-h-11 cursor-pointer">
-                <span className="stitch-link" data-on="">Close</span>
-              </button>
+              <TextButton onClick={() => dialog.current?.close()}>Close</TextButton>
             </div>
             <div className="relative mx-(--gutter) min-h-0 flex-1">
               {/* The blurred preview shows at once while the full picture loads */}
@@ -102,15 +100,15 @@ export function GalleryGrid({ items }: { items: GalleryItem[] }) {
             <div className="wrap flex shrink-0 items-center justify-between gap-6 py-6">
               <p aria-live="polite">
                 {current.caption}
-                {current.placeholder && <span className="text-muted block text-[0.9375rem]">Sample photograph, not AFSAIRA work</span>}
+                {current.placeholder && <span className="text-muted block caption">Sample photograph, not AFSAIRA work</span>}
               </p>
               <div className="flex gap-3">
-                <button type="button" aria-label="Previous picture" onClick={() => move(-1)} className={iconButton}>
+                <IconButton framed label="Previous picture" onClick={() => move(-1)}>
                   <ArrowIcon className="size-5 rotate-180" />
-                </button>
-                <button type="button" aria-label="Next picture" onClick={() => move(1)} className={iconButton}>
+                </IconButton>
+                <IconButton framed label="Next picture" onClick={() => move(1)}>
                   <ArrowIcon />
-                </button>
+                </IconButton>
               </div>
             </div>
           </div>

@@ -1,5 +1,6 @@
 import { GalleryGrid } from "@/components/gallery/gallery-grid";
 import { StitchingCta } from "@/components/layout/stitching-cta";
+import { PageHeading } from "@/components/ui/section";
 import { gallery } from "@/content/home";
 import { pageMetadata } from "@/lib/page-metadata";
 import { galleryForVisitors } from "@/lib/server/showcase";
@@ -17,9 +18,8 @@ export default async function GalleryPage() {
   const items = await galleryForVisitors();
   return (
     <>
-      <div className="wrap pt-36 pb-20 lg:pt-44 lg:pb-32">
-        <h1 className="display-1">{gallery.title}</h1>
-        <p className="mt-6 mb-12 max-w-[52ch] lg:text-lg">{items.some((item) => item.placeholder) ? gallery.text : gallery.ownText}</p>
+      <div className="wrap pt-page pb-section">
+        <PageHeading title={gallery.title} lead={items.some((item) => item.placeholder) ? gallery.text : gallery.ownText} className="mb-head" />
         <GalleryGrid items={items} />
       </div>
       <StitchingCta />

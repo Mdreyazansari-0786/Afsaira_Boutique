@@ -2,11 +2,12 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, useTransition } from "react";
+import { Button } from "@/components/ui/button";
 import { focusFirstError } from "@/components/account/send";
 import { shrinkPicture } from "@/components/stitching/shrink-picture";
-import { errorId, Field, Problem } from "@/components/ui/field";
+import { Checkbox, errorId, Field, Problem, SelectField } from "@/components/ui/field";
 import { pictureLimits } from "@/lib/enquiry/options";
-import { SelectField, type FormField } from "./action-form";
+import type { FormField } from "./action-form";
 import { explainToStaff } from "./use-action";
 
 /** Adds one picture to the gallery or the catalogue. It stays hidden until someone publishes it. */
@@ -104,15 +105,9 @@ export function ShowcaseUpload({ kind, fields }: { kind: "gallery" | "products";
             );
           })}
         </div>
-        <div>
-          <label className="flex cursor-pointer gap-3.5">
-            <input type="checkbox" className="tick mt-0.5" checked={permission} aria-invalid={errors.permission ? true : undefined} aria-describedby={errors.permission ? errorId(`${prefix}permission`) : undefined} onChange={(event) => { setPermission(event.target.checked); setErrors({}); }} />
-            <span>AFSAIRA made this and may use the picture. Any adult in it has agreed to be shown here, and it shows no child.</span>
-          </label>
-          <Problem name={`${prefix}permission`} message={errors.permission} />
-        </div>
+        <Checkbox id={`${prefix}permission`} checked={permission} error={errors.permission} onChange={(on) => { setPermission(on); setErrors({}); }}>AFSAIRA made this and may use the picture. Any adult in it has agreed to be shown here, and it shows no child.</Checkbox>
         <div className="flex flex-wrap items-center gap-x-5">
-          <button type="submit" disabled={busy} className="btn btn-small cursor-pointer disabled:cursor-wait disabled:opacity-60">{state === "sending" ? "Uploading…" : "Add picture"}</button>
+          <Button type="submit" size="small" busy={busy}>{state === "sending" ? "Uploading…" : "Add picture"}</Button>
           <p role="status">{state === "saved" ? "Added below. It is hidden until you put it on the website." : ""}</p>
           <div role="alert" className="basis-full"><Problem name={`${prefix}form`} message={errors.form} /></div>
         </div>

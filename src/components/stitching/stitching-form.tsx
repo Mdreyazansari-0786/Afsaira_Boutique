@@ -3,9 +3,11 @@
 import { AnimatePresence, LazyMotion, domAnimation, m, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { Notice } from "@/components/ui/notice";
+import { Button } from "@/components/ui/button";
+import { TextButton, TextLink } from "@/components/ui/text-link";
 import type { GarmentChoice } from "@/lib/enquiry/options";
 import { Emblem } from "@/components/three-d/emblem";
-import { TextLink } from "@/components/ui/button-link";
 import { stitchingPage } from "@/content/stitching-form";
 import { checkStep, steps, type Draft, type Errors } from "@/lib/enquiry/schema";
 import { clearDraft, saveDraft, useDraft } from "./draft-store";
@@ -158,7 +160,7 @@ export function StitchingForm({ open, accounts, updates, customer, garment }: { 
       <div className="grid items-center gap-x-16 gap-y-12 lg:grid-cols-12" ref={top}>
         <div className="lg:col-span-7">
           <h2 ref={arrive} tabIndex={-1} className="display-2 outline-none">We have your enquiry</h2>
-          <p className="mt-5 lg:text-lg">Your reference is <strong className="font-medium whitespace-nowrap">{reference}</strong>. Please note it down.</p>
+          <p className="mt-5 lead">Your reference is <strong className="font-medium whitespace-nowrap">{reference}</strong>. Please note it down.</p>
           <ol className="mt-8 max-w-[56ch]">
             {stitchingPage.after.map((text) => (
               <li key={text} className="border-line border-t border-dashed py-4">{text}</li>
@@ -250,15 +252,13 @@ export function StitchingForm({ open, accounts, updates, customer, garment }: { 
             <label>Company<input type="text" name="company" tabIndex={-1} autoComplete="off" /></label>
           </div>
 
-          {step === LAST && !open && <p className="note mb-6">{stitchingPage.closed}</p>}
+          {step === LAST && !open && <Notice className="mb-6">{stitchingPage.closed}</Notice>}
           <div className="border-line flex flex-wrap items-center gap-x-8 gap-y-3 border-t border-dashed pt-7">
-            <button type="submit" disabled={sending || (step === LAST && !open)} className="btn cursor-pointer disabled:cursor-not-allowed disabled:opacity-55">
+            <Button type="submit" busy={sending} disabled={step === LAST && !open}>
               {step === LAST ? (sending ? "Sending…" : "Send my enquiry") : reached === LAST ? "Save and review" : "Continue"}
-            </button>
+            </Button>
             {step > 0 && (
-              <button type="button" onClick={back} disabled={sending} className="min-h-11 cursor-pointer font-medium">
-                <span className="stitch-link" data-on="">Back</span>
-              </button>
+              <TextButton onClick={back} disabled={sending}>Back</TextButton>
             )}
             <p role="status" className="sr-only">{sending ? "Sending your enquiry" : ""}</p>
           </div>

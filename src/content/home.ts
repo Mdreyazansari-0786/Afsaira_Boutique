@@ -85,7 +85,7 @@ export const categories: { title: string; note: string; items: Category[] } = {
   note: "These are sample photographs. Pictures of AFSAIRA outfits will replace them.",
   items: [
     {
-      title: "Women's Ethnic Wear",
+      title: "Women’s Ethnic Wear",
       text: "Kurtis, suits, salwar suits and palazzos.",
       href: "/collections/women#ethnic",
       image: kurtiSage,
@@ -112,7 +112,7 @@ export const categories: { title: string; note: string; items: Category[] } = {
       shape: "wide",
     },
     {
-      title: "Girls' Collection",
+      title: "Girls’ Collection",
       text: "Festive and everyday outfits in her size.",
       href: "/collections/girls",
       image: bandhaniPink,

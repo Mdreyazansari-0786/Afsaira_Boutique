@@ -2,8 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
-import { Field, Problem } from "@/components/ui/field";
-import { CheckIcon } from "@/components/ui/icons";
+import { Button } from "@/components/ui/button";
+import { ChoiceCard, Field, Problem } from "@/components/ui/field";
 import { dayTimes } from "@/lib/enquiry/options";
 import { todayInIndia } from "@/lib/enquiry/schema";
 import { appointmentPurposes } from "@/lib/orders/stages";
@@ -28,14 +28,10 @@ export function AppointmentForm({ phone }: { phone: string }) {
       <legend className="mb-3 font-medium">{legend}</legend>
       <div className={`grid gap-3 ${columns}`}>
         {Object.entries(options).map(([id, option]) => (
-          <label key={id} className="choice choice-plain">
-            <input type="radio" name={name} value={id} checked={values[name] === id} data-invalid={errors[name] ? "" : undefined} onChange={() => change(name, id)} className="choice-input" />
-            <span className="block px-3.5 py-3 sm:px-4">
-              <span className="block font-medium">{typeof option === "string" ? option : option.label}</span>
-              {typeof option !== "string" && <span className="text-muted mt-0.5 block text-[0.9375rem] leading-snug">{option.text}</span>}
-            </span>
-            <span className="choice-tick"><CheckIcon className="size-4" /></span>
-          </label>
+          <ChoiceCard
+            key={id} name={name} value={id} checked={values[name] === id} invalid={Boolean(errors[name])} onChange={() => change(name, id)}
+            {...(typeof option === "string" ? { label: option } : option)}
+          />
         ))}
       </div>
       <Problem name={name} message={errors[name]} />
@@ -67,7 +63,7 @@ export function AppointmentForm({ phone }: { phone: string }) {
       <Field name="phone" label="Mobile number" hint="We contact you here to confirm." type="tel" inputMode="tel" autoComplete="tel" maxLength={20} value={values.phone} error={errors.phone} onChange={(v) => change("phone", v)} className="max-w-xs" />
       <Field name="note" label="Anything we should know" optional rows={3} maxLength={500} value={values.note} error={errors.note} onChange={(v) => change("note", v)} />
       <div>
-        <button type="submit" disabled={state === "busy"} className="btn cursor-pointer disabled:cursor-wait disabled:opacity-60">{state === "busy" ? "Sending…" : "Ask for this day"}</button>
+        <Button type="submit" busy={state === "busy"}>{state === "busy" ? "Sending…" : "Ask for this day"}</Button>
         <div role="alert"><Problem name="form" message={errors.form} /></div>
         <p role="status" className="mt-3 empty:hidden">{state === "sent" ? "We have your request. It is booked once we confirm it." : ""}</p>
       </div>

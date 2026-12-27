@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Notice } from "@/components/ui/notice";
 import { AdminPage, Empty, Panel, Views } from "@/components/admin/ui";
 import { report } from "@/lib/server/admin/orders";
 import { requireStaff } from "@/lib/server/admin/staff";
@@ -47,13 +48,13 @@ export default async function ReportsPage({ searchParams }: PageProps<"/admin/re
   return (
     <AdminPage title="Reports" lead={<p>Counted from your own records, including this month so far.</p>}>
       <Views label="Time" items={Object.entries(ranges).map(([n, label]) => ({ label, href: `/admin/reports?months=${n}`, on: Number(n) === months }))} />
-      {r.partial && <p className="note mt-6">There are more records than one report can count, so these figures are too low. Choose a shorter time.</p>}
+      {r.partial && <Notice className="mt-6">There are more records than one report can count, so these figures are too low. Choose a shorter time.</Notice>}
       <dl className="mt-10 grid gap-x-10 gap-y-7 sm:grid-cols-3">
         {headline.map(([label, value, text]) => (
           <div key={label}>
             <dt className="text-muted">{label}</dt>
             <dd className="font-serif text-4xl leading-tight">{value}</dd>
-            <dd className="text-muted text-[0.9375rem]">{text}</dd>
+            <dd className="text-muted caption">{text}</dd>
           </div>
         ))}
       </dl>

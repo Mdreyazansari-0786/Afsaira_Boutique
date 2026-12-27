@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { TextButton } from "@/components/ui/text-link";
 import { PhotoStack, type StackPhoto } from "@/components/three-d/photo-stack";
 import { StageFlow } from "@/components/three-d/stage-flow";
 import { garmentPhotos } from "@/content/garment-photos";
@@ -21,7 +22,7 @@ export function Tracker({ photos }: { photos: StackPhoto[] }) {
     return (
       <div>
         <h2 ref={(heading) => heading?.focus()} tabIndex={-1} className="display-2 outline-none">{found.garment}: {found.label}</h2>
-        <p className="mt-4 max-w-[52ch] lg:text-lg">{found.text}</p>
+        <p className="mt-4 max-w-[52ch] lead">{found.text}</p>
         {found.needsAnswer && <p className="mt-3"><Link href="/account" className="stitch-link font-medium" data-on="">Sign in to see the quotation and answer it</Link></p>}
         <p className="text-muted mt-3">{found.reference}{order && order.stage !== "delivered" && order.stage !== "cancelled" && `, ready by about ${day(order.expectedBy)}`}</p>
         {order ? (
@@ -29,7 +30,7 @@ export function Tracker({ photos }: { photos: StackPhoto[] }) {
         ) : (
           <PhotoStack photos={[garmentPhotos[found.garmentType as GarmentChoice] ?? garmentPhotos.other, ...photos.slice(1)]} sizes="80vw" className="mt-12 w-full max-w-sm" />
         )}
-        <button type="button" onClick={() => setFound(null)} className="mt-10 min-h-11 cursor-pointer font-medium"><span className="stitch-link" data-on="">Look up another</span></button>
+        <TextButton onClick={() => setFound(null)} className="mt-10">Look up another</TextButton>
       </div>
     );
   }

@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { z } from "zod";
-import { Field, Problem } from "@/components/ui/field";
+import { Button } from "@/components/ui/button";
+import { Checkbox, Field, Problem } from "@/components/ui/field";
 import type { SignInConfig } from "@/lib/server/services";
 import { explain, focusFirstError, send } from "./send";
 
@@ -95,7 +96,7 @@ export function AuthForm({ mode, config, next }: { mode: Mode; config: SignInCon
   if (sentTo) {
     return (
       <div role="status">
-        <p className="lg:text-lg">If there is an account for <strong className="font-medium break-words">{sentTo}</strong>, a link to choose a new password is on its way.</p>
+        <p className="lead">If there is an account for <strong className="font-medium break-words">{sentTo}</strong>, a link to choose a new password is on its way.</p>
         <p className="text-muted mt-3">It can take a few minutes. Look in your spam folder too.</p>
         <p className="mt-8"><Link href="/login" className="stitch-link" data-on="">Back to sign in</Link></p>
       </div>
@@ -120,36 +121,23 @@ export function AuthForm({ mode, config, next }: { mode: Mode; config: SignInCon
             type={visible ? "text" : "password"} autoComplete={mode === "register" ? "new-password" : "current-password"} maxLength={200}
           />
           <div className="mt-1 flex flex-wrap justify-between gap-x-6">
-            <button type="button" aria-pressed={visible} onClick={() => setVisible(!visible)} className="min-h-11 cursor-pointer text-[0.9375rem]">
+            <button type="button" aria-pressed={visible} onClick={() => setVisible(!visible)} className="min-h-11 cursor-pointer caption">
               <span className="stitch-link" data-on="">{visible ? "Hide password" : "Show password"}</span>
             </button>
             {mode === "sign-in" && (
-              <Link href="/forgot-password" className="flex min-h-11 items-center text-[0.9375rem]"><span className="stitch-link" data-on="">Forgot your password?</span></Link>
+              <Link href="/forgot-password" className="flex min-h-11 items-center caption"><span className="stitch-link" data-on="">Forgot your password?</span></Link>
             )}
           </div>
         </div>
       )}
       {mode === "register" && (
-        <div>
-          <label className="flex cursor-pointer gap-3.5">
-            <input
-              type="checkbox" className="tick mt-0.5" checked={agreed} aria-invalid={errors.agreed ? true : undefined}
-              aria-describedby={errors.agreed ? "agreed-error" : undefined}
-              onChange={(event) => {
-                setAgreed(event.target.checked);
-                setErrors((now) => ({ ...now, agreed: "" }));
-              }}
-            />
-            <span>
+        <Checkbox id="agreed" checked={agreed} error={errors.agreed} onChange={(on) => { setAgreed(on); setErrors((now) => ({ ...now, agreed: "" })); }}>
               I am 18 or older, and I agree to AFSAIRA keeping these details for my account, as the{" "}
               <Link href="/privacy" target="_blank" className="underline underline-offset-4">Privacy Policy<span className="sr-only"> (opens in a new tab)</span></Link> explains.
-            </span>
-          </label>
-          <Problem name="agreed" message={errors.agreed} />
-        </div>
+            </Checkbox>
       )}
       <div>
-        <button type="submit" disabled={busy} className="btn cursor-pointer disabled:cursor-wait disabled:opacity-60">{buttons[mode][busy ? 1 : 0]}</button>
+        <Button type="submit" busy={busy}>{buttons[mode][busy ? 1 : 0]}</Button>
         <div role="alert"><Problem name="form" message={errors.form} /></div>
       </div>
     </form>

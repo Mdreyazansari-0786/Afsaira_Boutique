@@ -3,7 +3,10 @@
 import { AnimatePresence, LazyMotion, domAnimation, m, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { IconButton } from "@/components/ui/icon-button";
 import { mainNav } from "@/config/navigation";
+import { ThemeChoice } from "./theme-toggle";
+import { Wordmark } from "./wordmark";
 
 const easeOut = [0.23, 1, 0.32, 1] as const;
 
@@ -11,7 +14,7 @@ const easeOut = [0.23, 1, 0.32, 1] as const;
  * Full-screen menu for phones and tablets. Built on <dialog>, so the browser
  * handles focus trapping, the Escape key and hiding the page behind it.
  */
-export function MobileMenu() {
+export function MobileMenu({ isCurrent }: { isCurrent: (href: string) => boolean }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
   const reduced = useReducedMotion();
@@ -33,19 +36,12 @@ export function MobileMenu() {
 
   return (
     <div className="lg:hidden">
-      <button
-        type="button"
-        aria-haspopup="dialog"
-        aria-expanded={open}
-        aria-label="Open menu"
-        onClick={() => setOpen(true)}
-        className="grid size-11 cursor-pointer place-items-center"
-      >
+      <IconButton label="Open menu" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>
         <span aria-hidden="true" className="grid w-5 gap-[7px]">
           <span className="h-[1.5px] bg-current" />
           <span className="h-[1.5px] bg-current" />
         </span>
-      </button>
+      </IconButton>
 
       <dialog
         ref={dialog}
@@ -71,18 +67,14 @@ export function MobileMenu() {
                 }
                 transition={{ duration: reduced ? 0.2 : 0.45, ease: easeOut }}
               >
-                <div className="wrap flex h-18 shrink-0 items-center justify-end">
-                  <button
-                    type="button"
-                    aria-label="Close menu"
-                    onClick={() => setOpen(false)}
-                    className="-mr-2.5 grid size-11 cursor-pointer place-items-center"
-                  >
+                <div className="wrap flex h-18 shrink-0 items-center justify-between">
+                  <Wordmark onClick={() => setOpen(false)} />
+                  <IconButton label="Close menu" onClick={() => setOpen(false)} className="-mr-2.5">
                     <span aria-hidden="true" className="relative block size-5">
                       <span className="absolute top-1/2 h-[1.5px] w-full rotate-45 bg-current" />
                       <span className="absolute top-1/2 h-[1.5px] w-full -rotate-45 bg-current" />
                     </span>
-                  </button>
+                  </IconButton>
                 </div>
                 <nav aria-label="Menu" className="wrap my-auto py-8">
                   <ul>
@@ -96,19 +88,27 @@ export function MobileMenu() {
                         <Link
                           href={item.href}
                           onClick={() => setOpen(false)}
-                          className="block py-2.5 font-serif text-[clamp(2rem,9vw,3rem)] leading-tight"
+                          aria-current={isCurrent(item.href) ? "true" : undefined}
+                          className="aria-[current]:text-accent block py-2 font-serif text-[clamp(2rem,9vw,3rem)] leading-tight"
                         >
-                          {item.label}
+                          <span className="stitch-link" data-on={isCurrent(item.href) ? "" : undefined}>{item.label}</span>
                         </Link>
                       </m.li>
                     ))}
                   </ul>
                 </nav>
-                <p className="wrap text-muted pb-8">
-                  <Link href="/track-order" onClick={() => setOpen(false)} className="stitch-link py-2" data-on="">
-                    Track an Order
-                  </Link>
-                </p>
+                <div className="wrap pb-6">
+                  <ul className="border-line flex flex-wrap gap-x-7 border-t border-dashed pt-4">
+                    {[["Your Account", "/account"], ["Track an Order", "/track-order"]].map(([label, href]) => (
+                      <li key={href}>
+                        <Link href={href as string} onClick={() => setOpen(false)} className="group inline-flex min-h-11 items-center">
+                          <span className="stitch-link">{label}</span>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                  <ThemeChoice />
+                </div>
               </m.div>
             )}
           </AnimatePresence>
