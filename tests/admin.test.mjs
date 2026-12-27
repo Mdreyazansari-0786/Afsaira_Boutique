@@ -247,6 +247,15 @@ test("measurements are checked and kept beside the customer's own", async () => 
   assert.deepEqual(saved.measured.values, { bust: 36.5 });
   assert.deepEqual(saved.measurement.values, { bust: 36, waist: 30, hip: 38 });
   assert.match((await page(owner, `/admin/enquiries/${id}`)).text, /36\.5/);
+  // A correction adds a record. The earlier figures stay readable, and are never shown to the customer as a note
+  ok(await save({ bust: "37.25" }));
+  const records = (await db.collection("measurements").where("enquiryId", "==", id).get()).docs.map((d) => d.data());
+  assert.deepEqual(records.map((r) => r.values.bust).sort(), [36.5, 37.25]);
+  assert.ok(records.every((r) => r.source === "afsaira" && r.by.uid && r.reference === saved.reference));
+  const text = (await page(owner, `/admin/enquiries/${id}`)).text;
+  assert.match(text, /37\.25/);
+  assert.match(text, /Earlier figures \(/);
+  no(await act(staff.orders, "enquiry.measure", { enquiry: id, unit: "in", values: { bust: "30" }, note: "" }), 403, "not-allowed");
 });
 
 test("an advance has to arrive before work starts, unless someone who handles money allows it", async () => {

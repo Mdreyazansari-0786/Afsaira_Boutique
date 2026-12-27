@@ -10,6 +10,7 @@ import { send } from "./send";
 const pages = [
   { label: "Enquiries and orders", href: "/account" },
   { label: "Appointments", href: "/account/appointments" },
+  { label: "Measurements", href: "/account/measurements" },
   { label: "Your details", href: "/account/details" },
 ];
 

@@ -74,6 +74,8 @@ export function checkDate(value: string, field: string, add: Report) {
 export const steps = [
   { id: "you", title: "Your details", check: (d: Draft, add: Report) => {
     if (d.name.trim().length < 2) add("name", "Enter your name.");
+    // Automated senders put their links here
+    else if (/:\/\/|www\./i.test(d.name)) add("name", "Enter your name without a link.");
     if (!indianMobile(d.phone)) add("phone", "Enter a 10-digit Indian mobile number.");
     if (d.email.trim() && !z.email().safeParse(d.email.trim()).success) add("email", "Check the email address, or leave it empty.");
   } },

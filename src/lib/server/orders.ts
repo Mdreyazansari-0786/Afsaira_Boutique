@@ -10,6 +10,7 @@ import {
   type EnquiryStatus, type OrderStage, type OrderState,
 } from "@/lib/orders/stages";
 import { parcelStatuses, trackingPage } from "@/lib/orders/parcels";
+import { measurementRecords } from "./measurements";
 import { aboutEnquiry, aboutVisit, queue } from "./messages/queue";
 import { pictures as cloudinary, database } from "./services";
 import type { Customer } from "./session";
@@ -298,10 +299,12 @@ export async function claimEnquiry(uid: string, reference: string, phone: string
     const owner = doc?.get("customerUid") as string | null | undefined;
     if (owner === uid) return found.id;
     if (!doc?.exists || owner) return null;
+    const records = await t.get(measurementRecords().where("enquiryId", "==", found.id));
     const change = { customerUid: uid, updatedAt: FieldValue.serverTimestamp() };
     t.update(found.ref, change);
     if (appointment?.exists) t.update(appointment.ref, change);
     if (order?.exists) t.update(order.ref, change);
+    for (const record of records.docs) t.update(record.ref, { customerUid: uid });
     return found.id;
   });
 }
@@ -402,6 +405,7 @@ export async function setWhatsApp(id: string, on: boolean, mayChange: (enquiry: 
   });
 }
 
-export async function saveProfile(uid: string, profile: { name: string; phone: string | null }) {
-  await database().collection("customers").doc(uid).set({ ...profile, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+export async function saveProfile(uid: string, { agreed, ...profile }: { name: string; phone: string | null; agreed?: true }) {
+  const consent = agreed && { consent: { privacy: true, policy: privacy.effectiveFrom ?? "draft" } };
+  await database().collection("customers").doc(uid).set({ ...profile, ...consent, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
 }

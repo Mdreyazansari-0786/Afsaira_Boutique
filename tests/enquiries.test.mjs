@@ -26,6 +26,7 @@ const services = {
 before(async () => {
   cloud = await startCloudinary(CLOUD);
   server = await start(PORT, services);
+  browser = (await permit()).cookie;
 });
 after(() => {
   server?.removeAllListeners("exit");
@@ -37,23 +38,33 @@ const jpeg = (size = 200) => new Blob([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Bu
 
 let visitor = 0;
 const headersFor = (to, from, more) => ({ Origin: to, "X-Forwarded-For": from, ...more });
-async function send({ id = randomUUID(), base = formAnswers, change = {}, body, headers = {}, from = `10.0.0.${++visitor}`, to = site } = {}) {
+/** Every enquiry has a mobile number of its own, unless a test gives one. The same answers twice count as one enquiry. */
+const newPhone = () => `90000${String(10_000 + visitor)}`;
+/** The upload permission of the browser that most tests play. */
+let browser;
+async function permit({ consent = true, cookie, from = `10.4.0.${++visitor}`, headers = {} } = {}) {
+  const response = await fetch(`${site}/api/enquiries/pictures`, {
+    method: "PUT", body: JSON.stringify({ consent }), headers: headersFor(site, from, { "Content-Type": "application/json", ...(cookie && { Cookie: cookie }), ...headers }),
+  });
+  const raw = response.headers.get("set-cookie");
+  return { status: response.status, raw, cookie: raw?.split(";")[0], ...(await response.json()) };
+}
+async function send({ id = randomUUID(), base = formAnswers, change = {}, body, headers = {}, from = `10.0.0.${++visitor}`, to = site, cookie = browser } = {}) {
   const response = await fetch(`${to}/api/enquiries`, {
-    method: "POST", body: typeof body === "string" ? body : JSON.stringify({ ...enquiryBody({ ...base, ...change }, id), ...body }),
-    headers: headersFor(to, from, { "Content-Type": "application/json", ...headers }),
+    method: "POST", body: typeof body === "string" ? body : JSON.stringify({ ...enquiryBody({ ...base, phone: newPhone(), ...change }, id), ...body }),
+    headers: headersFor(to, from, { "Content-Type": "application/json", ...(cookie && { Cookie: cookie }), ...headers }),
   });
   return { status: response.status, id, ...(await response.json()) };
 }
-async function upload({ id = randomUUID(), file = jpeg(), consent = "yes", headers = {}, from = `10.1.0.${++visitor}`, to = site } = {}) {
+async function upload({ id = randomUUID(), file = jpeg(), cookie = browser, headers = {}, from = `10.1.0.${++visitor}`, to = site } = {}) {
   const body = new FormData();
   body.set("id", id);
-  body.set("consent", consent);
   if (file) body.set("picture", file, "a.jpg");
-  const response = await fetch(`${to}/api/enquiries/pictures`, { method: "POST", body, headers: headersFor(to, from, headers) });
+  const response = await fetch(`${to}/api/enquiries/pictures`, { method: "POST", body, headers: headersFor(to, from, { ...(cookie && { Cookie: cookie }), ...headers }) });
   return { status: response.status, sent: id, ...(await response.json()) };
 }
-const takeBack = async (id) =>
-  (await fetch(`${site}/api/enquiries/pictures`, { method: "DELETE", body: JSON.stringify({ id }), headers: headersFor(site, "10.3.0.1", { "Content-Type": "application/json" }) })).status;
+const takeBack = async (id, cookie = browser) =>
+  (await fetch(`${site}/api/enquiries/pictures`, { method: "DELETE", body: JSON.stringify({ id }), headers: headersFor(site, "10.3.0.1", { "Content-Type": "application/json", Cookie: cookie }) })).status;
 const inCloud = (id) => cloud.uploads.get(`afsaira/enquiries/${id}`);
 const read = async (path) => {
   const response = await fetch(`${docs}/${path}`, { headers: { Authorization: "Bearer owner" } });
@@ -62,7 +73,7 @@ const read = async (path) => {
 const stored = (id) => read(`enquiries/${id}`);
 test("saves a complete enquiry, tidied, with private pictures", async () => {
   const pictures = [(await upload()).id, (await upload()).id];
-  const result = await send({ change: { pictures, pictureConsent: true, instructions: " Call after 5 pm " } });
+  const result = await send({ change: { pictures, pictureConsent: true, instructions: " Call after 5 pm ", phone: formAnswers.phone } });
   assert.equal(result.status, 201);
   assert.match(result.reference, /^AF-[2-9A-Z]{7}$/);
   const doc = await stored(result.id);
@@ -94,13 +105,62 @@ test("sending the same enquiry again does not save it twice", async () => {
   assert.equal(c.reference, a.reference);
 });
 
+test("the same answers sent again after a reload are still one enquiry", async () => {
+  const phone = "9811100001";
+  const [a, b] = await Promise.all([send({ change: { phone } }), send({ change: { phone } })]);
+  assert.deepEqual([a.status, b.status].sort(), [200, 201]);
+  assert.equal(a.reference, b.reference);
+  assert.deepEqual([await stored(a.id), await stored(b.id)].filter(Boolean).length, 1);
+  const later = await send({ change: { phone, name: ` ${formAnswers.name} ` } });
+  assert.deepEqual([later.status, later.reference, later.inAccount], [200, a.reference, false], "spaces make no difference");
+  const other = await send({ change: { phone, instructions: "A second one, for my sister" } });
+  assert.equal(other.status, 201, "different answers are a different enquiry");
+  assert.notEqual(other.reference, a.reference);
+});
+
+test("a day later, or once the first is deleted, the same answers are a new enquiry", async () => {
+  const change = { phone: "9811100002" };
+  const first = await send({ change });
+  const keys = (await (await fetch(`${docs}/enquiryKeys?pageSize=300`, { headers: { Authorization: "Bearer owner" } })).json()).documents;
+  const key = keys.find((k) => k.fields.enquiryId.stringValue === first.id);
+  assert.ok(!key.name.includes("9811100002") && !JSON.stringify(key.fields).includes("9811100002"));
+  await fetch(`http://${process.env.FIRESTORE_EMULATOR_HOST}/v1/${key.name}?updateMask.fieldPaths=expiresAt`, {
+    method: "PATCH", body: JSON.stringify({ fields: { expiresAt: { timestampValue: new Date(Date.now() - 1000).toISOString() } } }), headers: { Authorization: "Bearer owner", "Content-Type": "application/json" },
+  });
+  const second = await send({ change });
+  assert.equal(second.status, 201);
+  assert.notEqual(second.reference, first.reference);
+  await fetch(`${docs}/enquiries/${second.id}`, { method: "DELETE", headers: { Authorization: "Bearer owner" } });
+  assert.equal((await send({ change })).status, 201);
+});
+
+test("one mobile number can send six enquiries a day, whatever the connection", async () => {
+  const statuses = [];
+  for (let i = 0; i < 7; i++) statuses.push((await send({ change: { phone: "+91 98111 00003", instructions: `Outfit ${i}` } })).status);
+  assert.deepEqual(statuses, [201, 201, 201, 201, 201, 201, 429]);
+});
+
+test("their own figures become a measurement record, and a request to be measured does not", async () => {
+  const own = await send();
+  const record = await read(`measurements/${own.id}-own`);
+  assert.equal(record.source.stringValue, "customer");
+  assert.equal(record.reference.stringValue, own.reference);
+  assert.equal(record.values.mapValue.fields.waist.doubleValue, 30.5);
+  assert.ok("nullValue" in record.customerUid && "nullValue" in record.by);
+  const visit = await send({ base: appointmentAnswers });
+  assert.equal(visit.status, 201);
+  assert.equal(await read(`measurements/${visit.id}-own`), null);
+  const refused = await send({ change: { consent: false } });
+  assert.equal(await read(`measurements/${refused.id}-own`), null, "a refused enquiry leaves nothing behind");
+});
+
 test("the server repeats every check", async () => {
   const cases = [
     [{ phone: "12345" }, "phone"], [{ consent: false }, "consent"], [{ understood: false }, "understood"],
     [{ wearer: "girl" }, "guardian"], [{ measurements: { bust: "360" } }, "measurements.bust"], [{ measurements: {} }, "measurements.hip"],
     [{ line1: "" }, "line1"], [{ state: "" }, "state"], [{ pincode: "" }, "pincode"], [{ fit: "" }, "fit"], [{ unmeasured: true }, "method"],
     [{ garment: "constructor" }, "garment"], [{ fabric: "toString" }, "fabric"], [{ date: "2020-01-01" }, "date"], [{ date: "2027-02-31" }, "date"], [{ pictures: [randomUUID()] }, "pictureConsent"], [{ pictures: ["../x"], pictureConsent: true }, "form"],
-    [{ method: "appointment" }, "appointmentDate"], [{ name: "x".repeat(81) }, "form"], [{ price: 1 }, "form"], [{ status: "approved" }, "form"],
+    [{ method: "appointment" }, "appointmentDate"], [{ name: "Win now www.example.com" }, "name"], [{ name: "x".repeat(81) }, "form"], [{ price: 1 }, "form"], [{ status: "approved" }, "form"],
     [{ measurements: { bust: "36", hack: "1" } }, "form"], [{ email: "nope" }, "email"], [{ budget: "-5" }, "budget"],
   ];
   for (const [change, field] of cases) {
@@ -161,7 +221,8 @@ test("an appointment is saved as a request, with day, time, place and contact", 
 });
 
 test("pictures need consent, and must really be pictures of a sensible size", async () => {
-  assert.equal((await upload({ consent: "" })).code, "no-consent");
+  const without = await permit({ consent: false });
+  assert.deepEqual([without.status, without.code, without.raw], [422, "no-consent", null]);
   assert.equal((await upload({ file: new Blob(["<svg onload=alert(1)>"], { type: "image/jpeg" }) })).code, "bad-picture");
   assert.equal((await upload({ file: jpeg(805_000) })).status, 413);
   assert.equal((await upload({ file: jpeg(4_000_000) })).status, 413);
@@ -174,6 +235,42 @@ test("pictures need consent, and must really be pictures of a sensible size", as
   const six = [];
   for (let i = 0; i < 6; i++) six.push((await upload()).id);
   assert.ok((await send({ change: { pictures: six, pictureConsent: true } })).errors.pictures);
+});
+
+test("only a browser with our permission can upload, and only its own pictures can be used", async () => {
+  assert.deepEqual([(await upload({ cookie: "" })).code, (await upload({ cookie: `afsaira-upload=${"x".repeat(43)}` })).code], ["no-permit", "no-permit"]);
+  assert.equal((await permit({ headers: { Origin: "https://evil.example" } })).status, 403);
+  const other = await permit();
+  assert.match(other.raw, /HttpOnly/i);
+  assert.match(other.raw, /Secure/i);
+  assert.match(other.raw, /SameSite=strict/i);
+  assert.equal((await permit({ cookie: other.cookie })).raw, null, "a permission that still lasts is kept");
+  const { id } = await upload();
+  assert.equal(await takeBack(id, other.cookie), 404);
+  assert.ok(inCloud(id));
+  assert.equal((await upload({ id, cookie: other.cookie })).code, "used");
+  for (const cookie of [other.cookie, ""]) {
+    const stolen = await send({ cookie, change: { pictures: [id], pictureConsent: true } });
+    assert.deepEqual([stolen.status, stolen.code], [409, "missing-pictures"]);
+  }
+  assert.equal((await send({ change: { pictures: [id], pictureConsent: true } })).status, 201);
+});
+
+test("an upload permission runs out, and covers a limited number of pictures", async () => {
+  const { cookie } = await permit();
+  const { id } = await upload({ cookie });
+  const secret = cookie.split("=")[1];
+  const owner = (await read(`uploads/${id}`)).permit.stringValue;
+  assert.notEqual(owner, secret, "the database never holds the secret itself");
+  const change = (field, value) => fetch(`${docs}/uploadPermits/${owner}?updateMask.fieldPaths=${field}`, { method: "PATCH", body: JSON.stringify({ fields: { [field]: value } }), headers: { Authorization: "Bearer owner", "Content-Type": "application/json" } });
+  await change("uploads", { integerValue: "40" });
+  assert.equal((await upload({ cookie })).code, "too-many");
+  await change("uploads", { integerValue: "1" });
+  await change("expiresAt", { timestampValue: new Date(Date.now() - 1000).toISOString() });
+  assert.equal((await upload({ cookie })).code, "no-permit");
+  const fresh = await permit({ cookie });
+  assert.ok(fresh.cookie && fresh.cookie !== cookie);
+  assert.equal((await upload({ cookie: fresh.cookie })).status, 201);
 });
 
 test("a picture that storage refuses is not called uploaded, and can be tried again", async () => {
@@ -233,7 +330,7 @@ test("refuses other websites, automated senders and broken requests", async () =
 test("limits repeated enquiries from one connection", async () => {
   const from = "10.9.9.9";
   const statuses = [];
-  for (let i = 0; i < 6; i++) statuses.push((await send({ from })).status);
+  for (let i = 0; i < 6; i++) statuses.push((await send({ from, change: { instructions: `Number ${i}` } })).status);
   assert.deepEqual(statuses, [201, 201, 201, 201, 201, 429]);
   const response = await fetch(`${docs}/rateLimits`, { headers: { Authorization: "Bearer owner" } });
   assert.ok(!(await response.text()).includes(from), "the address itself is never stored");

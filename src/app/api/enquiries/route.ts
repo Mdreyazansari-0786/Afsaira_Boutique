@@ -4,6 +4,7 @@ import { saveEnquiry } from "@/lib/server/enquiries";
 import { logFailure, readJson, reply, sameSite, visitor } from "@/lib/server/request";
 import { bookingIsOpen } from "@/lib/server/services";
 import { getCustomer } from "@/lib/server/session";
+import { permitId } from "@/lib/server/upload-permit";
 
 export const maxDuration = 60;
 
@@ -27,10 +28,10 @@ export async function POST(request: Request) {
   try {
     // Someone who is signed in finds the enquiry in their account
     const customer = await getCustomer();
-    const outcome = await saveEnquiry(body.data.id, result.enquiry, result.pictures, visitor(request), customer?.uid ?? null);
+    const outcome = await saveEnquiry(body.data.id, result.enquiry, result.pictures, visitor(request), customer?.uid ?? null, await permitId());
     if (outcome.status === "too-many") return reply(429, { code: "too-many" });
     if (outcome.status === "missing-pictures") return reply(409, { code: "missing-pictures", pictures: outcome.pictures });
-    return reply(outcome.status === "saved" ? 201 : 200, { reference: outcome.reference, inAccount: Boolean(customer) });
+    return reply(outcome.status === "saved" ? 201 : 200, { reference: outcome.reference, inAccount: customer !== null && outcome.customerUid === customer.uid });
   } catch (error) {
     logFailure("Enquiry not saved", error);
     return reply(502, { code: "not-saved" });

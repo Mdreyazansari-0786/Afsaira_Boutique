@@ -75,6 +75,8 @@ export type Answer = z.infer<typeof answerShape>;
 export const profileShape = z.strictObject({
   name: text(80, 2, "Enter your name."),
   phone: z.union([z.literal("").transform(() => null), mobile]),
+  /** Sent only by someone whose registration was cut off before their consent was saved. */
+  agreed: z.literal(true).optional(),
 });
 
 export const lookupShape = z.strictObject({

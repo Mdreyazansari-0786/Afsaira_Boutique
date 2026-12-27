@@ -1,0 +1,218 @@
+# Data model
+
+Everything AFSAIRA stores is in Cloud Firestore, except passwords (Firebase Authentication keeps those, and we never see them) and picture files (Cloudinary).
+
+**State of the connection.** The website has been tested only against Firebase's local emulators and a stand-in for Cloudinary. No real Firebase project has been connected or tested yet. Until one is, the form and the accounts stay closed and say so. The README explains how to connect one under "Go live", and `npm run live-settings` checks it for real.
+
+## Who can reach it
+
+No browser reads or writes Firestore. `firestore.rules` refuses everyone, including signed-in customers and staff. Every request goes to the website's server, which decides on each request:
+
+| Who | How the server knows | What they reach |
+|---|---|---|
+| Visitor | Nothing needed | Can send an enquiry, and follow one with its reference and the mobile number on it |
+| Customer | Session cookie, checked with Firebase every time | Records whose `customerUid` is their own, field by field. Staff notes are never included |
+| Staff | The same cookie, plus a record in `staff` and a sign-in within 12 hours | Only their areas: `enquiries`, `orders`, `money`, `website` |
+| Owner | `staff` record with `role: "owner"` | Everything, including staff access |
+
+Why not let customers read their own records directly with rules? Rules allow or refuse a whole record. An enquiry also holds staff notes, so a direct read would show them. One closed door is also easier to check than many half-open ones.
+
+The code: `src/lib/server/session.ts` (customers), `src/lib/server/admin/staff.ts` (staff), `src/app/api/admin/actions/route.ts` (which access each change needs).
+
+## How the records belong together
+
+```text
+customers/{uid} ──┬── enquiries/{id} ──┬── quotations/q1, q2, …
+staff/{uid}       │                    ├── orders/{same id}         after approval
+                  │                    ├── appointments/{same id}   if they ask to be measured
+                  │                    ├── measurements/{…}         one for each time measured
+                  │                    └── uploads/{…}              reference pictures
+                  ├── appointments/{id}   asked for in the account
+                  └── measurements/{…}
+orders/{id} ──────┬── payments/{…}
+                  └── checkouts/{…}
+```
+
+An enquiry, its order and its measuring appointment share one id, so they can be read together without a search. `customerUid` is `null` for a guest. When the guest adds the enquiry to an account, it is filled in on the enquiry, order, appointment and measurements together.
+
+Amounts are whole rupees. Mobile numbers are stored as `+91…`. Days are text such as `2027-01-31`, meant as days in India. Everything marked *time* is a Firestore timestamp.
+
+## Customers and access
+
+### `customers/{uid}`
+
+Made at the first sign-in. The id is the Firebase Authentication user. The email lives in Authentication only.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `name` | text | |
+| `phone` | text or null | Fills in new enquiries. It never gives access to anything |
+| `address` | map or null | `name, phone, line1, line2, city, state, pincode`, saved when a quotation is approved |
+| `consent` | map | `privacy`: whether they agreed. `policy`: which version |
+| `createdAt`, `updatedAt` | time | |
+
+### `staff/{uid}`
+
+Written by the owner in the admin area, and for the first owner by `npm run make-owner`. Removing the record ends the access at once.
+
+`name`, `email`, `role` (`owner` or `staff`), `areas` (list of `enquiries`, `orders`, `money`, `website`), `addedBy`, `updatedAt`.
+
+### `activity/{auto}`
+
+What staff changed. Added to, never edited: `at` (time), `uid`, `name`, `text`.
+
+## Enquiries
+
+### `enquiries/{id}`
+
+The id is a UUID made in the browser, so that a repeat after a lost connection is recognised. Written by the form, then changed only by staff and by the customer's answer to a quotation.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `reference` | text | `AF-` and seven characters, for people |
+| `status` | text | `new`, `in-review`, `quoted`, `changes-requested`, `approved`, `declined`, `closed` |
+| `source` | text | `website` |
+| `customerUid` | text or null | |
+| `customer` | map | `name, phone, email` as given for this enquiry |
+| `garment` | map | `type`, `other` (own words), `wearer` (`woman` or `girl`) |
+| `fabric` | map | `source, note` |
+| `occasion` | map | `type, other` |
+| `design` | map | `fit, notes` |
+| `measurement` | map | What the customer answered: `method` (`online` or `appointment`), `unit`, `values`, `note`, and for an appointment `preferredDate, preferredTime, where, contact` |
+| `measured` | map | Latest figures from staff: `unit, values, note, at, by`. Missing until staff save some |
+| `pictures` | list | Design references, see below |
+| `delivery` | map | `region, line1, line2, city, state, pincode, neededBy, budgetInRupees` |
+| `instructions` | text or null | |
+| `consent` | map | `privacy, enquiryNotOrder, guardian, pictures, whatsapp, policy` |
+| `quotationId` | text | The current quotation |
+| `staffNote` | text | Never shown to the customer |
+| `createdAt`, `updatedAt` | time | |
+
+An enquiry never becomes an order by itself.
+
+**Design references.** Each entry of `pictures` holds `publicId, width, height, bytes, format, uploadedAt`. There is no address to open: the file is private in Cloudinary, and the server makes a link that works for two minutes after checking who asks.
+
+### `enquiries/{id}/quotations/q{n}`
+
+Written by staff with `enquiries` access. A sent quotation is never edited: a new one replaces it.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `number` | number | 1, 2, … |
+| `status` | text | `sent`, `approved`, `changes-requested`, `declined`, `replaced` |
+| `items` | list | `label, amount` |
+| `total`, `advance` | number | |
+| `expectedBy`, `validUntil` | text | Days |
+| `message` | text or null | For the customer |
+| `response` | map or null | The customer's answer: `note, at, by` |
+| `sentAt`, `sentBy` | time, text | |
+
+### `measurements/{id}`
+
+One record each time somebody is measured. Never changed: a correction adds another record.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `customerUid` | text or null | |
+| `enquiryId`, `reference` | text | The enquiry it was taken for |
+| `garment` | map | `type, other, wearer` |
+| `unit` | text | `in` or `cm` |
+| `values` | map | Only the measurements of this garment, such as `bust: 36.5`. Names and limits are in `src/lib/enquiry/measurements.ts` |
+| `note` | text or null | |
+| `source` | text | `customer`, or `afsaira` when staff measured or checked |
+| `by` | map or null | `uid, name` of the member of staff |
+| `createdAt` | time | |
+
+Customers see the latest for each garment and wearer under My account > Measurements. They can use them again or delete them. The enquiry keeps its own copy, because that is what we cut from. Staff notes are left out on that page.
+
+### `appointments/{id}`
+
+Asked for with an enquiry (same id) or in the account (own id). It is a request until staff confirm it.
+
+`purpose` (`measurement`, `consultation`, `fitting`), `status` (`requested`, `confirmed`, `completed`, `cancelled`), `customerUid`, `customer` (`name, phone`), `enquiryId`, `reference`, `preferredDate`, `preferredTime`, `where`, `note`, `confirmed` (null, or `date, time, place`), `cancelledBy`, `createdAt`, `updatedAt`.
+
+## Orders and money
+
+### `orders/{enquiryId}`
+
+Made only when the signed-in customer approves a quotation that is still valid. Staff cannot approve for them.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `reference`, `customerUid`, `quotationId` | text | |
+| `stage` | text | `awaiting-advance`, `confirmed`, `cutting`, `stitching`, `finishing`, `ready`, `dispatched`, `delivered`, or `cancelled` |
+| `history` | list | `stage, at` |
+| `garment`, `items`, `total`, `advance` | | Copied from what was approved, so a later change cannot alter the agreement |
+| `paid` | number | Always changed together with a payment |
+| `address`, `contact` | map | Where to send it, and whom to reach |
+| `agreed` | map | `terms`, `privacy` (versions) and `at` |
+| `expectedBy` | text | Day |
+| `whatsapp` | true or false | Whether they want updates there |
+| `delivery` | map | `method, courier, tracking` |
+| `parcel`, `pastParcels` | map, list | Shiprocket booking, step by step |
+| `cancelled`, `advanceWaivedBy`, `staffNote` | | Staff only |
+| `checkout` | map | An online payment that is open now: `id, amount` |
+| `createdAt`, `updatedAt` | time | |
+
+### `payments/{id}`
+
+Money received or returned. Never deleted: a wrong entry is crossed out in `voided` (`at, by, reason`).
+
+`order`, `reference`, `name`, `kind` (`received` or `refund`), `amount`, `method`, `paidOn`, `note`, `by`, `byUid`, `razorpayOrder`, `refundOf`, `createdAt`. Card details never reach us.
+
+### `checkouts/{razorpayOrder}`
+
+Started online payments, so that each is checked with Razorpay until it is settled: `order, uid, amount, paidBy, checkAt, createdAt`.
+
+## Pictures on the way in
+
+### `uploadPermits/{scrambled code}`
+
+Permission for one browser to upload, given only after the customer agrees. The browser holds the secret in a cookie that page scripts cannot read, and the database holds only its SHA-256 code. One permit covers 40 pictures and lasts 48 hours.
+
+`consent` (`given, policy, at`), `uploads` (number), `expiresAt` (time).
+
+### `uploads/{uuid}`
+
+One reference picture. `permit` ties it to the browser that sent it: nobody else can use or remove it.
+
+`publicId, width, height, bytes, format, consent, permit, usedBy` (enquiry id or null), `removing`, `createdAt`, `expiresAt` (one day ahead, null once an enquiry uses it).
+
+These have no automatic expiry in Firestore on purpose. The scheduled job deletes the file in Cloudinary first and then the record. Otherwise the file would be left behind.
+
+## The website's own pictures
+
+`gallery/{id}`: `picture, caption, occasion, published, position`. `products/{id}`: `picture, name, text, collection, garment, price, published, position`. Changed by staff with `website` access. Only published ones are shown.
+
+## Behind the scenes
+
+| Collection | Holds | Lifetime |
+|---|---|---|
+| `messages` | Emails, WhatsApp messages and n8n events waiting or sent. Names and numbers are looked up only when sending | 90 days |
+| `enquiryKeys` | A code made from an enquiry's answers, and the enquiry it led to. Recognises the same answers sent again | 1 day |
+| `rateLimits` | How often something was tried, under a scrambled code. No internet address or number is stored | Up to 2 days |
+| `settings` | `quotations`: usual terms. `schedule`: when the scheduled job last ran | |
+
+## Protection against spam and repeats
+
+| Check | Limit |
+|---|---|
+| Requests from other websites | Refused |
+| Hidden field that only automated senders fill in | Refused |
+| Fields we do not know, or values outside their limits | Refused |
+| Links in the name | Refused |
+| Same enquiry id, or the same answers within a day | Returns the first reference, saves nothing |
+| Enquiries | 5 an hour from one connection, 6 a day for one mobile number, 120 an hour in all |
+| Pictures | 40 an hour from one connection, 40 for one permit, 600 an hour in all |
+| Sign-in | 60 an hour from one connection, besides Firebase's own limits |
+
+## Indexes and expiry
+
+`firestore.indexes.json` holds them all. Expiry (TTL) is set for `rateLimits`, `messages`, `uploadPermits` and `enquiryKeys` on `expiresAt`. Firestore may take a day or more to delete an expired record, so the server also checks the time itself wherever it matters.
+
+## Changing the model
+
+1. Forms and requests are checked by zod schemas: `src/lib/enquiry/schema.ts`, `src/lib/orders/schema.ts`, `src/lib/admin/shapes.ts`. Change these first.
+2. Ids of garments, measurements, statuses and stages are stored. Change their wording freely, never the ids.
+3. A new search over two fields needs an index in `firestore.indexes.json`.
+4. Update this page, and run `npm run test:backend`.

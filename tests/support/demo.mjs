@@ -3,7 +3,7 @@
 import { spawn } from "node:child_process";
 import { cloudinaryUrl, startCloudinary } from "./cloudinary.mjs";
 import { cronSecret, serviceEnv, startServices } from "./services.mjs";
-import { addEnquiry, addOrder, addPayment, addQuotation, addStaff, addUser, inDays, db } from "./sample.mjs";
+import { addEnquiry, addMeasurements, addOrder, addPayment, addQuotation, addStaff, addUser, inDays, db } from "./sample.mjs";
 
 const uid = await addUser({ email: "asha@example.com" });
 await addEnquiry("sample-lehenga", { customerUid: uid, reference: "AF-2345678", garment: "lehenga" });
@@ -11,6 +11,14 @@ await addQuotation("sample-lehenga", "q1");
 await addEnquiry("sample-suit", { customerUid: uid, reference: "AF-3456789", garment: "suit", occasion: "festive", status: "approved", quotationId: "q1", days: 24 });
 await addQuotation("sample-suit", "q1", { status: "approved" });
 await addOrder("sample-suit", { customerUid: uid, reference: "AF-3456789" });
+await addMeasurements("sample-lehenga", {
+  customerUid: uid, reference: "AF-2345678", garment: "lehenga",
+  values: { bust: 36, underbust: 31, waist: 30, shoulder: 14, sleeve: 11, blouseLength: 15, bottomWaist: 31, hip: 38, skirtLength: 41 },
+});
+await addMeasurements("sample-suit", {
+  customerUid: uid, reference: "AF-3456789", garment: "suit", by: { uid: "demo", name: "Demo staff" }, days: 20,
+  values: { bust: 36.5, waist: 30.5, hip: 38.5, shoulder: 14, sleeve: 17, topLength: 42, bottomWaist: 31, bottomLength: 38 },
+});
 await addEnquiry("sample-blouse", { customerUid: uid, reference: "AF-4567892", garment: "blouse", occasion: "party", fabric: "own", days: 1 });
 await addEnquiry("sample-guest", { reference: "AF-5678923", garment: "gown", occasion: "party", days: 2 });
 await db.collection("appointments").doc("sample-visit").set({

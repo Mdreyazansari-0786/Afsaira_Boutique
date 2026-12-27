@@ -12,7 +12,7 @@ import { stitchingPage } from "@/content/stitching-form";
 import { checkStep, steps, type Draft, type Errors } from "@/lib/enquiry/schema";
 import { clearDraft, saveDraft, useDraft } from "./draft-store";
 import { OutfitBoard } from "./outfit-board";
-import { StepPanel } from "./step-panels";
+import { StepPanel, type SavedForForm } from "./step-panels";
 import { markMissing, removePicture } from "./upload-pictures";
 
 const easeOut = [0.23, 1, 0.32, 1] as const;
@@ -22,16 +22,16 @@ const PICTURES = steps.findIndex((step) => step.id === "pictures");
 /** Said plainly, and never claiming more than we know. */
 const messages: Record<string, string> = {
   closed: "Online booking is not switched on, so nothing was sent. Please contact us directly.",
-  "too-many": "Several enquiries have come from this connection in the last hour. Nothing was sent. Please try again later.",
+  "too-many": "Several enquiries have come from this connection or mobile number. Nothing was sent. Please try again later, or contact us directly.",
   "missing-pictures": "A picture is no longer stored, so nothing was sent. Use Change beside the pictures to remove it or add it again.",
   invalid: "Some answers need another look. Nothing was sent.",
   "not-saved": "Your enquiry was not saved. Your answers are still here, so please try again in a moment.",
   offline: "We could not confirm that your enquiry arrived. Check your connection and press Send again. It will not be sent twice.",
 };
 
-type Known = { name: string; phone: string; email: string };
+type Known = Pick<Draft, "name" | "phone" | "email" | "line1" | "line2" | "city" | "state" | "pincode">;
 
-export function StitchingForm({ open, accounts, updates, customer, garment, girl }: { open: boolean; accounts: boolean; updates: boolean; customer: Known | null; garment?: GarmentChoice; girl?: boolean }) {
+export function StitchingForm({ open, accounts, updates, customer, saved, garment, girl }: { open: boolean; accounts: boolean; updates: boolean; customer: Known | null; saved: SavedForForm[]; garment?: GarmentChoice; girl?: boolean }) {
   const { draft, pictures, step, reached } = useDraft();
   const reduced = useReducedMotion();
   const [direction, setDirection] = useState<1 | -1>(1);
@@ -248,7 +248,7 @@ export function StitchingForm({ open, accounts, updates, customer, garment, girl
                   className="pt-7 pb-10"
                 >
                   <h2 ref={arrive} tabIndex={-1} className="display-2 mb-8 outline-none">{current.title}</h2>
-                  <StepPanel step={step} form={{ draft, set, errors: shown }} pictures={pictures} open={open} updates={updates} onEdit={goTo} />
+                  <StepPanel step={step} form={{ draft, set, errors: shown }} pictures={pictures} open={open} saved={saved} updates={updates} onEdit={goTo} />
                 </m.div>
               </AnimatePresence>
             </div>

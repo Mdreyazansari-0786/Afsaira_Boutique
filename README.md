@@ -66,6 +66,7 @@ Every page is built from the same parts. To see them all, run `npm run dev` and 
 - `data-tilt` on an element makes it lean towards the pointer (`src/components/motion/tilt-effects.tsx`).
 - `src/components/stitching`: the ten-step form. `src/lib/enquiry` holds its rules, shared by the browser and the server.
 - `src/app/api/enquiries` and `src/lib/server`: receive, check and save enquiries. Pictures arrive one by one at `src/app/api/enquiries/pictures` and are kept by `src/lib/server/uploads.ts`: privately, and for a day only unless an enquiry uses them.
+- `src/lib/server/upload-permit.ts`: lets one browser upload after the customer agrees. `measurements.ts`: a record for each time somebody is measured.
 - `src/components/account`, `src/app/account`: sign-in and the customer's pages. `src/lib/server/session.ts` decides who is signed in, and `src/lib/server/orders.ts` holds everything a customer may see or change.
 - `src/app/admin`, `src/components/admin`: the staff area. `src/lib/server/admin/staff.ts` decides who may open what, on every request. Every change goes through `src/app/api/admin/actions/route.ts`, which lists each action with the access it needs, and is checked by `src/lib/admin/shapes.ts`.
 - `src/lib/server/settings.ts`: which outside services are switched on. Each stays off until its own switch and every key it needs are set.
@@ -75,7 +76,7 @@ Every page is built from the same parts. To see them all, run `npm run dev` and 
 - `src/app/api/hooks`: where Razorpay, WhatsApp and Shiprocket report news. `src/app/api/cron`: the scheduled job.
 - `src/proxy.ts`: tells browsers which other websites our pages may use.
 - `src/lib/server/showcase.ts`: the gallery and catalogue. Public pages are rebuilt after each change.
-- `firestore.rules`: no browser may read or write the database, staff included. Everything goes through the server.
+- `firestore.rules`: no browser may read or write the database, staff included. Everything goes through the server. [docs/DATA-MODEL.md](docs/DATA-MODEL.md) lists every collection, its fields, and who may reach it.
 - `src/components/three/draped-photo.ts`, `home/hero-photo.tsx`: the moving cloth in the campaign photograph (WebGL). The ordinary photograph shows first, and stays when the visitor prefers reduced motion or saves data, or when the device has no WebGL or is too slow. To use AFSAIRA's own campaign, change `hero.photo` in `src/content/home.ts`: replace the picture, then give nine heights for where the cloth is held (`top`) and where it ends (`hem`), or leave `cloth` out for a still picture. Set `placeholder` to `false` to remove the "Sample photograph" line.
 - `src/components/motion/scroll-effects.tsx`: every scroll effect, switched on with `data-*` attributes.
 
@@ -90,7 +91,7 @@ Follow steps 1 to 5 under [Go live](#go-live), then:
 1. Finish and publish the Privacy Policy (see below), because customers agree to it when they send the form.
 2. Set `ENQUIRIES_OPEN=true` and deploy again. Send one test enquiry and check that it appears in `/admin`.
 
-Pictures are stored privately in Cloudinary under `afsaira/enquiries`. Those whose enquiry is never sent are deleted after a day by the scheduled job, and whenever another picture arrives. Each visitor can send five enquiries and 40 pictures an hour, counted by the address the hosting provider reports in `X-Forwarded-For`; if you host behind your own proxy, make sure it replaces that header instead of adding to it. Until email alerts are on, check `/admin` for new enquiries.
+Pictures are stored privately in Cloudinary under `afsaira/enquiries`. Those whose enquiry is never sent are deleted after a day by the scheduled job, and whenever another picture arrives. Each visitor can send five enquiries and 40 pictures an hour, and one mobile number can send six enquiries a day. The same answers sent twice within a day count as one enquiry. Visitors are counted by the address the hosting provider reports in `X-Forwarded-For`; if you host behind your own proxy, make sure it replaces that header instead of adding to it. Until email alerts are on, check `/admin` for new enquiries.
 
 ## Open accounts and tracking
 
@@ -245,6 +246,6 @@ The four policies have not been reviewed by a lawyer. Text in `[[double brackets
 
 ## Status
 
-Built: foundation and homepage (Phase 1); About, collections, gallery, contact and draft policies (Phase 2); 3D design, custom stitching form and enquiry storage (Phase 3); customer accounts, quotation approval, order tracking and appointment requests (Phase 4); admin area (Phase 5); online payment, automatic messages, courier booking and launch preparation (Phase 6). Since then: the design system, the new homepage with the campaign photograph, the redesigned customer pages, and the ten-step booking form with a measurement list for each garment and picture uploads that show their progress.
+Built: foundation and homepage (Phase 1); About, collections, gallery, contact and draft policies (Phase 2); 3D design, custom stitching form and enquiry storage (Phase 3); customer accounts, quotation approval, order tracking and appointment requests (Phase 4); admin area (Phase 5); online payment, automatic messages, courier booking and launch preparation (Phase 6). Since then: the design system, the new homepage with the campaign photograph, the redesigned customer pages, and the ten-step booking form with a measurement list for each garment and picture uploads that show their progress. Then the backend was completed: measurement records with their history, permission for each upload, protection against repeated enquiries, and the documented data model.
 
-Not ready for customers yet. Payments, messages and couriers have been tested only against stand-ins, never with real accounts. Follow "Go live" above, and test each service with its real account, before opening it.
+Not ready for customers yet. **Firebase is not configured:** no real project has been connected, and sign-in and the database have been tested only with local emulators. Payments, messages and couriers have been tested only against stand-ins, never with real accounts. Follow "Go live" above, and test each service with its real account, before opening it.

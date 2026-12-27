@@ -1,10 +1,11 @@
 import "server-only";
 import { Timestamp, type DocumentSnapshot } from "firebase-admin/firestore";
 import type { ActionData } from "@/lib/admin/shapes";
-import { measurementsOf, measures, type MeasureId, type MeasureValues } from "@/lib/enquiry/measurements";
-import { dayTimes, units, type Unit } from "@/lib/enquiry/options";
+import { measurementsOf, measures, type MeasureValues } from "@/lib/enquiry/measurements";
+import { dayTimes, type Unit } from "@/lib/enquiry/options";
 import { indianMobile, todayInIndia } from "@/lib/enquiry/schema";
 import { appointmentPurposes, appointmentStatuses, enquiryStatus, enquiryStatuses, type EnquiryStatus } from "@/lib/orders/stages";
+import { addMeasurementRecord, inWords, measurementHistory } from "../measurements";
 import { aboutEnquiry, aboutVisit, queue } from "../messages/queue";
 import { describe, formatDay, garmentName, isExpired, label, readQuotation, setWhatsApp, stateOf, when } from "../orders";
 import { pictures as cloudinary, database, users } from "../services";
@@ -25,7 +26,7 @@ export function measuredBy(doc: DocumentSnapshot) {
         note: measured.note,
         by: measured.by,
         at: when(measured.at),
-        words: (Object.entries(measured.values) as [MeasureId, number][]).map(([key, value]) => [measures[key]?.label ?? key, `${value} ${units[measured.unit].toLowerCase()}`] as const),
+        words: inWords(measured.values, measured.unit),
       }
     : null;
 }
@@ -108,7 +109,10 @@ export async function getEnquiryForStaff(id: string) {
   if (!goodId(id)) return null;
   const doc = await enquiries().doc(id).get();
   if (!doc.exists) return null;
-  const [quotes, order, visit] = await Promise.all([doc.ref.collection("quotations").get(), orders().doc(id).get(), appointments().doc(id).get()]);
+  const [quotes, order, visit, history, sameNumber] = await Promise.all([
+    doc.ref.collection("quotations").get(), orders().doc(id).get(), appointments().doc(id).get(), measurementHistory(id),
+    enquiries().where("customer.phone", "==", doc.get("customer.phone")).limit(20).get(),
+  ]);
   const measured = (doc.get("measured") as Measured | undefined) ?? null;
   const garment = doc.get("garment.type") as string;
   const home = doc.get("measurement") as { method: string; unit?: Unit; values?: MeasureValues };
@@ -137,6 +141,10 @@ export async function getEnquiryForStaff(id: string) {
     hasOwnFigures: Boolean(home.values && Object.keys(home.values).length),
     visit: visit.exists ? { status: label(appointmentStatuses, visit.get("status")), open: visit.get("status") === "requested" } : null,
     measured: measuredBy(doc),
+    /** What staff wrote down before the latest correction. */
+    earlierMeasurements: history.slice(1),
+    /** Others still open from the same mobile number, so nobody quotes twice for one outfit. */
+    alsoOpen: sameNumber.docs.filter((other) => other.id !== id).map(row).filter((other) => !["approved", "declined", "closed"].includes(other.status)),
     /** What the measuring form starts with. */
     toMeasure: {
       unit: measured?.unit ?? home.unit ?? "in",
@@ -196,6 +204,10 @@ export async function saveMeasurements(staff: Staff, { enquiry, unit, values, no
   return database().runTransaction(async (t) => {
     const doc = await t.get(enquiries().doc(enquiry));
     if (!doc.exists) return "not-found";
+    addMeasurementRecord(t, null, {
+      customerUid: (doc.get("customerUid") as string | null) ?? null, enquiryId: enquiry, reference: doc.get("reference"),
+      garment: doc.get("garment"), unit, values, note, source: "afsaira", by: { uid: staff.uid, name: staff.name },
+    });
     t.update(doc.ref, { measured: { unit, values, note, at: Timestamp.now(), by: staff.name }, updatedAt: Timestamp.now() });
     record(t, staff, `Saved measurements for ${doc.get("reference")}`);
     return "saved";

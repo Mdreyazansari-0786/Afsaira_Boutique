@@ -12,6 +12,7 @@ const problems: Record<string, string> = {
   "bad-picture": "Not a picture we can read.",
   "too-many": "Too many pictures from this connection. Try again in an hour.",
   used: "Already sent with another enquiry. Remove it and add it again.",
+  "no-permit": "Your browser did not keep our upload permission. Allow cookies for this website, then try again.",
   "not-saved": "Could not be stored. Please try again.",
   offline: "The connection was lost. Please try again.",
 };
@@ -22,20 +23,45 @@ const running = new Map<string, XMLHttpRequest>();
 
 const change = (id: string, to: Partial<Picture>) => savePictures((now) => now.map((p) => (p.id === id ? { ...p, ...to } : p)));
 
-export function sendPicture(id: string) {
+/**
+ * Our server lets a browser upload only after consent. It answers with a cookie
+ * that scripts cannot read, and that ties the pictures to this browser. Asked
+ * for once, also when several pictures are added together.
+ */
+let permit: Promise<string> | null = null;
+function askPermit() {
+  permit ??= fetch("/api/enquiries/pictures", {
+    method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ consent: true }), signal: AbortSignal.timeout(30_000),
+  }).then(
+    async (response) => (response.ok ? "" : (((await response.json().catch(() => null)) as { code?: string } | null)?.code ?? "not-saved")),
+    () => "offline",
+  ).then((problem) => {
+    if (problem) permit = null;
+    return problem;
+  });
+  return permit;
+}
+
+export async function sendPicture(id: string, again = false) {
   const blob = waiting.get(id);
   if (!blob) return change(id, { state: "failed", problem: "Remove it and add it again." });
   const body = new FormData();
   body.set("id", id);
-  body.set("consent", "yes");
   body.set("picture", blob, "picture.jpg");
   change(id, { state: "sending", progress: 0, problem: undefined });
+  const refused = await askPermit();
+  // Removed while we were asking
+  if (!waiting.has(id)) return;
+  if (refused) return change(id, { state: "failed", problem: problems[refused] ?? problems["not-saved"] });
 
   // fetch cannot report how much has been sent
   const request = new XMLHttpRequest();
   running.set(id, request);
   const end = (code: string) => {
     running.delete(id);
+    // The permission ran out while the page stood open: ask for a new one, once
+    if (code === "no-permit") permit = null;
+    if (code === "no-permit" && !again) return void sendPicture(id, true);
     if (code) return change(id, { state: "failed", problem: problems[code] ?? problems["not-saved"] });
     waiting.delete(id);
     change(id, { state: "stored", progress: 100 });
@@ -80,7 +106,7 @@ export async function addPictures(files: File[]) {
     const id = crypto.randomUUID();
     waiting.set(id, blob);
     savePictures((now) => [...now, { id, name: file.name, thumb, state: "sending" as const, progress: 0 }].slice(0, pictureLimits.count));
-    sendPicture(id);
+    void sendPicture(id);
   }
   return wrong;
 }

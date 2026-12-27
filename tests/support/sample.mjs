@@ -18,7 +18,7 @@ const ago = (days) => Timestamp.fromMillis(Date.now() - days * 864e5);
 
 export async function addUser({ email, password = "sample-pass-1", emailVerified = true, name = "Asha Sample", phone = "+919876543210" }) {
   const { uid } = await auth.createUser({ email, password, emailVerified });
-  await db.collection("customers").doc(uid).set({ name, phone, address: null, createdAt: FieldValue.serverTimestamp() });
+  await db.collection("customers").doc(uid).set({ name, phone, address: null, consent: { privacy: true, policy: "draft" }, createdAt: FieldValue.serverTimestamp() });
   return uid;
 }
 
@@ -69,4 +69,10 @@ export const addStaff = (uid, { role = "staff", areas = [], name = "Sample Staff
 export const addPayment = (order, reference, { amount = 8000, method = "upi", days = 20 } = {}) =>
   db.collection("payments").add({
     order, reference, name: "Asha Sample", kind: "received", amount, method, paidOn: inDays(-days), note: null, by: "Sample Owner", byUid: "sample", voided: null, createdAt: ago(days),
+  });
+
+export const addMeasurements = (enquiryId, { customerUid, reference, garment = "lehenga", wearer = "woman", values, note = null, by = null, days = 3 }) =>
+  db.collection("measurements").add({
+    customerUid, enquiryId, reference, garment: { type: garment, other: null, wearer }, unit: "in", values, note,
+    source: by ? "afsaira" : "customer", by, createdAt: ago(days),
   });

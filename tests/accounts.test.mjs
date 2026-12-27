@@ -1,6 +1,6 @@
 // Accounts, quotations, orders, tracking and appointments, against the built
 // website with the Auth and Firestore emulators. Run with: npm run test:backend
-import { appointmentAnswers, enquiryBody } from "./support/answers.mjs";
+import { appointmentAnswers, enquiryBody, formAnswers } from "./support/answers.mjs";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, before, test } from "node:test";
@@ -226,7 +226,7 @@ let sender = 0;
 test("an enquiry sent while signed in joins the account, with its appointment", async () => {
   const a = await person();
   const submit = async (cookie) => {
-    const body = enquiryBody({ ...appointmentAnswers, name: "Asha Sample", phone: "9876543210" });
+    const body = enquiryBody({ ...appointmentAnswers, name: "Asha Sample", phone: "9876543210", instructions: `Number ${sender}` });
     const response = await fetch(`${site}/api/enquiries`, {
       method: "POST", body: JSON.stringify(body),
       headers: { "Content-Type": "application/json", Origin: site, "X-Forwarded-For": `10.2.0.${++sender}`, ...(cookie && { Cookie: cookie }) },
@@ -247,6 +247,56 @@ test("an enquiry sent while signed in joins the account, with its appointment", 
   const joined = await call("POST", "/api/account/claim", { reference: guest.reference, phone: "9876543210" }, a);
   assert.equal(joined.status, 200);
   assert.equal((await db.collection("appointments").doc(guest.id).get()).get("customerUid"), a.uid);
+});
+
+test("a customer sees and deletes only their own measurements", async () => {
+  const [a, b] = [await person(), await person()];
+  const submit = async (change, cookie) => {
+    const body = enquiryBody({ ...formAnswers, phone: "9822200001", ...change });
+    const response = await fetch(`${site}/api/enquiries`, {
+      method: "POST", body: JSON.stringify(body),
+      headers: { "Content-Type": "application/json", Origin: site, "X-Forwarded-For": `10.2.1.${++sender}`, ...(cookie && { Cookie: cookie }) },
+    });
+    assert.equal(response.status, 201);
+    return { id: body.id, ...(await response.json()) };
+  };
+  const records = (id) => db.collection("measurements").where("enquiryId", "==", id).get();
+  assert.match((await call("GET", "/account/measurements", undefined, a)).text, /Nothing here yet/);
+  const first = await submit({}, a.cookie);
+  const newest = await submit({ measurements: { ...formAnswers.measurements, waist: "33.25" } }, a.cookie);
+  const page = (await call("GET", "/account/measurements", undefined, a)).text;
+  assert.match(page, /33\.25 inches/);
+  assert.ok(!page.includes("30.5 inches"), "only the latest is shown");
+  assert.doesNotMatch((await call("GET", "/account/measurements", undefined, b)).text, /33\.25/);
+  assert.equal((await call("GET", "/account/measurements")).status, 307);
+  // Offered again in the form, to this customer only
+  assert.match((await call("GET", "/custom-stitching", undefined, a)).text, /33\.25/);
+  assert.doesNotMatch((await call("GET", "/custom-stitching", undefined, b)).text, /33\.25/);
+
+  const id = `${newest.id}-own`;
+  assert.equal((await call("DELETE", "/api/account/measurements", { id })).status, 401);
+  assert.equal((await call("DELETE", "/api/account/measurements", { id }, b)).status, 404);
+  assert.equal((await call("DELETE", "/api/account/measurements", { id: "../x" }, a)).status, 422);
+  assert.equal((await records(newest.id)).size, 1);
+  assert.equal((await call("DELETE", "/api/account/measurements", { id }, a)).status, 200);
+  assert.equal((await records(newest.id)).size + (await records(first.id)).size, 0, "earlier ones go too");
+  assert.equal((await db.collection("enquiries").doc(newest.id).get()).get("measurement.values.waist"), 33.25, "the enquiry keeps its copy");
+
+  // Sent as a guest and added to the account later
+  const guest = await submit({ garment: "kurti", measurements: { bust: "36", waist: "31.75", hip: "39", shoulder: "14", sleeve: "17", topLength: "42" } });
+  assert.equal((await call("POST", "/api/account/claim", { reference: guest.reference, phone: "9822200001" }, b)).status, 200);
+  assert.match((await call("GET", "/account/measurements", undefined, b)).text, /31\.75 inches/);
+});
+
+test("an account whose registration was cut off has to agree before its details are kept", async () => {
+  const a = await person();
+  await db.collection("customers").doc(a.uid).update({ name: "", consent: { privacy: false, policy: "draft" } });
+  assert.match((await call("GET", "/account", undefined, a)).text, /almost ready/);
+  assert.ok((await call("PUT", "/api/account/profile", { name: "Asha New", phone: "" }, a)).errors.agreed);
+  assert.equal((await call("PUT", "/api/account/profile", { name: "Asha New", phone: "", agreed: true }, a)).status, 200);
+  assert.equal((await db.collection("customers").doc(a.uid).get()).get("consent.privacy"), true);
+  assert.doesNotMatch((await call("GET", "/account", undefined, a)).text, /almost ready/);
+  assert.equal((await call("PUT", "/api/account/profile", { name: "Asha Again", phone: "" }, a)).status, 200);
 });
 
 test("details can be changed, and the confirmation email sent again a few times", async () => {

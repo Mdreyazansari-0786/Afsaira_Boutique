@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Notice } from "@/components/ui/notice";
 import { ButtonLink } from "@/components/ui/button";
+import { TextLink } from "@/components/ui/text-link";
 import { ActionButton } from "@/components/admin/action-button";
 import { ActionForm } from "@/components/admin/action-form";
 import { QuotationEditor } from "@/components/admin/quotation-editor";
@@ -103,6 +104,11 @@ export default async function EnquiryPage({ params }: PageProps<"/admin/enquirie
             ) : (
               <p>{enquiry.inPerson ? `${firstName} asked to be measured in person.${enquiry.visit ? ` Appointment: ${enquiry.visit.status.toLowerCase()}.` : ""}${enquiry.hasOwnFigures ? " They also sent their own figures, which are filled in below to compare." : ""}` : `${firstName} measured at home. The figures are under "What they asked for". Check them before cutting.`}</p>
             )}
+            {enquiry.earlierMeasurements.length > 0 && (
+              <Fold label={`Earlier figures (${enquiry.earlierMeasurements.length})`}>
+                <div className="grid gap-8">{enquiry.earlierMeasurements.map((m) => <Measured key={m.id} measured={m} />)}</div>
+              </Fold>
+            )}
             <div className="mt-6">
               <Fold label={measured ? "Correct the measurements" : enquiry.inPerson ? "Enter the measurements" : "Check and save the measurements"}>
                 <ActionForm
@@ -126,6 +132,16 @@ export default async function EnquiryPage({ params }: PageProps<"/admin/enquirie
         <div className="grid min-w-0 content-start gap-14">
           <Panel title="Customer">
             <Facts rows={[["Name", customer.name], ["Mobile", <Call key="call" phone={customer.phone} />], ["Email", customer.email], ["Account", enquiry.hasAccount ? "Yes" : "Not yet"], ["WhatsApp updates", enquiry.whatsapp ? "Yes, they agreed" : "No"]]} />
+            {enquiry.alsoOpen.length > 0 && (
+              <div className="mt-6">
+                <p className="font-medium">Also open from this number</p>
+                <ul>
+                  {enquiry.alsoOpen.map((e) => (
+                    <li key={e.id}><TextLink href={`/admin/enquiries/${e.id}`}>{e.reference}, {e.garment.toLowerCase()}</TextLink></li>
+                  ))}
+                </ul>
+              </div>
+            )}
             {enquiry.whatsapp && <ActionButton action="enquiry.no-whatsapp" data={{ enquiry: id }} label="Stop WhatsApp updates" look="quiet" sure="Only the customer can switch them on again, in their account." />}
           </Panel>
           <Panel title="Staff note">

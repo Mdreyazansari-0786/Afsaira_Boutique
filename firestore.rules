@@ -4,6 +4,7 @@ rules_version = '2';
 // staff is signed in. Everything goes through the website's server, which
 // checks who is asking and what they may do (src/lib/server/session.ts and
 // src/lib/server/admin/staff.ts), and is not limited by these rules.
+// What each collection holds, and who may reach it, is in docs/DATA-MODEL.md.
 service cloud.firestore {
   match /databases/{database}/documents {
     match /{document=**} {

@@ -8,6 +8,9 @@ import { PageHeading, Section, SectionHeading } from "@/components/ui/section";
 import { stitchingPage } from "@/content/stitching-form";
 import { garmentChoices } from "@/lib/enquiry/options";
 import { pageMetadata } from "@/lib/page-metadata";
+import { listMeasurements } from "@/lib/server/measurements";
+import { formatDay } from "@/lib/server/orders";
+import { logFailure } from "@/lib/server/request";
 import { accountsAreOpen, bookingIsOpen, channels } from "@/lib/server/services";
 import { getCustomer } from "@/lib/server/session";
 
@@ -24,6 +27,10 @@ export default async function CustomStitchingPage({ searchParams }: PageProps<"/
   const { garment, for: wearer } = await searchParams;
   const open = bookingIsOpen();
   const customer = await getCustomer();
+  // A nice extra: the form works without them
+  const saved = customer
+    ? await listMeasurements(customer.uid).catch((error: unknown) => (logFailure("Saved measurements not read", error), []))
+    : [];
   const { after, afterTitle, afterPhotos, afterWords, ideas } = stitchingPage;
   return (
     <>
@@ -43,7 +50,12 @@ export default async function CustomStitchingPage({ searchParams }: PageProps<"/
           girl={wearer === "girl"}
           accounts={accountsAreOpen()}
           updates={Boolean(channels().whatsapp)}
-          customer={customer && { name: customer.name, phone: customer.phone ?? "", email: customer.email }}
+          customer={customer && {
+            name: customer.name, phone: customer.phone ?? "", email: customer.email,
+            line1: customer.address?.line1 ?? "", line2: customer.address?.line2 ?? "", city: customer.address?.city ?? "",
+            state: customer.address?.state ?? "", pincode: customer.address?.pincode ?? "",
+          }}
+          saved={saved.map(({ id, garment, wearer, unit, values, byUs, at }) => ({ id, garment, wearer, unit, values, byUs, day: formatDay(at) }))}
         />
       </div>
       <Section tone="espresso">

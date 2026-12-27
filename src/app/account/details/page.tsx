@@ -26,7 +26,7 @@ export default async function DetailsPage() {
             </div>
           )}
         </dl>
-        <DetailsForm name={customer.name} phone={customer.phone ?? ""} />
+        <DetailsForm name={customer.name} phone={customer.phone ?? ""} agreed={customer.agreed} />
         <div className="border-line mt-12 space-y-3 border-t border-dashed pt-7">
           <p>To change your password, sign out and choose &quot;Forgot your password?&quot; on the sign-in page.</p>
           <p>To see, correct or delete what we hold about you, <Link href="/privacy" className="stitch-link" data-on="">read how to ask us</Link>.</p>

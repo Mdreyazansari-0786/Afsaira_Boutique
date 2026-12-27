@@ -6,9 +6,9 @@ import { Notice } from "@/components/ui/notice";
 import { PhotoStack } from "@/components/three-d/photo-stack";
 import { garmentPhotos } from "@/content/garment-photos";
 import { fabricPhotos, methodPhotos, occasionPhotos } from "@/content/stitching-form";
-import { measurementsOf, measures, type MeasureId } from "@/lib/enquiry/measurements";
+import { measurementsOf, measures, type MeasureId, type MeasureValues } from "@/lib/enquiry/measurements";
 import {
-  dayTimes, fabrics, fits, garmentChoices, garmentLabel, methods, occasions, regions, units, visitContacts, wearers, type GarmentChoice,
+  dayTimes, fabrics, fits, garmentChoices, garmentLabel, methods, occasions, regions, units, visitContacts, wearers, type GarmentChoice, type Unit,
 } from "@/lib/enquiry/options";
 import { checkStep, steps, todayInIndia, type Draft } from "@/lib/enquiry/schema";
 import { Checkbox, Field, Problem } from "@/components/ui/field";
@@ -82,10 +82,16 @@ function Occasion({ form }: { form: Form }) {
   );
 }
 
-function Measurements({ form }: { form: Form }) {
+/** Measurements from an earlier enquiry of someone who is signed in. */
+export type SavedForForm = { id: string; garment: string; wearer: string; unit: Unit; values: MeasureValues; byUs: boolean; day: string };
+
+function Measurements({ form, saved }: { form: Form; saved: SavedForForm[] }) {
   const { draft, set, errors } = form;
   const garment = (draft.garment || "other") as GarmentChoice;
   const { parts, extra } = measurementsOf(garment);
+  // "Something else" can be anything, so earlier figures may not fit it
+  const earlier = garment === "other" ? undefined : saved.find((s) => s.garment === garment && s.wearer === (draft.wearer || "woman"));
+  const filled = earlier && earlier.unit === draft.unit && Object.entries(earlier.values).every(([id, value]) => draft.measurements[id] === String(value));
   const field = (id: MeasureId, optional: boolean) => (
     <Field
       key={id} name={`measurements.${id}`} label={measures[id].label} hint={measures[id].hint} optional={optional}
@@ -98,6 +104,18 @@ function Measurements({ form }: { form: Form }) {
   const grid = "grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-3 sm:gap-x-6";
   return (
     <div className="grid gap-9">
+      {earlier && (
+        <Notice>
+          <p>We have {earlier.byUs ? "the measurements we took" : "the measurements you sent"} for a {garmentLabel(garment).toLowerCase()} on {earlier.day}.{draft.wearer === "girl" && " Check that they still fit her."}</p>
+          {filled
+            ? <p role="status" className="flex min-h-11 items-center font-medium">They are filled in below.</p>
+            : (
+              <TextButton onClick={() => set({ unmeasured: false, method: draft.unmeasured ? "" : draft.method, unit: earlier.unit, measurements: Object.fromEntries(Object.entries(earlier.values).map(([id, value]) => [id, String(value)])) })}>
+                Use them again
+              </TextButton>
+            )}
+        </Notice>
+      )}
       <Checkbox name="unmeasured" checked={draft.unmeasured} onChange={(on) => set({ unmeasured: on, method: on ? "appointment" : "" })}>
         I do not have measurements. Please measure me in person.
       </Checkbox>
@@ -285,19 +303,20 @@ type PanelProps = {
   step: number; form: Form; pictures: Picture[];
   /** Whether booking is switched on. */
   open: boolean;
+  saved: SavedForForm[];
   /** Whether WhatsApp updates can be offered. */
   updates: boolean;
   onEdit: (step: number) => void;
 };
 
-export function StepPanel({ step, form, pictures, open, updates, onEdit }: PanelProps) {
+export function StepPanel({ step, form, pictures, open, saved, updates, onEdit }: PanelProps) {
   switch (steps[step]?.id) {
     case "you": return <You form={form} />;
     case "garment": return <Garment form={form} />;
     case "fabric": return <Fabric form={form} />;
     case "occasion": return <Occasion form={form} />;
     case "method": return <Method form={form} />;
-    case "measurements": return <Measurements form={form} />;
+    case "measurements": return <Measurements form={form} saved={saved} />;
     case "pictures": return <PicturePicker form={form} pictures={pictures} open={open} />;
     case "delivery": return <Delivery form={form} />;
     case "budget": return <Budget form={form} />;

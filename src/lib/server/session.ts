@@ -28,6 +28,8 @@ export type Customer = {
   name: string;
   phone: string | null;
   address: Address | null;
+  /** Whether they have agreed that we keep their details. */
+  agreed: boolean;
   /** When the password was last entered, in milliseconds. */
   signedInAt: number;
 };
@@ -96,6 +98,7 @@ export const getCustomer = cache(async (): Promise<Customer | null> => {
     name: doc.get("name") ?? "",
     phone: doc.get("phone") ?? null,
     address: doc.get("address") ?? null,
+    agreed: doc.get("consent.privacy") === true,
     signedInAt,
   };
 });

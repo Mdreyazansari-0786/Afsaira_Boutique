@@ -6,6 +6,8 @@ import { Opening } from "@/components/account/opening";
 import { VerifyNotice } from "@/components/account/verify-notice";
 import { PhotoStack } from "@/components/three-d/photo-stack";
 import { beginPhotos } from "@/content/account";
+import { Notice } from "@/components/ui/notice";
+import { TextLink } from "@/components/ui/text-link";
 import { Badge } from "@/components/ui/badge";
 import { Shape, Waiting } from "@/components/ui/waiting";
 import { PhotoFrame } from "@/components/ui/card";
@@ -89,6 +91,9 @@ export default async function AccountPage() {
   return (
     <>
       <h1 className="display-1 mt-12 break-words lg:mt-16">{firstName ? `Hello, ${firstName}` : "Hello"}</h1>
+      {(!customer.name || !customer.agreed) && (
+        <Notice className="mt-8 max-w-2xl">Your account is almost ready. <TextLink href="/account/details">Add your name and confirm your details</TextLink></Notice>
+      )}
       {!customer.emailVerified && <VerifyNotice email={customer.email} />}
       <Suspense fallback={<EnquiriesShape />}><Enquiries uid={customer.uid} /></Suspense>
 

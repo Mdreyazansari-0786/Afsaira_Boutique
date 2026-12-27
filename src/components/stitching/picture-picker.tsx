@@ -36,7 +36,7 @@ function Tile({ picture: p, number, onRemove }: { picture: Picture; number: numb
       {p.state === "failed" && (
         <>
           <p className="caption">{p.problem}</p>
-          <button type="button" onClick={() => sendPicture(p.id)} className="min-h-11 cursor-pointer">
+          <button type="button" onClick={() => void sendPicture(p.id)} className="min-h-11 cursor-pointer">
             <span className="stitch-link" data-on="">Try again<span className="sr-only"> with picture {number}</span></span>
           </button>
         </>
