@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { ActionButton } from "@/components/admin/action-button";
 import { AdminPage, Call, Empty, Facts, Fold, History, Measured, Panel, Row, Rows, WhatsApp } from "@/components/admin/ui";
 import { getCustomerForStaff } from "@/lib/server/admin/enquiries";
 import { may, requireStaff } from "@/lib/server/admin/staff";
@@ -42,6 +43,18 @@ export default async function CustomerPage({ params }: PageProps<"/admin/custome
           </Panel>
         )}
         {customer.activity.length > 0 && <Panel title="History"><History entries={customer.activity} links /></Panel>}
+        {may(staff, "owner") && (
+          <Panel title="If they ask you to delete their information">
+            {customer.guest ? (
+              <p>Open each enquiry above. The owner can delete it there.</p>
+            ) : (
+              <ActionButton
+                action="privacy.close" data={{ customer: id }} label="Close this account" then="/admin/customers"
+                sure="Their account, saved measurements, appointments, pictures and enquiries are deleted for good. Finished orders and payments stay for your accounts, with the name and address on them."
+              />
+            )}
+          </Panel>
+        )}
       </div>
     </AdminPage>
   );

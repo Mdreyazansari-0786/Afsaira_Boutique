@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "@/lib/zod";
 import { withinLimits } from "@/lib/server/rate-limit";
 import { logFailure, readCustomerRequest, reply } from "@/lib/server/request";
 import { identityToolkit, users } from "@/lib/server/services";

@@ -5,7 +5,7 @@ import { galleryItems, type GalleryItem } from "@/content/gallery";
 import type { Occasion } from "@/content/gallery-occasions";
 import type { GarmentId } from "@/content/garments";
 import type { ActionData } from "@/lib/admin/shapes";
-import type { z } from "zod";
+import type { z } from "@/lib/zod";
 import type { showcaseUpload } from "@/lib/admin/shapes";
 import { record } from "./activity";
 import type { Staff } from "./admin/staff";

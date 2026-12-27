@@ -9,13 +9,19 @@ const DrapedPhotoCanvas = dynamic(() => import("@/components/three/draped-photo-
 
 type NavigatorHints = Navigator & { deviceMemory?: number; connection?: { saveData?: boolean } };
 
+/** Without a graphics card the processor has to draw the cloth, and the page stalls. */
+const WITHOUT_CARD = /swiftshader|llvmpipe|softpipe|software|basic render/i;
+
 function canRun3D() {
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return false;
   const nav = navigator as NavigatorHints;
   if (nav.connection?.saveData) return false;
   if ((nav.deviceMemory ?? 8) < 4 || (nav.hardwareConcurrency ?? 8) < 4) return false;
   try {
-    return Boolean(document.createElement("canvas").getContext("webgl2"));
+    const gl = document.createElement("canvas").getContext("webgl2", { failIfMajorPerformanceCaveat: true });
+    const drawnBy = gl && String(gl.getParameter(gl.getExtension("WEBGL_debug_renderer_info")?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER));
+    gl?.getExtension("WEBGL_lose_context")?.loseContext();
+    return drawnBy !== null && !WITHOUT_CARD.test(drawnBy);
   } catch {
     return false;
   }
@@ -85,7 +91,7 @@ export function HeroPhoto({ image, alt, sizes, cloth }: Props) {
   const leave = "opacity-0 transition-opacity delay-400 duration-200";
   return (
     <div data-cloth={live ? "moving" : "still"} className="absolute inset-0">
-      <Image ref={still} src={image} alt={alt} fill preload sizes={sizes} className={`object-cover ${live ? leave : ""}`} />
+      <Image ref={still} src={image} alt={alt} fill preload fetchPriority="high" sizes={sizes} className={`object-cover ${live ? leave : ""}`} />
       {source && cloth && (
         <div aria-hidden="true" className={`absolute inset-0 ${live ? "" : "opacity-0"}`}>
           <DrapedPhotoCanvas image={source} shape={cloth} active={onScreen} light={light} onReady={handleReady} onFail={handleFail} />

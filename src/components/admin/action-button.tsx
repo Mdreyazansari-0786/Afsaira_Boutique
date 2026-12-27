@@ -12,10 +12,12 @@ type Props = {
   /** Asks this first, for changes that are hard to take back. */
   sure?: string;
   look?: "button" | "link" | "quiet";
+  /** Where to go afterwards, when this page is gone. */
+  then?: string;
 };
 
-export function ActionButton({ action, data, label, about, sure, look = "link" }: Props) {
-  const { run, busy, errors } = useAction(action);
+export function ActionButton({ action, data, label, about, sure, look = "link", then }: Props) {
+  const { run, busy, errors } = useAction(action, then);
   const [asking, setAsking] = useState(false);
   const hidden = about && <span className="sr-only"> {about}</span>;
   const press = async () => {

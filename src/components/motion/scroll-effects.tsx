@@ -73,7 +73,8 @@ export function ScrollEffects() {
         all("[data-words]").filter(isBelow).forEach((el) => {
           const split = SplitText.create(el, { type: "words", aria: "none" });
           gsap.from(split.words, {
-            opacity: 0.18,
+            // Pale, yet easy to read for those who do not scroll on
+            opacity: 0.5,
             ease: "none",
             stagger: 0.1,
             scrollTrigger: { trigger: el, start: "top 88%", end: "top 42%", scrub: 0.4 },

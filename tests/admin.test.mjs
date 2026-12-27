@@ -8,7 +8,7 @@ import { after, before, test } from "node:test";
 import { promisify } from "node:util";
 import { newReference, visit } from "./support/client.mjs";
 import { cloudinaryUrl, startCloudinary } from "./support/cloudinary.mjs";
-import { addEnquiry, addOrder, addQuotation, addStaff, addUser, auth, db, inDays, passes } from "./support/sample.mjs";
+import { addEnquiry, addMeasurements, addOrder, addPayment, addQuotation, addStaff, addUser, auth, db, inDays, passes } from "./support/sample.mjs";
 import { startSite } from "./support/site.mjs";
 
 const PORT = 3177;
@@ -133,6 +133,7 @@ const allowed = {
   "message.retry": ["enquiries", "orders"], "message.drop": ["enquiries", "orders"],
   "gallery.edit": ["website"], "products.edit": ["website"], "showcase.publish": ["website"], "showcase.first": ["website"], "showcase.remove": ["website"],
   "staff.add": [], "staff.remove": [],
+  "privacy.erase": [], "privacy.close": [],
 };
 
 test("every single change is refused to everyone who may not make it", async () => {
@@ -603,4 +604,107 @@ test("payments, couriers and webhooks are closed until they are set up", async (
   assert.ok(!(await call("GET", "/")).headers.get("content-security-policy").includes("razorpay"));
   const setup = await page(owner, "/admin/setup");
   assert.match(setup.text, /RAZORPAY_KEY_ID/);
+});
+
+/** An enquiry with everything that can hang on one: pictures, figures, a visit, a message and a quotation. */
+async function fullEnquiry(customerUid = null, change = {}) {
+  const id = randomUUID();
+  const reference = newReference();
+  const publicId = `afsaira/enquiries/${randomUUID()}`;
+  await addEnquiry(id, {
+    reference, customerUid, pictures: [{ publicId, format: "jpg" }], staffNote: "Calls after six", instructions: "Private wish",
+    measured: { unit: "in", values: { bust: 36.5 }, note: "Checked", at: new Date(), by: "Sample Staff" },
+    questions: [{ id: "q", text: "Which red?", askedAt: new Date(), askedBy: "Sample Staff", answer: "Private answer", answeredAt: new Date(), answeredBy: "customer" }], ...change,
+  });
+  await Promise.all([
+    addMeasurements(id, { customerUid, reference, values: { bust: 36 } }),
+    addQuotation(id, "q1", { status: change.status === "approved" ? "approved" : "declined", response: { note: "Private reply", at: new Date(), by: "x" } }),
+    db.doc(`appointments/${id}`).set({ customerUid, enquiryId: id, reference, purpose: "measurement", preferredDate: inDays(5), preferredTime: "morning", customer: { name: "Asha Sample", phone: "+919876543210" }, status: "requested", createdAt: new Date() }),
+    db.collection("uploads").add({ publicId, usedBy: id, expiresAt: null }),
+    db.collection("messages").add({ about: { kind: "enquiry", id, uid: customerUid }, reference, status: "sent", createdAt: new Date(), nextAt: new Date() }),
+    db.collection("enquiryKeys").add({ enquiryId: id, expiresAt: new Date(Date.now() + 864e5) }),
+  ]);
+  return { id, reference, publicId };
+}
+const count = async (collection, field, value) => (await db.collection(collection).where(field, "==", value).get()).size;
+const leftOf = async (id) =>
+  [await count("measurements", "enquiryId", id), await count("uploads", "usedBy", id), await count("messages", "about.id", id), await count("enquiryKeys", "enquiryId", id), (await db.doc(`appointments/${id}`).get()).exists ? 1 : 0];
+
+test("the owner can delete an enquiry with everything that belongs to it", async () => {
+  const mine = await fullEnquiry();
+  const other = await fullEnquiry();
+  no(await act(staff.enquiries, "privacy.erase", { enquiry: mine.id }), 403, "not-allowed");
+  assert.ok(!(await page(staff.enquiries, `/admin/enquiries/${mine.id}`)).text.includes("Delete this enquiry"));
+  assert.match((await page(owner, `/admin/enquiries/${mine.id}`)).text, /Delete this enquiry/);
+
+  // Storage does not answer: nothing is lost, and the next try finishes it
+  cloud.failing = true;
+  assert.equal((await act(owner, "privacy.erase", { enquiry: mine.id })).status, 502);
+  cloud.failing = false;
+  assert.ok(await get(`enquiries/${mine.id}`));
+
+  ok(await act(owner, "privacy.erase", { enquiry: mine.id }));
+  assert.ok(cloud.removed.includes(mine.publicId) && !cloud.removed.includes(other.publicId));
+  assert.equal(await get(`enquiries/${mine.id}`), undefined);
+  assert.equal((await db.collection(`enquiries/${mine.id}/quotations`).get()).size, 0);
+  assert.deepEqual(await leftOf(mine.id), [0, 0, 0, 0, 0]);
+  assert.deepEqual(await leftOf(other.id), [1, 1, 1, 1, 1]);
+  assert.ok(await get(`enquiries/${other.id}`));
+  const [note] = (await db.collection("activity").where("about", "==", mine.id).get()).docs;
+  assert.match(note.get("text"), new RegExp(`Deleted .* ${mine.reference}`));
+  assert.ok(!note.get("text").includes("Asha"));
+  no(await act(owner, "privacy.erase", { enquiry: mine.id }), 404, "not-found");
+});
+
+test("an order in progress is not touched, and a finished one keeps only what accounts need", async () => {
+  const mine = await fullEnquiry(null, { status: "approved", quotationId: "q1" });
+  await addOrder(mine.id, { customerUid: null, reference: mine.reference, stage: "stitching", staffNote: "Private", whatsapp: true });
+  await addPayment(mine.id, mine.reference);
+  no(await act(owner, "privacy.erase", { enquiry: mine.id }), 409, "order-open");
+  assert.ok(!cloud.removed.includes(mine.publicId));
+  assert.deepEqual(await leftOf(mine.id), [1, 1, 1, 1, 1]);
+
+  await db.doc(`orders/${mine.id}`).update({ stage: "cancelled" });
+  ok(await act(owner, "privacy.erase", { enquiry: mine.id }));
+  assert.ok(cloud.removed.includes(mine.publicId));
+  assert.deepEqual(await leftOf(mine.id), [0, 0, 0, 0, 0]);
+  const kept = JSON.stringify([await get(`enquiries/${mine.id}`), await get(`enquiries/${mine.id}/quotations/q1`), await get(`orders/${mine.id}`)]);
+  assert.ok(!/Private|Calls after six|Which red|"bust"|round neck|gold thread/.test(kept), kept);
+  const order = await get(`orders/${mine.id}`);
+  assert.deepEqual([order.total, order.paid, order.contact.name, order.whatsapp], [21000, 8000, "Asha Sample", false]);
+  assert.equal(await count("payments", "order", mine.id), 1);
+
+  // The pages still open, and nobody can start work again without measurements
+  for (const path of [`/admin/orders/${mine.id}`, `/admin/enquiries/${mine.id}`]) assert.equal((await page(owner, path)).status, 200, path);
+  no(await act(owner, "order.stage", { order: mine.id, from: "cancelled", to: "confirmed" }), 409, "erased");
+  no(await act(owner, "enquiry.measure", { enquiry: mine.id, unit: "in", values: { bust: "36" }, note: "" }), 409, "erased");
+});
+
+test("closing an account deletes it, keeps finished orders and ends the sign-in", async () => {
+  const customer = await person({ name: "Leaving Customer" });
+  const open = await fullEnquiry(customer.uid);
+  const done = await fullEnquiry(customer.uid, { status: "approved", quotationId: "q1" });
+  await addOrder(done.id, { customerUid: customer.uid, reference: done.reference, stage: "dispatched" });
+  const visitId = randomUUID();
+  await db.doc(`appointments/${visitId}`).set({ customerUid: customer.uid, enquiryId: null, reference: null, purpose: "fitting", preferredDate: inDays(5), preferredTime: "morning", customer: { name: "Leaving", phone: "+919876543210" }, status: "requested", createdAt: new Date() });
+  const close = (who = owner, uid = customer.uid) => act(who, "privacy.close", { customer: uid });
+
+  no(await close(staff.enquiries), 403, "not-allowed");
+  no(await close(), 409, "order-open");
+  no(await close(owner, owner.uid), 409, "yourself");
+  no(await close(owner, staff.orders.uid), 409, "is-staff");
+  assert.equal((await page(customer, "/account")).status, 200);
+
+  await db.doc(`orders/${done.id}`).update({ stage: "delivered" });
+  assert.match((await page(owner, `/admin/customers/${customer.uid}`)).text, /Close this account/);
+  ok(await close());
+  assert.equal((await page(customer, "/account")).status, 307);
+  await assert.rejects(auth.getUser(customer.uid), { code: "auth/user-not-found" });
+  assert.equal(await get(`customers/${customer.uid}`), undefined);
+  assert.equal(await get(`enquiries/${open.id}`), undefined);
+  assert.equal(await get(`appointments/${visitId}`), undefined);
+  assert.deepEqual([(await get(`orders/${done.id}`)).customerUid, (await get(`enquiries/${done.id}`)).customerUid], [null, null]);
+  for (const collection of ["measurements", "appointments", "enquiries", "orders"]) assert.equal(await count(collection, "customerUid", customer.uid), 0, collection);
+  assert.ok(cloud.removed.includes(open.publicId) && cloud.removed.includes(done.publicId));
+  no(await close(), 404, "not-found");
 });

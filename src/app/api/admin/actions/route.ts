@@ -4,6 +4,7 @@ import { fieldErrors } from "@/lib/orders/schema";
 import * as enquiries from "@/lib/server/admin/enquiries";
 import * as messages from "@/lib/server/admin/messages";
 import * as orders from "@/lib/server/admin/orders";
+import * as privacy from "@/lib/server/admin/privacy";
 import { addStaff, identify, may, removeStaff, type Staff } from "@/lib/server/admin/staff";
 import * as parcels from "@/lib/server/parcels";
 import { checkPayment } from "@/lib/server/refunds";
@@ -51,6 +52,8 @@ const actions: { [N in ActionName]: Entry<N> } = {
   "showcase.remove": { need: "website", run: showcase.removeItem },
   "staff.add": { need: "owner", run: addStaff },
   "staff.remove": { need: "owner", run: removeStaff },
+  "privacy.erase": { need: "owner", run: privacy.eraseEnquiry },
+  "privacy.close": { need: "owner", run: privacy.closeAccount },
 };
 
 export async function POST(request: Request) {

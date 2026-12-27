@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "@/lib/zod";
 import { measures, readMeasurements, type MeasureId } from "./measurements";
 import {
   dayTimes, fabrics, fits, garmentChoices, methods, occasions, pictureLimits, regions, units, visitContacts, wearers,

@@ -178,6 +178,10 @@ export async function getEnquiryForStaff(id: string) {
       })
       .sort((a, b) => b.number - a.number),
     hasOrder: order.exists,
+    /** The order is delivered or cancelled, so its personal details may be deleted when the customer asks. */
+    orderIsOver: order.exists && ["delivered", "cancelled"].includes(orderState(order.get("stage"))),
+    /** When their pictures and measurements were deleted at their request. */
+    erasedAt: when(doc.get("erasedAt")),
     inPerson: home.method === "appointment",
     hasOwnFigures: Boolean(home.values && Object.keys(home.values).length),
     visit: visit.exists ? { status: label(appointmentStatuses, visit.get("status")), open: visit.get("status") === "requested" } : null,
@@ -277,6 +281,7 @@ export async function saveMeasurements(staff: Staff, { enquiry, unit, values, no
   return database().runTransaction(async (t) => {
     const doc = await t.get(enquiries().doc(enquiry));
     if (!doc.exists) return "not-found";
+    if (doc.get("erasedAt")) return "erased";
     addMeasurementRecord(t, null, {
       customerUid: (doc.get("customerUid") as string | null) ?? null, enquiryId: enquiry, reference: doc.get("reference"),
       garment: doc.get("garment"), unit, values, note, source: "afsaira", by: { uid: staff.uid, name: staff.name },

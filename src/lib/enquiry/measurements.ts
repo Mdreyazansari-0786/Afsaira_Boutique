@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "@/lib/zod";
 import type { GarmentChoice, Unit } from "./options";
 
 /** In inches. Limits are deliberately wide: they catch slips such as 340 for 34, for women and girls alike. */

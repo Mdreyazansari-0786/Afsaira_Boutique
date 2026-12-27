@@ -200,6 +200,12 @@ test("tracking shows progress only, and limits guessing", async () => {
   for (let i = 0; i < 21; i++) tries.push((await call("POST", "/api/track", { reference: "AF-2222222", phone: "9876543210" }, { from })).status);
   assert.equal(tries[19], 404);
   assert.equal(tries[20], 429);
+  // One home has countless IPv6 addresses, so its network counts, however it is written
+  const home = `2001:db8:${Math.floor(Math.random() * 6e4).toString(16)}`;
+  const guess = (address) => call("POST", "/api/track", { reference: "AF-2222222", phone: "9876543210" }, { from: address }).then((r) => r.status);
+  for (let i = 0; i < 20; i++) assert.equal(await guess(i % 2 ? `${home}:7:aa:bb:cc:${i}` : `${home}:0007::${i}`), 404);
+  assert.equal(await guess(`${home}:7:1:2:3:4`), 429);
+  assert.equal(await guess(`${home}:8::1`), 404);
 });
 
 test("appointments are requests, belong to one customer, and are limited", async () => {

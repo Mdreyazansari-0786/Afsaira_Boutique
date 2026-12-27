@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "@/lib/zod";
 import { setWhatsApp } from "@/lib/server/orders";
 import { logFailure, readCustomerRequest, reply } from "@/lib/server/request";
 import { channels } from "@/lib/server/services";

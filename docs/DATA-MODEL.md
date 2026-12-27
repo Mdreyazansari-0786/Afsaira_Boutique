@@ -88,6 +88,7 @@ The id is a UUID made in the browser, so that a repeat after a lost connection i
 | `quotationId` | text | The current quotation |
 | `quotationDraft` | map | An unfinished quotation, exactly as typed: `items, advance, expectedBy, validUntil, message, by, at`. Never shown to the customer, and gone once a quotation is sent |
 | `staffNote` | text | Never shown to the customer |
+| `erasedAt` | time | When the personal details were deleted on request. Missing otherwise |
 | `createdAt`, `updatedAt` | time | |
 
 An enquiry never becomes an order by itself.
@@ -158,6 +159,7 @@ Made only when the signed-in customer approves a quotation that is still valid. 
 | `checkout` | map | An online payment that is open now: `id, amount`, and `waiting` while the bank is still busy with it |
 | `receipts` | number | How many receipt numbers have been given out |
 | `startedAt` | time | When work first began, and the customer was told |
+| `erasedAt` | time | When the personal details were deleted on request. The order cannot be reopened after that |
 | `createdAt`, `updatedAt` | time | |
 
 ### `payments/{id}`
@@ -223,6 +225,20 @@ The scheduled job, or the next upload, deletes the file in Cloudinary first and 
 | Enquiries | 5 an hour from one connection, 6 a day for one mobile number, 120 an hour in all |
 | Pictures | 40 an hour from one connection, 40 for one permit, 600 an hour in all |
 | Sign-in | 60 an hour from one connection, besides Firebase's own limits |
+
+A connection is one IPv4 address, or one whole IPv6 home network (/64).
+
+## Deleting somebody's information
+
+Only the owner can do it, in the admin area. The code is `src/lib/server/admin/privacy.ts`.
+
+| Action | What goes | What stays |
+|---|---|---|
+| Delete an enquiry that has no order | Its pictures at Cloudinary, measurements, appointment, messages, quotations and the enquiry itself | A line in `activity` with the reference and no name |
+| The same, with a delivered or cancelled order | Pictures, measurements, appointment, messages, notes, wishes, questions and answers | The order, its quotation, payments, name, mobile number and address, for the accounts |
+| Close an account | The sign-in, the profile, and every enquiry as above. Kept orders lose their link to the account | As above |
+
+An order in progress has to be delivered or cancelled first. Pictures go before the records, so if Cloudinary does not answer, nothing is lost and the same button finishes the job later. Backups, and the copies at other services, are not reached.
 
 ## Indexes and expiry
 

@@ -131,7 +131,13 @@ Good to know:
 - Under Messages you see what was sent, what failed and why, and can send it again.
 - Gallery and catalogue pictures are public in Cloudinary under `afsaira/gallery` and `afsaira/products`.
 
+## Delete a customer's information
+
+Customers may ask for this, and the Privacy Policy promises it. The owner opens the enquiry, or the person under Customers, and finds it under "If they ask you to delete their information". An order in progress has to be delivered or cancelled first. A finished order keeps what your accounts need. Make sure that the request really comes from that person. Copies in WhatsApp, emails and at other services have to be deleted there. [docs/DATA-MODEL.md](docs/DATA-MODEL.md#deleting-somebodys-information) lists exactly what goes and what stays.
+
 ## Go live
+
+[docs/DEPLOYMENT-CHECKLIST.md](docs/DEPLOYMENT-CHECKLIST.md) is the complete list to tick off, with every key, account and business detail. The steps are explained here.
 
 Do these in order. Steps 1 to 6 put the website online with accounts and the admin area. The rest can wait, and the website works without it. Once the owner has access, `/admin/setup` shows what is connected, what is missing, the webhook addresses and the WhatsApp wording to submit.
 
@@ -259,7 +265,7 @@ npm run build
 npm run test:backend
 ```
 
-This checks the design system, the database rules, enquiries, accounts, quotations, tracking, appointments, the admin area, payments, messages and couriers against local Firebase emulators, with stand-ins for every other service. It needs Java 21 or newer and touches no real account.
+This checks the design system, page titles, the sitemap, security headers, the database rules, enquiries, accounts, quotations, tracking, appointments, the admin area, deleting personal information, payments, messages and couriers against local Firebase emulators, with stand-ins for every other service. It needs Java 21 or newer and touches no real account.
 
 ## Policies are drafts
 
@@ -267,6 +273,6 @@ The four policies have not been reviewed by a lawyer. Text in `[[double brackets
 
 ## Status
 
-Built: foundation and homepage (Phase 1); About, collections, gallery, contact and draft policies (Phase 2); 3D design, custom stitching form and enquiry storage (Phase 3); customer accounts, quotation approval, order tracking and appointment requests (Phase 4); admin area (Phase 5); online payment, automatic messages, courier booking and launch preparation (Phase 6). Since then: the design system, the new homepage with the campaign photograph, the redesigned customer pages, and the ten-step booking form with a measurement list for each garment and picture uploads that show their progress. Then the backend was completed: measurement records with their history, permission for each upload, protection against repeated enquiries, and the documented data model. Then the admin area was completed: the whole workflow from enquiry to delivery with questions, quotation drafts, a quality check, the balance before dispatch, and a history on every record. Then payments and messages were completed: a receipt for every payment, the state of each refund, protection against repeated webhooks, and a separate message for each step from enquiry to delivery.
+Built: foundation and homepage (Phase 1); About, collections, gallery, contact and draft policies (Phase 2); 3D design, custom stitching form and enquiry storage (Phase 3); customer accounts, quotation approval, order tracking and appointment requests (Phase 4); admin area (Phase 5); online payment, automatic messages, courier booking and launch preparation (Phase 6). Since then: the design system, the new homepage with the campaign photograph, the redesigned customer pages, and the ten-step booking form with a measurement list for each garment and picture uploads that show their progress. Then the backend was completed: measurement records with their history, permission for each upload, protection against repeated enquiries, and the documented data model. Then the admin area was completed: the whole workflow from enquiry to delivery with questions, quotation drafts, a quality check, the balance before dispatch, and a history on every record. Then payments and messages were completed: a receipt for every payment, the state of each refund, protection against repeated webhooks, and a separate message for each step from enquiry to delivery. Then the whole website was reviewed: [docs/PRODUCTION-READINESS.md](docs/PRODUCTION-READINESS.md) has the results.
 
-Not ready for customers yet. **Firebase is not configured:** no real project has been connected, and sign-in and the database have been tested only with local emulators. Payments, messages and couriers have been tested only against stand-ins, never with real accounts. Follow "Go live" above, and test each service with its real account, before opening it.
+**Not ready for customers yet.** The policies are drafts, AFSAIRA's contact details are missing, and nothing has been confirmed with real accounts except that a Firebase test project answers its set-up check. Payments, messages, pictures and couriers have been tested only against stand-ins. Work through the [deployment checklist](docs/DEPLOYMENT-CHECKLIST.md) first.

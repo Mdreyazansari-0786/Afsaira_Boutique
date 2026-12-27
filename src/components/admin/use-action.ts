@@ -25,12 +25,15 @@ const messages: Record<string, string> = {
   "no-account": "There is no confirmed account with this email. Ask them to create one on the website and open the link in the email first.",
   yourself: "You cannot change your own access. Another owner has to do it.",
   "too-large": "This picture is too large. Try a smaller one.",
+  "order-open": "An order is still being made or delivered. Finish or cancel it first.",
+  "is-staff": "This person has staff access. Take that away first, under Staff.",
+  erased: "The customer asked us to delete their measurements, so this order cannot be opened or measured again. Start with a new enquiry.",
   "signed-out": "You have been signed out. Open the sign-in page in a new tab, sign in, then try again here.",
 };
 export const explainToStaff = (code: string) => explain(code, messages);
 
-/** Sends one change and then loads the page's facts again from the server. */
-export function useAction(action: ActionName) {
+/** Sends one change and then loads the page's facts again from the server, or goes on to `then`. */
+export function useAction(action: ActionName, then?: string) {
   const router = useRouter();
   const [refreshing, startRefresh] = useTransition();
   const [sending, setSending] = useState(false);
@@ -45,7 +48,8 @@ export function useAction(action: ActionName) {
     setSending(false);
     if (result.ok) setSaved(true);
     else setErrors({ form: explainToStaff(result.code), ...result.errors });
-    if (result.ok || ["changed", "courier", "old-price", "busy"].includes(result.code)) startRefresh(() => router.refresh());
+    if (result.ok && then) startRefresh(() => router.replace(then));
+    else if (result.ok || ["changed", "courier", "old-price", "busy"].includes(result.code)) startRefresh(() => router.refresh());
     return result.ok;
   };
   return { run, busy: sending || refreshing, errors, saved, clear: () => { setErrors({}); setSaved(false); } };

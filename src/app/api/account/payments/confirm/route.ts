@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "@/lib/zod";
 import { logFailure, readCustomerRequest, reply } from "@/lib/server/request";
 import { lookAt, openCheckout, ownsCheckout, settle } from "@/lib/server/payments";
 import { withinLimits } from "@/lib/server/rate-limit";

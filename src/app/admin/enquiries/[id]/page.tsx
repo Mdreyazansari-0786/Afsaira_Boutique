@@ -150,7 +150,7 @@ export default async function EnquiryPage({ params }: PageProps<"/admin/enquirie
                 <div className="grid gap-8">{enquiry.earlierMeasurements.map((m) => <Measured key={m.id} measured={m} />)}</div>
               </Fold>
             )}
-            <div className="mt-6">
+            {!enquiry.erasedAt && <div className="mt-6">
               <Fold label={measured ? "Correct the measurements" : enquiry.inPerson ? "Enter the measurements" : "Check and save the measurements"}>
                 <ActionForm
                   key={measured?.at ?? "none"} action="enquiry.measure" fixed={{ enquiry: id }} submit="Save measurements" columns="sm:grid-cols-2"
@@ -161,7 +161,7 @@ export default async function EnquiryPage({ params }: PageProps<"/admin/enquirie
                   ]}
                 />
               </Fold>
-            </div>
+            </div>}
           </Panel>
 
           <Panel title="What they asked for">
@@ -189,6 +189,19 @@ export default async function EnquiryPage({ params }: PageProps<"/admin/enquirie
             <ActionForm action="enquiry.note" fixed={{ enquiry: id }} submit="Save note" fields={[{ name: "note", label: "Only staff see this", rows: 5, start: enquiry.note, maxLength: 2000 }]} />
           </Panel>
           <Panel title="History"><RecordHistory entries={enquiry.activity} began={enquiry.sentAt} /></Panel>
+          {may(staff, "owner") && (
+            <Panel title="If they ask you to delete their information">
+              {enquiry.erasedAt ? (
+                <p>Done on {formatDay(enquiry.erasedAt)}. The order, its payments, the name and the address stay for your accounts.</p>
+              ) : !enquiry.hasOrder ? (
+                <ActionButton action="privacy.erase" data={{ enquiry: id }} label="Delete this enquiry" sure="The enquiry is deleted for good, with its pictures, measurements, quotations and appointment." then="/admin/enquiries" />
+              ) : enquiry.orderIsOver ? (
+                <ActionButton action="privacy.erase" data={{ enquiry: id }} label="Delete pictures and measurements" sure="Pictures, measurements, design notes and questions are deleted for good. The order, its payments, the name and the address stay for your accounts." />
+              ) : (
+                <p>Possible once the order is delivered or cancelled. Until then you need the measurements.</p>
+              )}
+            </Panel>
+          )}
         </div>
       </div>
     </AdminPage>

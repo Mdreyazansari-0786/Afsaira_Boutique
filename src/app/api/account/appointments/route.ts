@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "@/lib/zod";
 import { appointmentShape } from "@/lib/orders/schema";
 import { cancelAppointment, requestAppointment } from "@/lib/server/orders";
 import { logFailure, readCustomerRequest, reply } from "@/lib/server/request";

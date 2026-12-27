@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRef, useState } from "react";
-import { z } from "zod";
+import { z } from "@/lib/zod";
 import { Button } from "@/components/ui/button";
 import { Checkbox, Field, Problem } from "@/components/ui/field";
 import type { SignInConfig } from "@/lib/server/services";

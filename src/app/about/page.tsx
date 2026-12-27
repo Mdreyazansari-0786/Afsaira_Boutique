@@ -25,7 +25,7 @@ export default function AboutPage() {
     <>
       <section data-hero className="on-photo bg-page relative flex min-h-svh flex-col justify-end overflow-clip">
         <div className="wide-photo">
-          <Image src={about.photo.image} alt={about.photo.alt} fill preload placeholder="blur" sizes="(min-width: 64rem) 100vw, 150vh" className="object-cover" style={{ objectPosition: about.photo.position }} />
+          <Image src={about.photo.image} alt={about.photo.alt} fill preload fetchPriority="high" placeholder="blur" sizes="(orientation: landscape) 100vw, 70vh" className="object-cover" style={{ objectPosition: about.photo.position }} />
         </div>
         <div className="wrap relative pt-[46svh] pb-14 lg:pt-28 lg:pb-20">
           <Breadcrumbs trail={[{ label: "About", href: "/about" }]} />

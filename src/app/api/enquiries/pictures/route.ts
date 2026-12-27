@@ -1,5 +1,5 @@
 import { after } from "next/server";
-import { z } from "zod";
+import { z } from "@/lib/zod";
 import { pictureLimits } from "@/lib/enquiry/options";
 import { UUID } from "@/lib/enquiry/schema";
 import { isPicture } from "@/lib/server/pictures";

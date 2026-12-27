@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "@/lib/zod";
 import { dayTimes } from "@/lib/enquiry/options";
 import { checkDate, indianMobile } from "@/lib/enquiry/schema";
 import { appointmentPurposes } from "./stages";

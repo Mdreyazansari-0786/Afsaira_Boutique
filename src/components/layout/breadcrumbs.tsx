@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { NavLink } from "@/config/navigation";
+import { StructuredData } from "@/components/ui/structured-data";
 import { site } from "@/config/site";
 
 type Props = {
@@ -14,7 +15,6 @@ type Props = {
 export function Breadcrumbs({ trail, listed = true, className = "" }: Props) {
   const all = [{ label: "Home", href: "/" }, ...trail];
   const data = {
-    "@context": "https://schema.org",
     "@type": "BreadcrumbList",
     itemListElement: all.map(({ label, href }, i) => ({ "@type": "ListItem", position: i + 1, name: label, item: `${site.url}${href}` })),
   };
@@ -32,7 +32,7 @@ export function Breadcrumbs({ trail, listed = true, className = "" }: Props) {
           </li>
         ))}
       </ol>
-      {listed && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, "\\u003c") }} />}
+      {listed && <StructuredData data={data} />}
     </nav>
   );
 }

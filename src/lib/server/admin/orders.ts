@@ -134,12 +134,13 @@ export async function getOrderForStaff(id: string) {
     note: (doc.get("staffNote") as string | null | undefined) ?? "",
     cancelled: orderState(doc.get("stage")) === "cancelled" ? ((doc.get("cancelled.reason") as string | undefined) ?? null) : null,
     /** What the workroom needs from the enquiry. */
-    make: enquiry.exists ? { details: answers(enquiry), measured: measuredBy(enquiry), pictures: ((enquiry.get("pictures") as unknown[] | undefined) ?? []).length } : null,
+    make: enquiry.exists && !doc.get("erasedAt") ? { details: answers(enquiry), measured: measuredBy(enquiry), pictures: ((enquiry.get("pictures") as unknown[] | undefined) ?? []).length } : null,
     createdAt: when(doc.get("createdAt")),
     /** When the enquiry that led to it arrived. */
     sentAt: when(enquiry.get("createdAt")),
     quality: ((doc.get("quality") as Quality[] | undefined) ?? []).map((q) => ({ ...q, at: when(q.at) })).reverse(),
     released: (doc.get("balanceReleased.reason") as string | undefined) ?? null,
+    erasedAt: when(doc.get("erasedAt")),
     activity,
     payments: paid.docs.map(paymentRow).sort((a, b) => b.paidOn.localeCompare(a.paidOn)),
   };
@@ -166,6 +167,8 @@ export const setStage = (staff: Staff, { order, from, to }: ActionData<"order.st
   change(order, (doc, t) => {
     const now = orderState(doc.get("stage"));
     if (now === to) return "saved";
+    // The measurements are gone, so there is nothing left to work from
+    if (doc.get("erasedAt")) return "erased";
     if (now !== from) return "changed";
     if (now === "awaiting-advance") return "advance-first";
     let next: OrderState = to;

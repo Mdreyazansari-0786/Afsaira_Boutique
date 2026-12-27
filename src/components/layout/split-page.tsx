@@ -23,7 +23,7 @@ export function SplitPage({ photo, detail, phone = "below", children }: Props) {
       </div>
       <div className={`split-picture lg:h-auto ${band ? "order-first mt-18 h-[26svh] min-h-44 lg:mt-0" : "aspect-4/5 max-h-[86svh] sm:aspect-4/3 lg:aspect-auto lg:max-h-none"}`}>
         <div className="split-photo">
-          <Photo photo={photo.image} alt={photo.alt ?? ""} fill blur preload sizes="(min-width: 64rem) 46vw, 100vw" className="object-cover" style={{ objectPosition: photo.position }} />
+          <Photo photo={photo.image} alt={photo.alt ?? ""} fill blur preload fetchPriority="high" sizes="(min-width: 64rem) 46vw, 100vw" className="object-cover" style={{ objectPosition: photo.position }} />
         </div>
         {detail && (
           <div className={`split-detail ${band ? "max-lg:hidden" : ""}`}>

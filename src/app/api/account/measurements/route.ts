@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "@/lib/zod";
 import { deleteMeasurements } from "@/lib/server/measurements";
 import { logFailure, readCustomerRequest, reply } from "@/lib/server/request";
 

@@ -58,6 +58,7 @@ export default async function OrderPage({ params }: PageProps<"/admin/orders/[id
           <p className="mt-4 text-lg font-medium">{order.label}</p>
           {order.late && <p className="text-problem font-medium">Past its date of {formatDay(order.expectedBy)}</p>}
           {order.cancelled && <p>Reason: {order.cancelled}</p>}
+          {order.erasedAt && <p>Pictures and measurements deleted at the request of the customer, {formatDay(order.erasedAt)}</p>}
           <div className="mt-3 flex flex-wrap items-center gap-x-6">
             <WhatsApp phone={contact.phone} message={`Hello ${first}, your AFSAIRA order ${order.reference} is now at: ${order.label}. See its progress: ${site.url}/track-order`} />
             {may(staff, "enquiries") && <Link href={`/admin/enquiries/${id}`} className="stitch-link font-medium" data-on="">Open the enquiry</Link>}
@@ -73,8 +74,8 @@ export default async function OrderPage({ params }: PageProps<"/admin/orders/[id
           <div className="mt-8 flex flex-wrap items-center gap-x-7">
             {next && move(next, `Move to ${orderStages[next].label}`, "button")}
             {stage === "dispatched" && move("delivered", "Mark as delivered", "button")}
-            {stage === "cancelled" && move("confirmed", "Open this order again", "button")}
-            {back && move(back, `Back to ${orderStages[back].label}`, "quiet")}
+            {stage === "cancelled" && !order.erasedAt && move("confirmed", "Open this order again", "button")}
+            {back && !order.erasedAt && move(back, `Back to ${orderStages[back].label}`, "quiet")}
             {stage === "awaiting-advance" && <p>Work can start once the advance of {formatRupees(order.advance)} has been recorded.</p>}
           </div>
         )}

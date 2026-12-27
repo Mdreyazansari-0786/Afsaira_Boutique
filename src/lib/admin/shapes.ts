@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "@/lib/zod";
 import { garments, type GarmentId } from "@/content/garments";
 import { occasions as galleryOccasions } from "@/content/gallery-occasions";
 import { measures, type MeasureId } from "@/lib/enquiry/measurements";
@@ -185,6 +185,8 @@ export const actionShapes = {
     .strictObject({ email: z.email("Enter their email address.").max(120).toLowerCase(), role: z.enum(["owner", "staff"], "Choose one."), areas: areaList })
     .refine((value) => value.role === "owner" || value.areas.length > 0, { path: ["areas"], message: "Choose at least one." }),
   "staff.remove": z.strictObject({ uid: z.string().min(1).max(128) }),
+  "privacy.erase": z.strictObject({ enquiry: id }),
+  "privacy.close": z.strictObject({ customer: z.string().regex(/^[\w-]{1,128}$/) }),
 } as const;
 
 export type ActionName = keyof typeof actionShapes;

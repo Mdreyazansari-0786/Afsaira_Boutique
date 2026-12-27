@@ -1,5 +1,5 @@
 import { after } from "next/server";
-import { z } from "zod";
+import { z } from "@/lib/zod";
 import { clearSomeExpired } from "@/lib/server/expired";
 import { withinLimits } from "@/lib/server/rate-limit";
 import { logFailure, readRequest, reply, sameSite, visitor } from "@/lib/server/request";

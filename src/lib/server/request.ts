@@ -1,6 +1,6 @@
 import "server-only";
 import { createHash, timingSafeEqual } from "node:crypto";
-import type { z } from "zod";
+import type { z } from "@/lib/zod";
 import { fieldErrors } from "@/lib/orders/schema";
 import { accountsAreOpen } from "./services";
 import { getCustomer, type Customer } from "./session";
@@ -19,8 +19,19 @@ export function sameSite(request: Request) {
   }
 }
 
-/** The visitor's internet address, as reported by the hosting provider. */
-export const visitor = (request: Request) => request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+/**
+ * The visitor's internet address, as reported by the hosting provider. Under
+ * IPv6 one home has billions of addresses, so there its network counts.
+ */
+export function visitor(request: Request) {
+  const address = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim().toLowerCase() || "unknown";
+  if (!address.includes(":") || address.includes(".")) return address.replace(/^::ffff:/, "");
+  const [start = "", end] = address.split("::");
+  const left = start ? start.split(":") : [];
+  const right = end ? end.split(":") : [];
+  const groups = end === undefined ? left : [...left, ...Array<string>(Math.max(0, 8 - left.length - right.length)).fill("0"), ...right];
+  return groups.slice(0, 4).map((group) => group.replace(/^0+(?=.)/, "")).join(":");
+}
 
 /** Logged without any customer details. */
 export function logFailure(what: string, error: unknown) {
@@ -34,32 +45,42 @@ export function sameSecret(given: string | null | undefined, expected: string | 
   return timingSafeEqual(code(given), code(expected));
 }
 
-/** The exact text another service sent, or null when it is larger than such a message can be. */
-export async function readRaw(request: Request, most = 200_000) {
-  if (Number(request.headers.get("content-length") ?? 0) > most) return null;
-  const text = await request.text();
-  return text.length > most ? null : text;
-}
-
-/** Reads a form with a file, giving up as soon as it is larger than allowed. Null when it cannot be read. */
-export async function readForm(request: Request, most: number): Promise<FormData | "too-large" | null> {
+/** Reads what was sent, giving up as soon as it is larger than allowed. */
+async function readBytes(request: Request, most: number): Promise<Buffer<ArrayBuffer> | "too-large"> {
   if (Number(request.headers.get("content-length") ?? 0) > most) return "too-large";
-  const type = request.headers.get("content-type") ?? "";
-  if (!type.startsWith("multipart/form-data") || !request.body) return null;
   const parts: Uint8Array[] = [];
   let size = 0;
-  for await (const part of request.body as unknown as AsyncIterable<Uint8Array>) {
-    size += part.length;
-    if (size > most) return "too-large";
-    parts.push(part);
+  if (request.body) {
+    for await (const part of request.body as unknown as AsyncIterable<Uint8Array>) {
+      size += part.length;
+      if (size > most) return "too-large";
+      parts.push(part);
+    }
   }
-  return new Response(Buffer.concat(parts), { headers: { "Content-Type": type } }).formData().catch(() => null);
+  return Buffer.concat(parts);
+}
+
+/** The exact text another service sent, or null when it is larger than such a message can be. */
+export async function readRaw(request: Request, most = 200_000) {
+  const bytes = await readBytes(request, most);
+  return bytes === "too-large" ? null : bytes.toString("utf8");
+}
+
+/** Reads a form with a file. Null when it cannot be read. */
+export async function readForm(request: Request, most: number): Promise<FormData | "too-large" | null> {
+  const type = request.headers.get("content-type") ?? "";
+  if (!type.startsWith("multipart/form-data") || !request.body) return null;
+  const bytes = await readBytes(request, most);
+  if (bytes === "too-large") return bytes;
+  return new Response(bytes, { headers: { "Content-Type": type } }).formData().catch(() => null);
 }
 
 export async function readJson(request: Request, most = 10_000) {
   if (!request.headers.get("content-type")?.startsWith("application/json")) return undefined;
-  const text = await request.text();
-  if (text.length > most) return undefined;
+  // A letter can take up to four bytes: Hindi takes three
+  const bytes = await readBytes(request, most * 4);
+  const text = bytes === "too-large" ? null : bytes.toString("utf8");
+  if (text === null || text.length > most) return undefined;
   try {
     return JSON.parse(text) as unknown;
   } catch {

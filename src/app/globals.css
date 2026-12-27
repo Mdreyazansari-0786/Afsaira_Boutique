@@ -912,6 +912,53 @@
   background: var(--accent);
 }
 
+/* Menu: the full-screen panel for phones. It drops like a cloth and its links follow one by one. */
+.menu-panel {
+  clip-path: inset(0 0 100% 0);
+  transition: clip-path 240ms var(--ease-out);
+}
+
+.menu[data-open] .menu-panel {
+  clip-path: inset(0);
+  transition-duration: 420ms;
+
+  @starting-style {
+    clip-path: inset(0 0 100% 0);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .menu[data-open] .menu-item {
+    animation: menu-item 420ms var(--ease-out) calc(90ms + var(--i) * 40ms) backwards;
+  }
+}
+
+@keyframes menu-item {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menu-panel {
+    clip-path: none;
+    opacity: 0;
+    transition: opacity 150ms ease;
+  }
+
+  .menu[data-open] .menu-panel {
+    clip-path: none;
+    opacity: 1;
+    transition-duration: 200ms;
+
+    @starting-style {
+      clip-path: none;
+      opacity: 0;
+    }
+  }
+}
+
 /* A receipt: white paper in every theme (see tokens.css), with an edge cut by pinking shears */
 .receipt {
   max-width: 31rem;
