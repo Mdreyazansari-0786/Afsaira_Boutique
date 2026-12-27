@@ -10,8 +10,10 @@ export function Social() {
 
   return (
     <section className="on-burgundy relative isolate flex min-h-[78svh] items-end overflow-hidden">
-      <div data-parallax className="absolute inset-x-0 -inset-y-[7%] -z-10">
-        <Image src={fabricWall} alt="" fill sizes="100vw" className="object-cover object-[50%_18%]" />
+      <div data-unveil className="absolute inset-0 -z-10 overflow-hidden">
+        <div data-parallax className="absolute inset-x-0 -inset-y-[7%]">
+          <Image src={fabricWall} alt="" fill sizes="100vw" className="object-cover object-[50%_18%]" />
+        </div>
       </div>
       <div className="on-burgundy w-full px-(--gutter) py-10 sm:w-auto sm:max-w-xl lg:py-14 lg:pr-16">
         <h2 data-lines className="display-3 lg:text-4xl">{social.title}</h2>

@@ -60,6 +60,8 @@
   /* Light passing over the emblem, and over a photograph */
   --gleam: rgb(255 246 214 / 0.85);
   --sheen: rgb(255 246 224 / 0.32);
+  /* The deepest fold of the campaign cloth */
+  --fold: #34081a;
 
   /* Space grows smoothly from phone to wide screen */
   --gutter: clamp(1.25rem, 5vw, 5rem);
@@ -117,6 +119,17 @@
     --page: #2e231e;
     --line: #58473c;
   }
+}
+
+/* Over the dark campaign photograph: colours only, the picture is the background */
+@utility on-photo {
+  --page: #0d0908;
+  --ink: var(--color-ivory);
+  --muted: #d9c8b8;
+  --accent: var(--color-champagne);
+  --on-accent: var(--color-espresso);
+  --line: #3a2c26;
+  color: var(--ink);
 }
 
 /* 6. Type. Bodoni for headings, Instrument Sans for everything else. */

@@ -4,7 +4,7 @@ import { FramedCard, PhotoCard, PhotoFrame } from "@/components/ui/card";
 import { GarmentDrawing } from "@/components/ui/garment-drawing";
 import { Section, SectionHeading } from "@/components/ui/section";
 import { TextLink } from "@/components/ui/text-link";
-import { categories } from "@/content/home";
+import { sampleNote } from "@/content/home";
 import type { Collection, CollectionSection } from "@/content/collections";
 import { garmentPhotos } from "@/content/garment-photos";
 import { garments } from "@/content/garments";
@@ -80,7 +80,7 @@ export function CollectionPage({ collection, pieces }: { collection: Collection;
           <h1 className="display-1 lg:col-span-8">{collection.title}</h1>
           <div className="lg:col-span-4">
             <p className="max-w-[40ch] lead">{collection.lead}</p>
-            <p className="text-muted mt-3 max-w-[44ch] caption">{categories.note}</p>
+            <p className="text-muted mt-3 max-w-[44ch] caption">{sampleNote}</p>
           </div>
         </div>
       </header>

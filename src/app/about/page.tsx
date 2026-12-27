@@ -8,7 +8,7 @@ import { PageHeading, Section, SectionHeading } from "@/components/ui/section";
 import { site } from "@/config/site";
 import { garmentPhotos } from "@/content/garment-photos";
 import { garments, type GarmentId } from "@/content/garments";
-import { categories } from "@/content/home";
+import { sampleNote } from "@/content/home";
 import { about } from "@/content/pages";
 import { pageMetadata } from "@/lib/page-metadata";
 
@@ -67,7 +67,7 @@ export default function AboutPage() {
             </li>
           ))}
         </ul>
-        <p className="text-muted mt-10 caption">{categories.note}</p>
+        <p className="text-muted mt-10 caption">{sampleNote}</p>
       </Section>
 
       <Section seam space="band" className="grid gap-x-column gap-y-4 lg:grid-cols-12">

@@ -1,10 +1,12 @@
 "use client";
 
-import Image from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { IconButton } from "@/components/ui/icon-button";
 import { ArrowIcon, PauseIcon, PlayIcon } from "@/components/ui/icons";
-import type { StackPhoto } from "./photo-stack";
+import { Photo } from "@/components/ui/photo";
+import type { Photograph } from "@/content/gallery";
+
+export type RingPhoto = { id: string; image: Photograph; caption: string; position?: string };
 
 const DWELL = 3800;
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -15,13 +17,14 @@ const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)"
  * images, the first one shows without JavaScript, and nothing runs while the
  * ring is still or off screen.
  */
-export function PhotoRing({ photos, label, note }: { photos: StackPhoto[]; label: string; note?: string }) {
+export function PhotoRing({ photos, label, note }: { photos: RingPhoto[]; label: string; note?: string }) {
   const step = 360 / photos.length;
   const stage = useRef<HTMLDivElement>(null);
   const ring = useRef<HTMLDivElement>(null);
   const motion = useRef({ angle: 0, target: 0, tiltX: 0, tiltY: 0, aimX: 0, aimY: 0, frame: 0, last: 0 });
   const drag = useRef<{ x: number; speed: number; time: number } | null>(null);
   const [playing, setPlaying] = useState(true);
+  const [front, setFront] = useState(0);
 
   const draw = useCallback(() => {
     const m = motion.current;
@@ -54,13 +57,17 @@ export function PhotoRing({ photos, label, note }: { photos: StackPhoto[]; label
     m.frame = requestAnimationFrame(tick);
   }, [draw]);
 
-  const turn = useCallback(
-    (direction: 1 | -1) => {
-      motion.current.target = (Math.round(motion.current.target / step) - direction) * step;
+  /** Rests with the nearest photograph in front, and names it. */
+  const settle = useCallback(
+    (angle: number) => {
+      const place = Math.round(angle / step);
+      motion.current.target = place * step;
+      setFront((((-place) % photos.length) + photos.length) % photos.length);
       run();
     },
-    [run, step],
+    [photos.length, run, step],
   );
+  const turn = useCallback((direction: 1 | -1) => settle(motion.current.target - direction * step), [settle, step]);
 
   useEffect(() => {
     const m = motion.current;
@@ -86,16 +93,16 @@ export function PhotoRing({ photos, label, note }: { photos: StackPhoto[]; label
 
   const release = () => {
     if (!drag.current) return;
-    const m = motion.current;
-    m.target = Math.round((m.target + drag.current.speed * 180) / step) * step;
+    const { speed } = drag.current;
     drag.current = null;
-    run();
+    settle(motion.current.target + speed * 180);
   };
 
   return (
     <div role="group" aria-roledescription="carousel" aria-label={label}>
       <div
         ref={stage}
+        data-reveal
         className="ring-stage"
         onPointerDown={(event) => {
           if (event.button !== 0) return;
@@ -125,21 +132,19 @@ export function PhotoRing({ photos, label, note }: { photos: StackPhoto[]; label
           run();
         }}
       >
-        <div ref={ring} className="ring-turn">
+        <div ref={ring} className="ring-turn" style={{ "--reach": (0.5 / Math.tan(Math.PI / photos.length)) * 1.09 } as React.CSSProperties}>
           {photos.map((photo, i) => (
             <div
-              key={photo.image.src}
+              key={photo.id}
               className="ring-panel"
               style={{ "--at": `${i * step}deg`, "--shade": (1 - Math.cos((i * step * Math.PI) / 180)) * 0.42 } as React.CSSProperties}
             >
-              <Image
-                src={photo.image}
-                alt={photo.alt ?? ""}
+              <Photo
+                photo={photo.image}
+                alt={photo.caption}
                 fill
                 draggable={false}
-                preload={i === 0}
-                loading={i === 0 ? undefined : "lazy"}
-                sizes="(orientation: landscape) 27vw, 58vw"
+                sizes="(orientation: landscape) 26vw, 60vw"
                 className="object-cover select-none"
                 style={{ objectPosition: photo.position }}
               />
@@ -147,6 +152,7 @@ export function PhotoRing({ photos, label, note }: { photos: StackPhoto[]; label
           ))}
         </div>
       </div>
+      <p className="display-3 mb-6 text-center font-serif">{photos[front]?.caption}</p>
       <div className="ring-controls">
         <IconButton framed label="Previous photograph" onClick={() => turn(-1)}>
           <ArrowIcon className="size-5 rotate-180" />

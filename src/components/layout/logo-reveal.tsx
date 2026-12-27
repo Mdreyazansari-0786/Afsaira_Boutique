@@ -3,7 +3,8 @@ import { Emblem } from "@/components/three-d/emblem";
 /** Styled and timed in globals.css; switched on by the script in lib/head-script.ts. */
 export function LogoReveal() {
   return (
-    <div className="intro" aria-hidden="true">
+    <div className="intro on-photo" aria-hidden="true">
+      <div className="intro-veil" />
       <div className="intro-mark">
         <Emblem width={340} eager />
         <svg viewBox="0 0 100 100" fill="none">

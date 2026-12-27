@@ -10,6 +10,8 @@ import { useEffect } from "react";
  *   data-words     statement inks in word by word while scrolling
  *   data-turn      block swings round in 3D as it scrolls in ("left" or "right")
  *   data-parallax  image drifts inside its frame
+ *   data-depth     drifts slower (0.1) or faster (-0.1) than the page, from the top of its section
+ *   data-unveil    photograph opens out from a smaller frame as it scrolls in
  *   data-draw      drawing or thread is stitched in while scrolling
  *   data-ink       labels of a drawing, appearing once its lines are there
  *
@@ -100,6 +102,27 @@ export function ScrollEffects() {
               yPercent: 5,
               ease: "none",
               scrollTrigger: { trigger: el.parentElement, start: "top bottom", end: "bottom top", scrub: true },
+            },
+          );
+        });
+
+        all("[data-depth]").forEach((el) => {
+          const section = el.closest("section") ?? el;
+          gsap.to(el, {
+            y: () => Number(el.dataset.depth) * section.getBoundingClientRect().height,
+            ease: "none",
+            scrollTrigger: { trigger: section, start: "top top", end: "bottom top", scrub: true, invalidateOnRefresh: true },
+          });
+        });
+
+        all("[data-unveil]").filter(isBelow).forEach((el) => {
+          gsap.fromTo(
+            el,
+            { clipPath: "inset(14% 12% 14% 12%)" },
+            {
+              clipPath: "inset(0% 0% 0% 0%)",
+              ease: "power1.inOut",
+              scrollTrigger: { trigger: el, start: "top 95%", end: "top 18%", scrub: 0.4 },
             },
           );
         });

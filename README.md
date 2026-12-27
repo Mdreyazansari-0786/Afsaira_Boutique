@@ -60,7 +60,7 @@ Every page is built from the same parts. To see them all, run `npm run dev` and 
 
 - `src/app`: pages.
 - `src/components/home`: one file per homepage section.
-- `src/components/three-d`: the turning gold logo (`emblem`), the ring of photographs in the hero (`photo-ring`), the floating photographs (`photo-stack`) and an order's progress (`stage-flow`). They use CSS 3D, so they work without WebGL. Change the hero pictures in `src/content/home.ts` under `hero.photos`.
+- `src/components/three-d`: the turning gold logo (`emblem`), the ring of photographs in the design gallery (`photo-ring`), the floating photographs (`photo-stack`) and an order's progress (`stage-flow`). They use CSS 3D, so they work without WebGL.
 - `data-tilt` on an element makes it lean towards the pointer (`src/components/motion/tilt-effects.tsx`).
 - `src/components/stitching`: the nine-step form. `src/lib/enquiry` holds its rules, shared by the browser and the server.
 - `src/app/api/enquiries` and `src/lib/server`: receive, check and save enquiries.
@@ -74,7 +74,7 @@ Every page is built from the same parts. To see them all, run `npm run dev` and 
 - `src/proxy.ts`: tells browsers which other websites our pages may use.
 - `src/lib/server/showcase.ts`: the gallery and catalogue. Public pages are rebuilt after each change.
 - `firestore.rules`: no browser may read or write the database, staff included. Everything goes through the server.
-- `src/components/three/silk.ts`, `home/hero-silk.tsx`: the 3D cloth. Not shown at present; kept for a possible later section.
+- `src/components/three/draped-photo.ts`, `home/hero-photo.tsx`: the moving cloth in the campaign photograph (WebGL). The ordinary photograph shows first, and stays when the visitor prefers reduced motion or saves data, or when the device has no WebGL or is too slow. To use AFSAIRA's own campaign, change `hero.photo` in `src/content/home.ts`: replace the picture, then give nine heights for where the cloth is held (`top`) and where it ends (`hem`), or leave `cloth` out for a still picture. Set `placeholder` to `false` to remove the "Sample photograph" line.
 - `src/components/motion/scroll-effects.tsx`: every scroll effect, switched on with `data-*` attributes.
 
 All pictures in `src/assets/photos` are free stock photographs, listed in `src/assets/photos/CREDITS.md`. They are not AFSAIRA's work and are labelled as samples on the site. Replace them with AFSAIRA's own photographs before launch; the stock licences do not include permission from the people pictured.
@@ -243,6 +243,6 @@ The four policies have not been reviewed by a lawyer. Text in `[[double brackets
 
 ## Status
 
-Built: foundation and homepage (Phase 1); About, collections, gallery, contact and draft policies (Phase 2); 3D design, custom stitching form and enquiry storage (Phase 3); customer accounts, quotation approval, order tracking and appointment requests (Phase 4); admin area (Phase 5); online payment, automatic messages, courier booking and launch preparation (Phase 6).
+Built: foundation and homepage (Phase 1); About, collections, gallery, contact and draft policies (Phase 2); 3D design, custom stitching form and enquiry storage (Phase 3); customer accounts, quotation approval, order tracking and appointment requests (Phase 4); admin area (Phase 5); online payment, automatic messages, courier booking and launch preparation (Phase 6). Since then: the design system, and the new homepage with the campaign photograph.
 
 Not ready for customers yet. Payments, messages and couriers have been tested only against stand-ins, never with real accounts. Follow "Go live" above, and test each service with its real account, before opening it.

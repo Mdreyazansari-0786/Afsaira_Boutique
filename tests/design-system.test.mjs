@@ -18,6 +18,7 @@ const themes = {
   "Light Beige": light,
   Dark: dark,
   "burgundy band": { ...light, ...block("@utility on-burgundy") },
+  "campaign photograph band": { ...light, ...block("@utility on-photo") },
   "espresso band": { ...light, ...block("@utility on-espresso") },
   "espresso band in Dark": { ...dark, ...block("@utility on-espresso"), ...espressoInDark },
 };

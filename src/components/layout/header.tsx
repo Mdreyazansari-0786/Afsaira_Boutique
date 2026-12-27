@@ -14,22 +14,29 @@ export function Header() {
   const isCurrent = (href: string) =>
     pathname === href || (href === "/#collections" && pathname.startsWith("/collections/"));
   const [scrolled, setScrolled] = useState(false);
+  const [pastHero, setPastHero] = useState(false);
+  /** Light letters while the dark campaign photograph is behind the header. */
+  const overPhoto = pathname === "/" && !pastHero;
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 24);
+    const hero = document.querySelector("[data-hero]");
+    const onScroll = () => {
+      setScrolled(window.scrollY > 24);
+      setPastHero((hero?.getBoundingClientRect().bottom ?? Infinity) < 72);
+    };
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
-  }, []);
+  }, [pathname]);
 
   return (
     <header
       data-scrolled={scrolled || undefined}
-      className="group/header fixed inset-x-0 top-0 z-40"
+      className={`group/header fixed inset-x-0 top-0 z-40 transition-colors duration-(--state) ${overPhoto ? "on-photo" : ""}`}
     >
-      {/* The hero silk hangs from below this. 99.5%, not solid: Chromium crops a WebGL
+      {/* The moving cloth passes below this. 99.5%, not solid: Chromium crops a WebGL
           canvas wrongly when a fully opaque fixed element covers part of it. */}
-      <div className="bg-page/[99.5%] absolute inset-0 border-b border-transparent transition-colors duration-250 ease-out group-data-scrolled/header:border-line" />
+      <div className={`bg-page/[99.5%] absolute inset-0 border-b border-transparent transition-[background-color,border-color,opacity] duration-250 ease-out group-data-scrolled/header:border-line ${overPhoto && !scrolled ? "opacity-0" : ""}`} />
       <div className="wrap relative flex h-18 items-center justify-between gap-2 sm:gap-6">
         <Wordmark />
 
@@ -55,7 +62,8 @@ export function Header() {
           <Link href="/account" aria-label="Your account" className="icon-btn">
             <AccountIcon />
           </Link>
-          <ThemeToggle />
+          {/* On the narrowest phones the choice is in the footer only */}
+          <span className="hidden min-[22.5rem]:block"><ThemeToggle /></span>
           <MobileMenu isCurrent={isCurrent} />
         </div>
       </div>
