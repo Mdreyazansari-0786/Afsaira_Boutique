@@ -161,7 +161,7 @@ export default async function EnquiryPage({ params }: PageProps<"/account/enquir
         panel={(quotation) => (
           <QuotationPanel
             key={quotation.id} enquiry={id} quotation={quotation} emailVerified={customer.emailVerified}
-            address={customer.address ?? { name: customer.name, phone: customer.phone ?? "", line1: "", line2: "", city: "", state: "", pincode: "" }}
+            address={enquiry.deliverTo.line1 ? enquiry.deliverTo : (customer.address ?? enquiry.deliverTo)}
             words={{ total: formatRupees(quotation.total), advance: quotation.advance ? formatRupees(quotation.advance) : null, online: paying !== "off" }}
           />
         )}

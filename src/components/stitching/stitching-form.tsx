@@ -12,19 +12,18 @@ import { stitchingPage } from "@/content/stitching-form";
 import { checkStep, steps, type Draft, type Errors } from "@/lib/enquiry/schema";
 import { clearDraft, saveDraft, useDraft } from "./draft-store";
 import { OutfitBoard } from "./outfit-board";
-import type { Picture } from "./picture-picker";
 import { StepPanel } from "./step-panels";
+import { markMissing, removePicture } from "./upload-pictures";
 
 const easeOut = [0.23, 1, 0.32, 1] as const;
 const LAST = steps.length - 1;
-const MEASUREMENTS = steps.findIndex((step) => step.id === "measurements");
+const PICTURES = steps.findIndex((step) => step.id === "pictures");
 
 /** Said plainly, and never claiming more than we know. */
 const messages: Record<string, string> = {
   closed: "Online booking is not switched on, so nothing was sent. Please contact us directly.",
   "too-many": "Several enquiries have come from this connection in the last hour. Nothing was sent. Please try again later.",
-  "too-large": "The pictures are too large together. Nothing was sent. Remove one and try again.",
-  "bad-picture": "One of the pictures could not be read. Nothing was sent. Remove it and try again.",
+  "missing-pictures": "A picture is no longer stored, so nothing was sent. Use Change beside the pictures to remove it or add it again.",
   invalid: "Some answers need another look. Nothing was sent.",
   "not-saved": "Your enquiry was not saved. Your answers are still here, so please try again in a moment.",
   offline: "We could not confirm that your enquiry arrived. Check your connection and press Send again. It will not be sent twice.",
@@ -33,14 +32,14 @@ const messages: Record<string, string> = {
 type Known = { name: string; phone: string; email: string };
 
 export function StitchingForm({ open, accounts, updates, customer, garment, girl }: { open: boolean; accounts: boolean; updates: boolean; customer: Known | null; garment?: GarmentChoice; girl?: boolean }) {
-  const { draft, step, reached } = useDraft();
+  const { draft, pictures, step, reached } = useDraft();
   const reduced = useReducedMotion();
   const [direction, setDirection] = useState<1 | -1>(1);
   const [errors, setErrors] = useState<Errors>({});
-  const [pictures, setPictures] = useState<Picture[]>([]);
   const [sending, setSending] = useState(false);
   const [reference, setReference] = useState("");
   const [inAccount, setInAccount] = useState(false);
+  const [visit, setVisit] = useState(false);
   const top = useRef<HTMLDivElement>(null);
   const attempt = useRef<{ id: string; content: string } | null>(null);
   const moved = useRef(false);
@@ -87,6 +86,9 @@ export function StitchingForm({ open, accounts, updates, customer, garment, girl
     });
   };
 
+  // Once the failed picture is stored or removed, its message has no reason to stay
+  const shown = pictures.some((p) => p.state === "failed") ? errors : { ...errors, pictures: "" };
+
   const showErrors = (found: Errors) => {
     setErrors(found);
     requestAnimationFrame(() => {
@@ -106,43 +108,45 @@ export function StitchingForm({ open, accounts, updates, customer, garment, girl
 
   const forward = () => {
     const found = checkStep(step, draft);
+    // Pictures may go on uploading during the next steps, but a failed one needs a decision
+    if (step === PICTURES && pictures.some((p) => p.state === "failed")) found.pictures = "A picture was not uploaded. Try it again or remove it.";
     if (Object.keys(found).length) return showErrors(found);
     if (reached === LAST) return goTo(LAST);
-    goTo(step + 1 === MEASUREMENTS && draft.method !== "online" ? step + 2 : step + 1);
+    goTo(step + 1);
   };
-  const back = () => goTo(step - 1 === MEASUREMENTS && draft.method !== "online" ? step - 2 : step - 1);
+  const back = () => goTo(step - 1);
 
   const send = async () => {
     const earlier = steps.slice(0, LAST).findIndex((_, i) => Object.keys(checkStep(i, draft)).length > 0);
     const found = checkStep(LAST, draft);
     if (earlier >= 0) found.form = `Something is missing under "${steps[earlier]?.title}". Use Change to finish it.`;
+    else if (pictures.some((p) => p.state === "failed")) found.form = "A picture was not uploaded. Use Change beside the pictures to try again or remove it.";
+    else if (pictures.some((p) => p.state !== "stored")) found.form = "A picture is still uploading. Wait a moment, then press Send again.";
     if (Object.keys(found).length) return showErrors(found);
 
     // The same content keeps the same id, so trying again cannot create a second enquiry
-    const content = JSON.stringify([draft, pictures.map((p) => p.id)]);
+    const content = JSON.stringify(draft);
     if (attempt.current?.content !== content) attempt.current = { id: crypto.randomUUID(), content };
 
-    const body = new FormData();
-    body.set("id", attempt.current.id);
-    body.set("answers", JSON.stringify(draft));
-    body.set("company", top.current?.querySelector<HTMLInputElement>("[name=company]")?.value ?? "");
-    pictures.forEach((p, i) => body.append("pictures", p.blob, `${i + 1}.jpg`));
+    const company = top.current?.querySelector<HTMLInputElement>("[name=company]")?.value ?? "";
+    const body = JSON.stringify({ id: attempt.current.id, company, answers: draft });
 
     setSending(true);
     setErrors({});
     let code = "offline";
     try {
-      const response = await fetch("/api/enquiries", { method: "POST", body, signal: AbortSignal.timeout(75_000) });
-      const answer = (await response.json()) as { reference?: string; code?: string; inAccount?: boolean };
+      const response = await fetch("/api/enquiries", { method: "POST", headers: { "Content-Type": "application/json" }, body, signal: AbortSignal.timeout(75_000) });
+      const answer = (await response.json()) as { reference?: string; code?: string; inAccount?: boolean; pictures?: string[] };
+      // A reference exists only once the database has confirmed that the enquiry is saved
       if (response.ok && answer.reference) {
-        pictures.forEach((p) => URL.revokeObjectURL(p.url));
-        setPictures([]);
+        setVisit(draft.method === "appointment");
         clearDraft();
         moved.current = true;
         setInAccount(answer.inAccount === true);
         setReference(answer.reference);
         code = "";
       } else if (answer.code && answer.code in messages) code = answer.code;
+      if (answer.pictures) markMissing(answer.pictures);
     } catch {
       // Timed out, offline, or an answer we could not read
     }
@@ -169,6 +173,7 @@ export function StitchingForm({ open, accounts, updates, customer, garment, girl
               <li key={text} className="border-line border-t border-dashed py-4">{text}</li>
             ))}
           </ol>
+          {visit && <p className="note mt-6 max-w-[56ch]">Your measuring appointment is a request. It is booked once we confirm the day, time and place with you.</p>}
           <p className="text-muted mt-4">This is an enquiry, not an order. You have paid nothing.</p>
           {accounts && inAccount && <TextLink href="/account" className="mt-6">Follow it in your account</TextLink>}
           {accounts && !inAccount && (
@@ -196,8 +201,7 @@ export function StitchingForm({ open, accounts, updates, customer, garment, girl
             <button
               type="button" className="text-muted min-h-11 cursor-pointer"
               onClick={() => {
-                pictures.forEach((p) => URL.revokeObjectURL(p.url));
-                setPictures([]);
+                pictures.forEach((p) => removePicture(p.id));
                 setErrors({});
                 setDirection(-1);
                 moved.current = true;
@@ -244,7 +248,7 @@ export function StitchingForm({ open, accounts, updates, customer, garment, girl
                   className="pt-7 pb-10"
                 >
                   <h2 ref={arrive} tabIndex={-1} className="display-2 mb-8 outline-none">{current.title}</h2>
-                  <StepPanel step={step} form={{ draft, set, errors }} pictures={pictures} updates={updates} onPictures={setPictures} onEdit={goTo} />
+                  <StepPanel step={step} form={{ draft, set, errors: shown }} pictures={pictures} open={open} updates={updates} onEdit={goTo} />
                 </m.div>
               </AnimatePresence>
             </div>
@@ -269,7 +273,7 @@ export function StitchingForm({ open, accounts, updates, customer, garment, girl
       </div>
 
       <aside aria-label="Your outfit so far" className="hidden lg:col-span-5 lg:block">
-        <div className="sticky top-32"><OutfitBoard draft={draft} /></div>
+        <div className="sticky top-32"><OutfitBoard draft={draft} pictures={pictures} /></div>
       </aside>
     </div>
   );

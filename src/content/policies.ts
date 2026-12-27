@@ -51,10 +51,10 @@ export const privacy: Policy = {
       title: "What we collect, and why",
       list: [
         "Your name, mobile number and email, to reply to you and keep you informed about your order.",
-        "Your city and PIN code with an enquiry, to confirm that we deliver there. Your full address only once you place an order.",
+        "The delivery address in your enquiry, to confirm that we deliver there and to send your order. If you ask to be measured in person: where you are and whom to call, to arrange it.",
         "If you create an account: your name, email and, if you add them, your mobile number and address, to show you your enquiries, quotations and orders. Your password is checked by Google Firebase. We never see it.",
         "Garment choices, body measurements and fitting notes, to design, price and stitch your outfit.",
-        "Pictures and notes you upload, to understand the design you want.",
+        "Pictures and notes you add, to understand the design you want. A picture is uploaded when you add it, after you agree. If you remove it before sending, we delete it. If you never send the enquiry, we delete it after about a day.",
         "A scrambled code made from your internet address, for about two hours, to stop automated misuse of the form.",
         "Order and payment records, to run your order and keep the accounts the law requires.",
       ],
@@ -65,7 +65,7 @@ export const privacy: Policy = {
     {
       title: "Your consent",
       text: [
-        "We ask for your consent with a clear action from you, before you send an enquiry. Boxes are never ticked for you.",
+        "We ask for your consent with a clear action from you, before you upload a picture and before you send an enquiry. Boxes are never ticked for you.",
         "You can withdraw consent at any time by writing to [[email]]. We then stop using the information, unless the law requires us to keep it. An order in progress may have to stop if we can no longer use your measurements.",
       ],
     },
@@ -119,7 +119,7 @@ export const privacy: Policy = {
     {
       title: "What this website stores on your device",
       text: [
-        "Your browser remembers whether you chose the light or dark theme, and whether you have already seen the logo animation. While you fill in the custom stitching form, your answers are kept in that browser tab so that a reload does not lose them. They are removed when you send the form or close the tab. Nothing is sent to us until you press Send. If you sign in, a cookie keeps you signed in for up to seven days, or until you sign out. We do not use advertising cookies.",
+        "Your browser remembers whether you chose the light or dark theme, and whether you have already seen the logo animation. While you fill in the custom stitching form, your answers and tiny copies of your pictures are kept in that browser tab so that a reload does not lose them. They are removed when you send the form or close the tab. Your answers are not sent to us until you press Send. Pictures are uploaded when you add them. If you sign in, a cookie keeps you signed in for up to seven days, or until you sign out. We do not use advertising cookies.",
       ],
     },
     complaints,

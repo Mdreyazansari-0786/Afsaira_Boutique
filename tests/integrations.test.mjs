@@ -1,5 +1,6 @@
 // Online payments, messages and couriers, against the built website with local
 // emulators and stand-ins for every outside service. Run with: npm run test:backend
+import { enquiryBody, formAnswers } from "./support/answers.mjs";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, before, beforeEach, test } from "node:test";
@@ -204,17 +205,10 @@ test("messages go only to people who agreed, by the way they chose", async () =>
 });
 
 test("a new enquiry is answered and staff are told, with WhatsApp only when ticked", async () => {
-  const answers = {
-    name: "Meera Sample", phone: "9822222222", email: "", garment: "kurti", garmentOther: "", wearer: "woman", fabric: "own", fabricNote: "", occasion: "festive", occasionOther: "",
-    method: "online", appointmentDate: "", appointmentTime: "", unit: "in", measurements: { bust: "36", waist: "30", hip: "38", shoulder: "14", sleeve: "17", topLength: "42" }, measureNote: "",
-    fit: "regular", notes: "Round neck", region: "delhi-ncr", city: "Delhi", pincode: "110001", date: inDays(30), budget: "", guardian: false, consent: true, understood: true,
-  };
   const sent = async (change) => {
-    const body = new FormData();
-    const id = randomUUID();
-    body.set("id", id);
-    body.set("answers", JSON.stringify({ ...answers, ...change }));
+    const body = enquiryBody({ ...formAnswers, name: "Meera Sample", phone: "9822222222", email: "", ...change });
     const result = await call("POST", "/api/enquiries", body);
+    const { id } = body;
     assert.equal(result.status, 201, result.text);
     return { id, reference: result.reference };
   };

@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { garments, type GarmentId } from "@/content/garments";
 import { occasions as galleryOccasions } from "@/content/gallery-occasions";
-import { measures, units, type MeasureId } from "@/lib/enquiry/options";
+import { measures, type MeasureId } from "@/lib/enquiry/measurements";
+import { units } from "@/lib/enquiry/options";
 import { checkDate, todayInIndia } from "@/lib/enquiry/schema";
 import { deliveryMethods, paymentMethods, stageIds, type OrderStage } from "@/lib/orders/stages";
 import { areaIds, type Area } from "./areas";

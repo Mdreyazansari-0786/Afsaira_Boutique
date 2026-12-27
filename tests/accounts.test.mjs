@@ -1,5 +1,6 @@
 // Accounts, quotations, orders, tracking and appointments, against the built
 // website with the Auth and Firestore emulators. Run with: npm run test:backend
+import { appointmentAnswers, enquiryBody } from "./support/answers.mjs";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, before, test } from "node:test";
@@ -203,7 +204,10 @@ test("tracking shows progress only, and limits guessing", async () => {
 
 test("appointments are requests, belong to one customer, and are limited", async () => {
   const [a, b] = [await person(), await person()];
-  const request = { purpose: "fitting", date: inDays(5), time: "morning", phone: "9876543210", note: "" };
+  const request = { purpose: "fitting", date: inDays(5), time: "morning", where: "", phone: "9876543210", note: "" };
+  assert.ok((await call("POST", "/api/account/appointments", { ...request, purpose: "measurement" }, a)).errors.where);
+  const several = (await call("POST", "/api/account/appointments", { ...request, purpose: "measurement", time: "", date: "" }, a)).errors;
+  assert.deepEqual(Object.keys(several).sort(), ["date", "time", "where"], "everything that is missing is said at once");
   assert.equal((await call("POST", "/api/account/appointments", { ...request, date: inDays(-2) }, a)).status, 422);
   assert.equal((await call("POST", "/api/account/appointments", { ...request, status: "confirmed" }, a)).status, 422);
   const results = [];
@@ -221,24 +225,22 @@ test("appointments are requests, belong to one customer, and are limited", async
 let sender = 0;
 test("an enquiry sent while signed in joins the account, with its appointment", async () => {
   const a = await person();
-  const answers = {
-    name: "Asha Sample", phone: "9876543210", email: "", garment: "kurti", garmentOther: "", wearer: "woman", fabric: "own", fabricNote: "",
-    occasion: "daily", occasionOther: "", method: "appointment", appointmentDate: inDays(9), appointmentTime: "evening", unit: "in", measurements: {},
-    measureNote: "", fit: "regular", notes: "", region: "india", city: "Pune", pincode: "", date: "", budget: "", guardian: false, consent: true, understood: true,
-  };
   const submit = async (cookie) => {
-    const id = randomUUID();
-    const body = new FormData();
-    body.set("id", id);
-    body.set("answers", JSON.stringify(answers));
-    const response = await fetch(`${site}/api/enquiries`, { method: "POST", body, headers: { Origin: site, "X-Forwarded-For": `10.2.0.${++sender}`, ...(cookie && { Cookie: cookie }) } });
-    return { id, ...(await response.json()) };
+    const body = enquiryBody({ ...appointmentAnswers, name: "Asha Sample", phone: "9876543210" });
+    const response = await fetch(`${site}/api/enquiries`, {
+      method: "POST", body: JSON.stringify(body),
+      headers: { "Content-Type": "application/json", Origin: site, "X-Forwarded-For": `10.2.0.${++sender}`, ...(cookie && { Cookie: cookie }) },
+    });
+    return { id: body.id, ...(await response.json()) };
   };
   const mine = await submit(a.cookie);
   assert.equal(mine.inAccount, true);
   assert.equal((await db.collection("enquiries").doc(mine.id).get()).get("customerUid"), a.uid);
   assert.equal((await db.collection("appointments").doc(mine.id).get()).get("customerUid"), a.uid);
   assert.match((await call("GET", "/account", undefined, a)).text, new RegExp(mine.reference));
+  const page = (await call("GET", `/account/enquiries/${mine.id}`, undefined, a)).text;
+  assert.match(page, /Sector 18, near the metro, Noida, 201301/);
+  assert.match(page, /12 Sample Street, Delhi, Delhi, 110001/);
   const guest = await submit("afsaira-session=nonsense");
   assert.equal(guest.inAccount, false);
   assert.equal((await db.collection("enquiries").doc(guest.id).get()).get("customerUid"), null);

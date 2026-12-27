@@ -25,3 +25,14 @@ export async function shrinkPicture(file: File): Promise<Blob | null> {
   }
   return null;
 }
+
+/** A very small copy to show on the page. It is kept in this tab only. */
+export async function thumbnail(blob: Blob): Promise<string> {
+  const source = await createImageBitmap(blob);
+  const scale = Math.min(1, 360 / Math.max(source.width, source.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(source.width * scale));
+  canvas.height = Math.max(1, Math.round(source.height * scale));
+  canvas.getContext("2d")?.drawImage(source, 0, 0, canvas.width, canvas.height);
+  return canvas.toDataURL("image/jpeg", 0.72);
+}

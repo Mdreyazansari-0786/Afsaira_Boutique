@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, before, test } from "node:test";
+import { appointmentAnswers, enquiryBody, formAnswers, inDays } from "./support/answers.mjs";
 import { cloudinaryUrl, startCloudinary } from "./support/cloudinary.mjs";
 import { startSite as start } from "./support/site.mjs";
 
@@ -19,6 +20,7 @@ const services = {
   ENQUIRIES_OPEN: "true",
   FIREBASE_PROJECT_ID: project,
   CLOUDINARY_URL: cloudinaryUrl(CLOUD),
+  CRON_SECRET: "test-cron",
 };
 
 before(async () => {
@@ -31,34 +33,36 @@ after(() => {
   cloud?.server.close();
 });
 
-const soon = new Date(Date.now() + 20 * 864e5).toISOString().slice(0, 10);
-const answers = {
-  name: "Test Customer", phone: "+91 98765 43210", email: "Test@Example.com",
-  garment: "kurti", garmentOther: "ignored", wearer: "woman", fabric: "own", fabricNote: "", occasion: "festive", occasionOther: "",
-  method: "online", appointmentDate: "", appointmentTime: "", unit: "in",
-  measurements: { bust: "36", waist: "30.5", hip: "38", shoulder: "14", sleeve: "17", topLength: "42", skirtLength: "40" }, measureNote: "",
-  fit: "regular", notes: "Round neck", region: "delhi-ncr", city: "Delhi", pincode: "110001", date: soon, budget: "5,000",
-  guardian: false, consent: true, understood: true,
-};
-const jpeg = () => new Blob([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(200)], { type: "image/jpeg" });
+const jpeg = (size = 200) => new Blob([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(size)], { type: "image/jpeg" });
 
 let visitor = 0;
-async function send({ id = randomUUID(), change = {}, pictures = [], extra = {}, headers = {}, from = `10.0.0.${++visitor}`, to = site } = {}) {
-  const body = new FormData();
-  body.set("id", id);
-  body.set("answers", JSON.stringify({ ...answers, ...change }));
-  for (const [key, value] of Object.entries(extra)) body.set(key, value);
-  for (const picture of pictures) body.append("pictures", picture, "a.jpg");
-  const response = await fetch(`${to}/api/enquiries`, { method: "POST", body, headers: { Origin: to, "X-Forwarded-For": from, ...headers } });
+const headersFor = (to, from, more) => ({ Origin: to, "X-Forwarded-For": from, ...more });
+async function send({ id = randomUUID(), base = formAnswers, change = {}, body, headers = {}, from = `10.0.0.${++visitor}`, to = site } = {}) {
+  const response = await fetch(`${to}/api/enquiries`, {
+    method: "POST", body: typeof body === "string" ? body : JSON.stringify({ ...enquiryBody({ ...base, ...change }, id), ...body }),
+    headers: headersFor(to, from, { "Content-Type": "application/json", ...headers }),
+  });
   return { status: response.status, id, ...(await response.json()) };
 }
-const stored = async (id) => {
-  const response = await fetch(`${docs}/enquiries/${id}`, { headers: { Authorization: "Bearer owner" } });
+async function upload({ id = randomUUID(), file = jpeg(), consent = "yes", headers = {}, from = `10.1.0.${++visitor}`, to = site } = {}) {
+  const body = new FormData();
+  body.set("id", id);
+  body.set("consent", consent);
+  if (file) body.set("picture", file, "a.jpg");
+  const response = await fetch(`${to}/api/enquiries/pictures`, { method: "POST", body, headers: headersFor(to, from, headers) });
+  return { status: response.status, sent: id, ...(await response.json()) };
+}
+const takeBack = async (id) =>
+  (await fetch(`${site}/api/enquiries/pictures`, { method: "DELETE", body: JSON.stringify({ id }), headers: headersFor(site, "10.3.0.1", { "Content-Type": "application/json" }) })).status;
+const inCloud = (id) => cloud.uploads.get(`afsaira/enquiries/${id}`);
+const read = async (path) => {
+  const response = await fetch(`${docs}/${path}`, { headers: { Authorization: "Bearer owner" } });
   return response.ok ? (await response.json()).fields : null;
 };
-
+const stored = (id) => read(`enquiries/${id}`);
 test("saves a complete enquiry, tidied, with private pictures", async () => {
-  const result = await send({ pictures: [jpeg(), jpeg()] });
+  const pictures = [(await upload()).id, (await upload()).id];
+  const result = await send({ change: { pictures, pictureConsent: true, instructions: " Call after 5 pm " } });
   assert.equal(result.status, 201);
   assert.match(result.reference, /^AF-[2-9A-Z]{7}$/);
   const doc = await stored(result.id);
@@ -72,9 +76,12 @@ test("saves a complete enquiry, tidied, with private pictures", async () => {
   assert.equal(values.skirtLength, undefined, "measurements of other garments are dropped");
   assert.ok("nullValue" in doc.garment.mapValue.fields.other);
   assert.equal(doc.delivery.mapValue.fields.budgetInRupees.integerValue, "5000");
-  assert.equal(doc.pictures.arrayValue.values.length, 2);
-  const upload = cloud.uploads.get(`afsaira/enquiries/${result.id}/1`);
-  assert.equal(upload.fields.type, "authenticated");
+  assert.equal(doc.delivery.mapValue.fields.line1.stringValue, "12 Sample Street");
+  assert.equal(doc.instructions.stringValue, "Call after 5 pm");
+  assert.deepEqual(doc.pictures.arrayValue.values.map((p) => p.mapValue.fields.publicId.stringValue), pictures.map((id) => `afsaira/enquiries/${id}`));
+  assert.equal(inCloud(pictures[0]).fields.type, "authenticated");
+  assert.equal(await read(`orders/${result.id}`), null, "an enquiry is never an order");
+  assert.equal(await read(`appointments/${result.id}`), null);
 });
 
 test("sending the same enquiry again does not save it twice", async () => {
@@ -91,7 +98,8 @@ test("the server repeats every check", async () => {
   const cases = [
     [{ phone: "12345" }, "phone"], [{ consent: false }, "consent"], [{ understood: false }, "understood"],
     [{ wearer: "girl" }, "guardian"], [{ measurements: { bust: "360" } }, "measurements.bust"], [{ measurements: {} }, "measurements.hip"],
-    [{ garment: "constructor" }, "garment"], [{ fabric: "toString" }, "fabric"], [{ date: "2020-01-01" }, "date"], [{ date: "2027-02-31" }, "date"],
+    [{ line1: "" }, "line1"], [{ state: "" }, "state"], [{ pincode: "" }, "pincode"], [{ fit: "" }, "fit"], [{ unmeasured: true }, "method"],
+    [{ garment: "constructor" }, "garment"], [{ fabric: "toString" }, "fabric"], [{ date: "2020-01-01" }, "date"], [{ date: "2027-02-31" }, "date"], [{ pictures: [randomUUID()] }, "pictureConsent"], [{ pictures: ["../x"], pictureConsent: true }, "form"],
     [{ method: "appointment" }, "appointmentDate"], [{ name: "x".repeat(81) }, "form"], [{ price: 1 }, "form"], [{ status: "approved" }, "form"],
     [{ measurements: { bust: "36", hack: "1" } }, "form"], [{ email: "nope" }, "email"], [{ budget: "-5" }, "budget"],
   ];
@@ -103,41 +111,123 @@ test("the server repeats every check", async () => {
   }
 });
 
-test("a girl's enquiry with a guardian, by appointment, is accepted", async () => {
-  const result = await send({ change: { wearer: "girl", guardian: true, method: "appointment", appointmentDate: soon, appointmentTime: "morning" } });
+const garments = {
+  blouse: ["bust", "underbust", "waist", "shoulder", "sleeve", "upperArm", "blouseLength"],
+  kurti: ["bust", "waist", "hip", "shoulder", "sleeve", "topLength"],
+  suit: ["bust", "waist", "hip", "shoulder", "sleeve", "topLength", "bottomWaist", "bottomLength"],
+  salwar: ["bottomWaist", "hip", "bottomLength", "ankle"],
+  palazzo: ["bottomWaist", "hip", "bottomLength"],
+  lehenga: ["bust", "underbust", "waist", "shoulder", "sleeve", "blouseLength", "bottomWaist", "hip", "skirtLength"],
+  gown: ["bust", "waist", "hip", "shoulder", "sleeve", "gownLength"],
+};
+const sizes = {
+  bust: "36", underbust: "31", waist: "30", hip: "38", shoulder: "14", sleeve: "17", upperArm: "11", blouseLength: "15", topLength: "42",
+  bottomWaist: "31", bottomLength: "38", ankle: "14", skirtLength: "41", gownLength: "56",
+};
+for (const [garment, needed] of Object.entries(garments)) {
+  test(`a ${garment} has its own measurements`, async () => {
+    const without = await send({ change: { garment, measurements: {} } });
+    assert.deepEqual(Object.keys(without.errors).sort(), needed.map((id) => `measurements.${id}`).sort());
+    // Everything is sent, and only this garment's own fields are saved
+    const saved = await stored((await send({ change: { garment, measurements: sizes } })).id);
+    const kept = Object.keys(saved.measurement.mapValue.fields.values.mapValue.fields);
+    assert.ok(needed.every((id) => kept.includes(id)));
+    assert.ok(garment !== "salwar" || !kept.includes("bust"));
+    assert.ok(!["kurti", "blouse", "gown"].includes(garment) || !kept.includes("bottomLength"));
+  });
+}
+
+test("limits follow the unit", async () => {
+  const cm = Object.fromEntries(garments.palazzo.map((id) => [id, "95"]));
+  assert.equal((await send({ change: { garment: "palazzo", unit: "cm", measurements: cm } })).status, 201);
+  assert.match((await send({ change: { garment: "palazzo", measurements: cm } })).errors["measurements.bottomWaist"], /14 to 70 inches/);
+});
+
+test("an appointment is saved as a request, with day, time, place and contact", async () => {
+  const missing = await send({ base: appointmentAnswers, change: { appointmentDate: "", appointmentTime: "", visitAddress: "", visitCity: "", visitPincode: "12", visitContact: "other" } });
+  assert.deepEqual(Object.keys(missing.errors).sort(), ["appointmentDate", "appointmentTime", "visitAddress", "visitCity", "visitName", "visitPhone", "visitPincode"]);
+  const result = await send({ base: appointmentAnswers, change: { wearer: "girl", guardian: true, visitContact: "other", visitName: "Rani", visitPhone: "9811111111" } });
   assert.equal(result.status, 201);
   const doc = await stored(result.id);
   assert.equal(doc.consent.mapValue.fields.guardian.booleanValue, true);
   assert.equal(doc.measurement.mapValue.fields.values, undefined);
+  const visit = await read(`appointments/${result.id}`);
+  assert.equal(visit.status.stringValue, "requested");
+  assert.ok("nullValue" in visit.confirmed);
+  assert.equal(visit.preferredDate.stringValue, inDays(9));
+  assert.equal(visit.preferredTime.stringValue, "evening");
+  assert.equal(visit.where.stringValue, "Sector 18, near the metro, Noida, 201301");
+  assert.equal(visit.customer.mapValue.fields.phone.stringValue, "+919811111111");
 });
 
-test("refuses files that are not pictures, too many, or too large", async () => {
-  assert.equal((await send({ pictures: [new Blob(["<svg onload=alert(1)>"], { type: "image/jpeg" })] })).code, "bad-picture");
-  assert.equal((await send({ pictures: Array.from({ length: 6 }, jpeg) })).status, 400);
-  assert.equal((await send({ pictures: [new Blob([Buffer.from([0xff, 0xd8, 0xff]), Buffer.alloc(900_000)])] })).code, "bad-picture");
-  assert.equal((await send({ pictures: [new Blob([Buffer.alloc(4_400_000)])] })).status, 413);
+test("pictures need consent, and must really be pictures of a sensible size", async () => {
+  assert.equal((await upload({ consent: "" })).code, "no-consent");
+  assert.equal((await upload({ file: new Blob(["<svg onload=alert(1)>"], { type: "image/jpeg" }) })).code, "bad-picture");
+  assert.equal((await upload({ file: jpeg(805_000) })).status, 413);
+  assert.equal((await upload({ file: jpeg(4_000_000) })).status, 413);
+  assert.equal((await upload({ file: null })).status, 400);
+  assert.equal((await upload({ id: "../../users/1" })).status, 400);
+  assert.equal((await upload({ headers: { Origin: "https://evil.example" } })).status, 403);
+  const answer = await upload();
+  assert.equal(answer.status, 201);
+  assert.ok(!/cloudinary|test-key|test-secret|localhost/.test(JSON.stringify(answer)), "nothing about the storage is told");
+  const six = [];
+  for (let i = 0; i < 6; i++) six.push((await upload()).id);
+  assert.ok((await send({ change: { pictures: six, pictureConsent: true } })).errors.pictures);
+});
+
+test("a picture that storage refuses is not called uploaded, and can be tried again", async () => {
+  cloud.failing = true;
+  const id = randomUUID();
+  const failed = await upload({ id });
+  assert.deepEqual([failed.status, failed.code, failed.id], [502, "not-saved", undefined]);
+  assert.equal(await read(`uploads/${id}`), null);
+  const refused = await send({ change: { pictures: [id], pictureConsent: true } });
+  assert.deepEqual([refused.status, refused.code, refused.pictures], [409, "missing-pictures", [id]]);
+  assert.equal(await stored(refused.id), null, "nothing is saved without its pictures");
+  cloud.failing = false;
+  assert.equal((await upload({ id })).status, 201);
+  assert.equal((await upload({ id })).status, 201, "sending it twice is harmless");
+  assert.equal((await send({ id: refused.id, change: { pictures: [id], pictureConsent: true } })).status, 201);
+});
+
+test("a picture belongs to one enquiry, and can be taken back only before that", async () => {
+  const [kept, unwanted] = [(await upload()).id, (await upload()).id];
+  assert.equal(await takeBack(unwanted), 200);
+  assert.equal(inCloud(unwanted), undefined);
+  assert.equal(await takeBack(unwanted), 404);
+  const first = await send({ change: { pictures: [kept], pictureConsent: true } });
+  assert.equal(first.status, 201);
+  assert.equal(await takeBack(kept), 404);
+  assert.ok(inCloud(kept));
+  assert.equal((await upload({ id: kept })).code, "used");
+  assert.equal((await send({ change: { pictures: [kept], pictureConsent: true } })).code, "missing-pictures");
+});
+
+test("pictures whose enquiry is never sent are deleted after a day", async () => {
+  const [old, fresh, sent] = [(await upload()).id, (await upload()).id, (await upload()).id];
+  assert.equal((await send({ change: { pictures: [sent], pictureConsent: true } })).status, 201);
+  const age = async (id) => {
+    const body = JSON.stringify({ fields: { expiresAt: { timestampValue: new Date(Date.now() - 1000).toISOString() } } });
+    await fetch(`${docs}/uploads/${id}?updateMask.fieldPaths=expiresAt`, { method: "PATCH", body, headers: { Authorization: "Bearer owner", "Content-Type": "application/json" } });
+  };
+  await age(old);
+  await age(sent);
+  assert.equal((await fetch(`${site}/api/cron`, { headers: { Authorization: `Bearer ${services.CRON_SECRET}` } })).status, 200);
+  assert.equal(inCloud(old), undefined);
+  assert.equal(await read(`uploads/${old}`), null);
+  assert.ok(inCloud(fresh));
+  assert.ok(inCloud(sent), "a picture in an enquiry is never cleaned up");
 });
 
 test("refuses other websites, automated senders and broken requests", async () => {
   assert.equal((await send({ headers: { Origin: "https://evil.example" } })).status, 403);
-  assert.equal((await send({ extra: { company: "Bot Ltd" } })).status, 400);
+  assert.equal((await send({ body: { company: "Bot Ltd" } })).status, 400);
+  assert.equal((await send({ body: { status: "approved" } })).status, 400);
   assert.equal((await send({ id: "../../users/1" })).status, 400);
-  assert.equal((await send({ extra: { answers: "{" } })).status, 400);
-  const plain = await fetch(`${site}/api/enquiries`, { method: "POST", body: "hello", headers: { Origin: site } });
-  assert.equal(plain.status, 400);
+  assert.equal((await send({ body: "{" })).status, 400);
+  assert.equal((await send({ headers: { "Content-Type": "text/plain" } })).status, 400);
   assert.equal((await fetch(`${site}/api/enquiries`)).status, 405);
-});
-
-test("if a picture fails, nothing is saved, the rest is removed, and a retry works", async () => {
-  cloud.failFrom = 2;
-  const id = randomUUID();
-  const failed = await send({ id, pictures: [jpeg(), jpeg()] });
-  assert.equal(failed.status, 502);
-  assert.equal(failed.reference, undefined);
-  assert.equal(await stored(id), null);
-  assert.ok(cloud.removed.includes(`afsaira/enquiries/${id}/1`));
-  cloud.failFrom = Infinity;
-  assert.equal((await send({ id, pictures: [jpeg(), jpeg()] })).status, 201);
 });
 
 test("limits repeated enquiries from one connection", async () => {
@@ -155,6 +245,7 @@ test("while booking is closed nothing is accepted and the page says so", async (
     const result = await send({ to: "http://localhost:3197" });
     assert.deepEqual([result.status, result.code], [503, "closed"]);
     assert.equal(await stored(result.id), null);
+    assert.equal((await upload({ to: "http://localhost:3197" })).code, "closed");
     assert.match(await (await fetch("http://localhost:3197/custom-stitching")).text(), /not switched on yet/);
   } finally {
     child.removeAllListeners("exit");

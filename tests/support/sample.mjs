@@ -31,7 +31,8 @@ export async function addEnquiry(id, { customerUid = null, reference, status = "
     occasion: { type: occasion, other: null },
     measurement: { method: "online", unit: "in", values: { bust: 36, waist: 30, hip: 38 }, note: null },
     design: { fit: "regular", notes: "A round neck, elbow sleeves and a light border." },
-    delivery: { region: "delhi-ncr", city: "Delhi", pincode: "110001", neededBy: inDays(45), budgetInRupees: 25000 },
+    delivery: { region: "delhi-ncr", line1: "12 Sample Street", line2: "", city: "Delhi", state: "Delhi", pincode: "110001", neededBy: inDays(45), budgetInRupees: 25000 },
+    instructions: null,
     consent: { privacy: true, enquiryNotOrder: true, guardian: null, policy: "draft" },
     pictures, createdAt: ago(days), updatedAt: ago(days), ...rest,
   });

@@ -1,7 +1,8 @@
 import "server-only";
 import { Timestamp, type DocumentSnapshot } from "firebase-admin/firestore";
 import type { ActionData } from "@/lib/admin/shapes";
-import { garmentMeasures, garmentChoices, measures, units, type GarmentChoice, type MeasureId, type Unit } from "@/lib/enquiry/options";
+import { measurementsOf, measures, type MeasureId, type MeasureValues } from "@/lib/enquiry/measurements";
+import { dayTimes, units, type Unit } from "@/lib/enquiry/options";
 import { indianMobile, todayInIndia } from "@/lib/enquiry/schema";
 import { appointmentPurposes, appointmentStatuses, enquiryStatus, enquiryStatuses, type EnquiryStatus } from "@/lib/orders/stages";
 import { aboutEnquiry, aboutVisit, queue } from "../messages/queue";
@@ -32,7 +33,7 @@ export function measuredBy(doc: DocumentSnapshot) {
 /** The customer's answers, headed for staff instead of for the customer. */
 export const answers = (doc: DocumentSnapshot) => describe(doc).map(([title, answer]) => [title.replace("Your ", "Their "), answer] as const);
 
-type Measured = { unit: Unit; values: Partial<Record<MeasureId, number>>; note: string | null; at: Timestamp; by: string };
+type Measured = { unit: Unit; values: MeasureValues; note: string | null; at: Timestamp; by: string };
 
 const row = (doc: DocumentSnapshot) => {
   const status = enquiryStatus(doc.get("status"));
@@ -110,9 +111,7 @@ export async function getEnquiryForStaff(id: string) {
   const [quotes, order, visit] = await Promise.all([doc.ref.collection("quotations").get(), orders().doc(id).get(), appointments().doc(id).get()]);
   const measured = (doc.get("measured") as Measured | undefined) ?? null;
   const garment = doc.get("garment.type") as string;
-  const known = (garmentChoices as readonly string[]).includes(garment) ? (garment as GarmentChoice) : "other";
-  const { need, extra } = garmentMeasures[known];
-  const home = doc.get("measurement") as { method: string; unit?: Unit; values?: Partial<Record<MeasureId, number>> };
+  const home = doc.get("measurement") as { method: string; unit?: Unit; values?: MeasureValues };
   const status = enquiryStatus(doc.get("status"));
   return {
     ...row(doc),
@@ -135,12 +134,13 @@ export async function getEnquiryForStaff(id: string) {
       .sort((a, b) => b.number - a.number),
     hasOrder: order.exists,
     inPerson: home.method === "appointment",
+    hasOwnFigures: Boolean(home.values && Object.keys(home.values).length),
     visit: visit.exists ? { status: label(appointmentStatuses, visit.get("status")), open: visit.get("status") === "requested" } : null,
     measured: measuredBy(doc),
     /** What the measuring form starts with. */
     toMeasure: {
       unit: measured?.unit ?? home.unit ?? "in",
-      fields: [...need, ...extra].map((key) => ({ id: key, label: measures[key].label, hint: measures[key].hint, value: String(measured?.values[key] ?? home.values?.[key] ?? "") })),
+      fields: measurementsOf(garment).all.map((key) => ({ id: key, label: measures[key].label, hint: measures[key].hint, value: String(measured?.values[key] ?? home.values?.[key] ?? "") })),
     },
   };
 }
@@ -244,6 +244,11 @@ export async function saveUsualTerms(staff: Staff, data: ActionData<"quotation.u
   return "saved";
 }
 
+const window = (id: unknown) => {
+  const time = dayTimes[id as keyof typeof dayTimes];
+  return time ? `${time.label.toLowerCase()} (${time.text.replace(/^\D/, (c) => c.toLowerCase())})` : "";
+};
+
 const visitRow = (doc: DocumentSnapshot) => {
   const confirmed = doc.get("confirmed") as { date: string; time: string; place: string } | null;
   return {
@@ -253,7 +258,9 @@ const visitRow = (doc: DocumentSnapshot) => {
     name: doc.get("customer.name") as string,
     phone: doc.get("customer.phone") as string,
     purpose: label(appointmentPurposes, doc.get("purpose")),
-    asked: { date: doc.get("preferredDate") as string, time: { morning: "morning", afternoon: "afternoon", evening: "evening" }[doc.get("preferredTime") as string] ?? "" },
+    asked: { date: doc.get("preferredDate") as string, time: window(doc.get("preferredTime")) },
+    /** Where the customer is, for a measuring appointment. */
+    where: (doc.get("where") as string | null | undefined) ?? null,
     confirmed,
     note: (doc.get("note") as string | null) ?? null,
     status: doc.get("status") as keyof typeof appointmentStatuses,

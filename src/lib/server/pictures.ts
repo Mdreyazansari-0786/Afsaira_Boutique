@@ -13,9 +13,8 @@ export function isPicture(bytes: Buffer) {
 
 export type StoredPicture = { publicId: string; width: number; height: number; bytes: number; format: string };
 
-const folder = (enquiryId: string) => `afsaira/enquiries/${enquiryId}`;
-
-function storeOne(bytes: Buffer, enquiryId: string, index: number) {
+/** Stores a customer's picture. The id is also its file name, so sending it again changes nothing. */
+export function storePrivatePicture(bytes: Buffer, id: string) {
   return new Promise<StoredPicture>((resolve, reject) => {
     const done = (error: unknown, result?: UploadApiResponse) => {
       if (error || !result) return reject(error ?? new Error("No answer from Cloudinary"));
@@ -27,11 +26,11 @@ function storeOne(bytes: Buffer, enquiryId: string, index: number) {
           // Private: opens only through a signed link made on the server
           type: "authenticated",
           resource_type: "image",
-          public_id: `${folder(enquiryId)}/${index + 1}`,
+          public_id: `afsaira/enquiries/${id}`,
           allowed_formats: ["jpg", "png", "webp"],
           // Saved again at a sensible size, which also drops hidden details such as location
           transformation: [{ width: 2000, height: 2000, crop: "limit" }],
-          overwrite: true,
+          overwrite: false,
           timeout: 25_000,
         },
         done,
@@ -40,22 +39,8 @@ function storeOne(bytes: Buffer, enquiryId: string, index: number) {
   });
 }
 
-/** Stores all pictures, or none: if one fails, the others are taken back. */
-export async function storePictures(files: Buffer[], enquiryId: string) {
-  const results = await Promise.allSettled(files.map((bytes, i) => storeOne(bytes, enquiryId, i)));
-  const stored = results.flatMap((r) => (r.status === "fulfilled" ? [r.value] : []));
-  const failed = results.find((r) => r.status === "rejected");
-  if (failed) {
-    await removePictures(stored);
-    throw failed.reason;
-  }
-  return stored;
-}
-
-export async function removePictures(stored: StoredPicture[]) {
-  await Promise.allSettled(
-    stored.map((p) => pictures.uploader.destroy(p.publicId, { type: "authenticated", resource_type: "image", invalidate: true })),
-  );
+export async function removePrivatePicture(publicId: string) {
+  await pictures.uploader.destroy(publicId, { type: "authenticated", resource_type: "image", invalidate: true });
 }
 
 /** Pictures for the public website: the gallery and the catalogue. */

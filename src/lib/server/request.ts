@@ -41,10 +41,25 @@ export async function readRaw(request: Request, most = 200_000) {
   return text.length > most ? null : text;
 }
 
-export async function readJson(request: Request) {
+/** Reads a form with a file, giving up as soon as it is larger than allowed. Null when it cannot be read. */
+export async function readForm(request: Request, most: number): Promise<FormData | "too-large" | null> {
+  if (Number(request.headers.get("content-length") ?? 0) > most) return "too-large";
+  const type = request.headers.get("content-type") ?? "";
+  if (!type.startsWith("multipart/form-data") || !request.body) return null;
+  const parts: Uint8Array[] = [];
+  let size = 0;
+  for await (const part of request.body as unknown as AsyncIterable<Uint8Array>) {
+    size += part.length;
+    if (size > most) return "too-large";
+    parts.push(part);
+  }
+  return new Response(Buffer.concat(parts), { headers: { "Content-Type": type } }).formData().catch(() => null);
+}
+
+export async function readJson(request: Request, most = 10_000) {
   if (!request.headers.get("content-type")?.startsWith("application/json")) return undefined;
   const text = await request.text();
-  if (text.length > 10_000) return undefined;
+  if (text.length > most) return undefined;
   try {
     return JSON.parse(text) as unknown;
   } catch {

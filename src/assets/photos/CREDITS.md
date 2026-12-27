@@ -35,6 +35,7 @@ Free stock photographs, used as samples. None show AFSAIRA's work.
 | measuring.webp | https://www.pexels.com/photo/9852970/ |
 | palazzo-cream.webp | https://www.pexels.com/photo/20788494/ |
 | parcel.webp | https://www.pexels.com/photo/20192214/ |
+| salwar-cream.webp | https://www.pexels.com/photo/33356916/ |
 | silk-paisley.webp | https://www.pexels.com/photo/5439054/ |
 | suit-blue-cotton.webp | https://www.pexels.com/photo/15613165/ |
 | suit-blue.webp | https://www.pexels.com/photo/36325954/ |

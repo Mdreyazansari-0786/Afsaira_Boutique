@@ -33,6 +33,7 @@ function Visit({ visit: v }: { visit: VisitRow }) {
           <h3 className="font-serif text-xl">{v.purpose}: {v.name}</h3>
           <p className="font-medium">{v.confirmed ? `${formatDay(v.confirmed.date)}, ${v.confirmed.time}` : `Asked for ${formatDay(v.asked.date)}, ${v.asked.time}`}</p>
           {v.confirmed && <p>{v.confirmed.place}</p>}
+          {v.where && <p className="text-muted break-words">Customer is at: {v.where}</p>}
           <p className="mt-1"><Call phone={v.phone} /></p>
           {v.enquiryId && <p className="mt-1"><Link href={`/admin/enquiries/${v.enquiryId}`} className="stitch-link" data-on="">Enquiry {v.reference}</Link></p>}
           {v.note && <p className="text-muted mt-2 break-words whitespace-pre-line">{v.note}</p>}

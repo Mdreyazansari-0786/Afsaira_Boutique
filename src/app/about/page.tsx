@@ -92,9 +92,9 @@ export default function AboutPage() {
               />
             </li>
           ))}
-          <li className="border-line flex flex-col justify-end border-t border-dashed pt-6 sm:border-t-0 sm:pt-0">
+          <li className="border-line col-span-full border-t border-dashed pt-8">
             <h3 className="display-3">{about.other.title}</h3>
-            <p className="text-muted mt-2 max-w-[28ch]">{about.other.text}</p>
+            <p className="text-muted mt-2 max-w-[48ch]">{about.other.text}</p>
             <TextLink href={stitchingLink("other")} className="mt-2">{about.other.link}</TextLink>
           </li>
         </ul>

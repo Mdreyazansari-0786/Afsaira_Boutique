@@ -101,7 +101,7 @@ export default async function EnquiryPage({ params }: PageProps<"/admin/enquirie
             {measured ? (
               <Measured measured={measured} />
             ) : (
-              <p>{enquiry.inPerson ? `${firstName} asked to be measured in person.${enquiry.visit ? ` Appointment: ${enquiry.visit.status.toLowerCase()}.` : ""}` : `${firstName} measured at home. The figures are under "What they asked for". Check them before cutting.`}</p>
+              <p>{enquiry.inPerson ? `${firstName} asked to be measured in person.${enquiry.visit ? ` Appointment: ${enquiry.visit.status.toLowerCase()}.` : ""}${enquiry.hasOwnFigures ? " They also sent their own figures, which are filled in below to compare." : ""}` : `${firstName} measured at home. The figures are under "What they asked for". Check them before cutting.`}</p>
             )}
             <div className="mt-6">
               <Fold label={measured ? "Correct the measurements" : enquiry.inPerson ? "Enter the measurements" : "Check and save the measurements"}>

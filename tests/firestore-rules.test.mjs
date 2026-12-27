@@ -38,7 +38,7 @@ test("Firestore rules", async (t) => {
     assert.equal(await call(null, "GET", "enquiries/one"), 403);
     assert.equal(await call(null, "GET", "enquiries"), 403);
   });
-  const kinds = ["enquiries/one", "enquiries/one/quotations/q1", "orders/one", "appointments/one", "customers/asha"];
+  const kinds = ["uploads/one", "enquiries/one", "enquiries/one/quotations/q1", "orders/one", "appointments/one", "customers/asha"];
   await t.test("a customer reads nothing directly, not even their own records", async () => {
     for (const path of [...kinds, "enquiries/guest", "enquiries"]) {
       assert.equal(await call(asha, "GET", path), 403, path);

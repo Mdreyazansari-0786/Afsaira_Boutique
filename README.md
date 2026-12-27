@@ -33,7 +33,8 @@ Copy `.env.example` to `.env.local` to change settings. Never commit real keys.
 | Gallery and catalogue | on the website, under `/admin`. The samples are in `src/content/gallery.ts` |
 | About and Contact: wording, pictures, your story and portraits | `src/content/pages.ts` |
 | Custom stitching form: wording and pictures | `src/content/stitching-form.ts`, `src/content/garment-photos.ts` |
-| Custom stitching form: choices, measurements and limits | `src/lib/enquiry/options.ts` |
+| Custom stitching form: choices and picture limits | `src/lib/enquiry/options.ts` |
+| Measurements each garment needs | `src/lib/enquiry/measurements.ts` |
 | Policies | `src/content/policies.ts` |
 | Accounts and tracking: wording and pictures | `src/content/account.ts` |
 | Wording of automatic emails and WhatsApp messages | `src/content/messages.ts` |
@@ -63,8 +64,8 @@ Every page is built from the same parts. To see them all, run `npm run dev` and 
 - `src/components/home`: one file per homepage section.
 - `src/components/three-d`: the turning gold logo (`emblem`), the ring of photographs in the design gallery (`photo-ring`), the floating photographs (`photo-stack`) and an order's progress (`stage-flow`). They use CSS 3D, so they work without WebGL.
 - `data-tilt` on an element makes it lean towards the pointer (`src/components/motion/tilt-effects.tsx`).
-- `src/components/stitching`: the nine-step form. `src/lib/enquiry` holds its rules, shared by the browser and the server.
-- `src/app/api/enquiries` and `src/lib/server`: receive, check and save enquiries.
+- `src/components/stitching`: the ten-step form. `src/lib/enquiry` holds its rules, shared by the browser and the server.
+- `src/app/api/enquiries` and `src/lib/server`: receive, check and save enquiries. Pictures arrive one by one at `src/app/api/enquiries/pictures` and are kept by `src/lib/server/uploads.ts`: privately, and for a day only unless an enquiry uses them.
 - `src/components/account`, `src/app/account`: sign-in and the customer's pages. `src/lib/server/session.ts` decides who is signed in, and `src/lib/server/orders.ts` holds everything a customer may see or change.
 - `src/app/admin`, `src/components/admin`: the staff area. `src/lib/server/admin/staff.ts` decides who may open what, on every request. Every change goes through `src/app/api/admin/actions/route.ts`, which lists each action with the access it needs, and is checked by `src/lib/admin/shapes.ts`.
 - `src/lib/server/settings.ts`: which outside services are switched on. Each stays off until its own switch and every key it needs are set.
@@ -89,7 +90,7 @@ Follow steps 1 to 5 under [Go live](#go-live), then:
 1. Finish and publish the Privacy Policy (see below), because customers agree to it when they send the form.
 2. Set `ENQUIRIES_OPEN=true` and deploy again. Send one test enquiry and check that it appears in `/admin`.
 
-Pictures are stored privately in Cloudinary under `afsaira/enquiries`. Each visitor can send five enquiries an hour, counted by the address the hosting provider reports in `X-Forwarded-For`; if you host behind your own proxy, make sure it replaces that header instead of adding to it. Until email alerts are on, check `/admin` for new enquiries.
+Pictures are stored privately in Cloudinary under `afsaira/enquiries`. Those whose enquiry is never sent are deleted after a day by the scheduled job, and whenever another picture arrives. Each visitor can send five enquiries and 40 pictures an hour, counted by the address the hosting provider reports in `X-Forwarded-For`; if you host behind your own proxy, make sure it replaces that header instead of adding to it. Until email alerts are on, check `/admin` for new enquiries.
 
 ## Open accounts and tracking
 
@@ -244,6 +245,6 @@ The four policies have not been reviewed by a lawyer. Text in `[[double brackets
 
 ## Status
 
-Built: foundation and homepage (Phase 1); About, collections, gallery, contact and draft policies (Phase 2); 3D design, custom stitching form and enquiry storage (Phase 3); customer accounts, quotation approval, order tracking and appointment requests (Phase 4); admin area (Phase 5); online payment, automatic messages, courier booking and launch preparation (Phase 6). Since then: the design system, and the new homepage with the campaign photograph.
+Built: foundation and homepage (Phase 1); About, collections, gallery, contact and draft policies (Phase 2); 3D design, custom stitching form and enquiry storage (Phase 3); customer accounts, quotation approval, order tracking and appointment requests (Phase 4); admin area (Phase 5); online payment, automatic messages, courier booking and launch preparation (Phase 6). Since then: the design system, the new homepage with the campaign photograph, the redesigned customer pages, and the ten-step booking form with a measurement list for each garment and picture uploads that show their progress.
 
 Not ready for customers yet. Payments, messages and couriers have been tested only against stand-ins, never with real accounts. Follow "Go live" above, and test each service with its real account, before opening it.

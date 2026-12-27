@@ -90,12 +90,18 @@ export const lookupShape = z.strictObject({
 export const appointmentShape = z
   .strictObject({
     purpose: z.enum(Object.keys(appointmentPurposes) as [keyof typeof appointmentPurposes], "Choose what it is for."),
-    date: z.string().max(10),
+    date: z.string().max(10).superRefine((date, ctx) => checkDate(date, "date", (_, message) => ctx.addIssue({ code: "custom", message }))),
     time: z.enum(Object.keys(dayTimes) as [keyof typeof dayTimes], "Choose a time of day."),
+    /** Where the customer is. Needed to measure someone in person. */
+    where: text(200),
     phone: mobile,
     note: text(500),
   })
-  .superRefine((value, ctx) => checkDate(value.date, "date", (field, message) => ctx.addIssue({ code: "custom", path: [field], message })));
+  .refine((value) => value.purpose !== "measurement" || value.where.length >= 4, {
+    path: ["where"], error: "Tell us your area and city.",
+    // Said together with the other messages, not only once they are gone
+    when: ({ value }) => typeof (value as { where?: unknown } | null)?.where === "string",
+  });
 
 /** Messages by field name, the first one for each. */
 export function fieldErrors(error: z.ZodError) {

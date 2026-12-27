@@ -9,7 +9,7 @@ import { todayInIndia } from "@/lib/enquiry/schema";
 import { appointmentPurposes } from "@/lib/orders/stages";
 import { explain, focusFirstError, send } from "./send";
 
-const empty = { purpose: "", date: "", time: "", note: "" };
+const empty = { purpose: "", date: "", time: "", where: "", note: "" };
 
 export function AppointmentForm({ phone }: { phone: string }) {
   const router = useRouter();
@@ -59,7 +59,8 @@ export function AppointmentForm({ phone }: { phone: string }) {
     >
       {choices("purpose", "What is it for?", appointmentPurposes, "sm:grid-cols-3")}
       <Field name="date" label="Day that suits you" type="date" min={todayInIndia()} value={values.date} error={errors.date} onChange={(v) => change("date", v)} className="max-w-xs" />
-      {choices("time", "Time of day", dayTimes, "grid-cols-3")}
+      {choices("time", "Time of day", dayTimes, "sm:grid-cols-3")}
+      <Field name="where" label="Where are you?" hint="Your area and city. We confirm the place together with the time." optional={values.purpose !== "measurement"} autoComplete="street-address" maxLength={200} value={values.where} error={errors.where} onChange={(v) => change("where", v)} />
       <Field name="phone" label="Mobile number" hint="We contact you here to confirm." type="tel" inputMode="tel" autoComplete="tel" maxLength={20} value={values.phone} error={errors.phone} onChange={(v) => change("phone", v)} className="max-w-xs" />
       <Field name="note" label="Anything we should know" optional rows={3} maxLength={500} value={values.note} error={errors.note} onChange={(v) => change("note", v)} />
       <div>

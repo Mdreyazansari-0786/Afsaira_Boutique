@@ -1,9 +1,8 @@
 import "server-only";
 import { FieldValue, Timestamp, type DocumentSnapshot, type Transaction } from "firebase-admin/firestore";
 import { privacy, terms } from "@/content/policies";
-import {
-  dayTimes, fabrics, fits, garmentLabel, measures, methods, occasions, regions, units, wearers, type MeasureId,
-} from "@/lib/enquiry/options";
+import { measures, type MeasureId } from "@/lib/enquiry/measurements";
+import { dayTimes, fabrics, fits, garmentLabel, methods, occasions, regions, units, wearers } from "@/lib/enquiry/options";
 import { todayInIndia, type Enquiry } from "@/lib/enquiry/schema";
 import { quotationShape, type Address, type Answer, type Quotation } from "@/lib/orders/schema";
 import {
@@ -67,22 +66,31 @@ export function describe(doc: DocumentSnapshot): [string, string][] {
     ["Fabric", label(fabrics, e.fabric.source)],
     ["About the fabric", e.fabric.note],
     ["Occasion", e.occasion.other || label(occasions, e.occasion.type)],
-    ["Measuring", label(methods, m.method)],
-    ...(m.method === "online"
-      ? [
-          ...(Object.entries(m.values) as [MeasureId, number][]).map(
-            ([id, value]) => [measures[id]?.label ?? id, `${value} ${label(units, m.unit).toLowerCase()}`] as [string, string],
-          ),
-          ["About the measurements", m.note] as [string, string | null],
-        ]
-      : []),
     ["Fit", label(fits, e.design.fit)],
-    ["Your notes", e.design.notes],
-    ["Deliver to", [label(regions, e.delivery.region), e.delivery.city, e.delivery.pincode].filter(Boolean).join(", ")],
+    ["Your design", e.design.notes],
+    ["Measuring", label(methods, m.method)],
+    ...(m.method === "appointment"
+      ? ([
+          ["Day asked for", m.preferredDate && `${formatDay(m.preferredDate)}, ${label(dayTimes, m.preferredTime).toLowerCase()}`],
+          ["Your location", m.where],
+          ["Whom to call", m.contact && `${m.contact.name}, ${m.contact.phone}`],
+        ] as [string, string | undefined][])
+      : []),
+    ...((Object.entries(m.values ?? {}) as [MeasureId, number][]).map(([id, value]) => [measures[id]?.label ?? id, `${value} ${label(units, m.unit).toLowerCase()}`] as [string, string])),
+    ["About the measurements", m.note],
+    ["Deliver to", [e.delivery.line1, e.delivery.line2, e.delivery.city, e.delivery.state, e.delivery.pincode].filter(Boolean).join(", ")],
+    ["Delivery area", label(regions, e.delivery.region)],
     ["Needed by", e.delivery.neededBy && formatDay(e.delivery.neededBy)],
     ["Budget", e.delivery.budgetInRupees ? formatRupees(e.delivery.budgetInRupees) : null],
+    ["Your instructions", e.instructions],
   ];
   return rows.filter((row): row is [string, string] => Boolean(row[1]));
+}
+
+function deliverTo(doc: DocumentSnapshot) {
+  const { customer, delivery: d } = doc.data() as Enquiry;
+  // Enquiries sent before the form asked for a full address have only the city
+  return { name: customer.name, phone: customer.phone, line1: d.line1 ?? "", line2: d.line2 ?? "", city: d.city, state: d.state ?? "", pincode: d.pincode ?? "" };
 }
 
 export const formatRupees = (amount: number) =>
@@ -176,6 +184,8 @@ export async function getEnquiry(uid: string, id: string) {
     state: stateOf(status, order),
     whatsapp: doc.get("consent.whatsapp") === true,
     details: describe(doc),
+    /** Where they asked for it to be sent, to start the address with when they approve. */
+    deliverTo: deliverTo(doc),
     pictures: ((doc.get("pictures") as unknown[] | undefined) ?? []).length,
     quotations,
     order: order.exists
@@ -342,7 +352,7 @@ const MAX_OPEN_REQUESTS = 3;
 /** Saves a request. It is not a booking until staff confirm it. */
 export async function requestAppointment(
   customer: Customer,
-  request: { purpose: string; date: string; time: string; phone: string; note: string },
+  request: { purpose: string; date: string; time: string; where: string; phone: string; note: string },
 ) {
   return database().runTransaction(async (t) => {
     const open = await t.get(appointments().where("customerUid", "==", customer.uid));
@@ -357,6 +367,7 @@ export async function requestAppointment(
       purpose: request.purpose,
       preferredDate: request.date,
       preferredTime: request.time,
+      where: request.where || null,
       note: request.note || null,
       status: "requested",
       confirmed: null,

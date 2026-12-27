@@ -13,7 +13,7 @@ const isSigned = (fields) => {
 };
 
 export async function startCloudinary(port) {
-  const cloud = { uploads: new Map(), removed: [], failFrom: Infinity, server: null };
+  const cloud = { uploads: new Map(), removed: [], failing: false, server: null };
   cloud.server = createServer(async (request, response) => {
     const chunks = [];
     for await (const chunk of request) chunks.push(chunk);
@@ -51,12 +51,14 @@ export async function startCloudinary(port) {
 
     if (!isSigned(fields)) return send(401, { error: { message: "Invalid Signature" } });
     if (url.pathname.endsWith("/destroy")) {
+      if (cloud.failing) return send(500, { error: { message: "Storage is down" } });
       cloud.removed.push(fields.public_id);
       cloud.uploads.delete(fields.public_id);
       return send(200, { result: "ok" });
     }
-    if (Number(fields.public_id.split("/").pop()) >= cloud.failFrom) return send(500, { error: { message: "Storage is down" } });
-    cloud.uploads.set(fields.public_id, { fields, bytes });
+    if (cloud.failing) return send(500, { error: { message: "Storage is down" } });
+    // Like the real one: without "overwrite", a picture that is there already stays as it is
+    if (fields.overwrite !== "false" || !cloud.uploads.has(fields.public_id)) cloud.uploads.set(fields.public_id, { fields, bytes });
     send(200, { public_id: fields.public_id, width: 10, height: 10, bytes: bytes.length, format: "jpg", secure_url: `http://localhost:${port}/image/upload/v1/${fields.public_id}.jpg` });
   });
   await new Promise((resolve, reject) => cloud.server.once("error", reject).listen(port, resolve));
