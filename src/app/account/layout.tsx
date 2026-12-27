@@ -4,7 +4,7 @@ import { AccountsClosed } from "@/components/account/auth-page";
 import { identify } from "@/lib/server/admin/staff";
 import { accountsAreOpen } from "@/lib/server/services";
 
-export const metadata: Metadata = { title: "Your Account", robots: { index: false } };
+export const metadata: Metadata = { title: "My Account", robots: { index: false } };
 export const dynamic = "force-dynamic";
 
 /** Only the frame. Each page checks for itself who is signed in. */

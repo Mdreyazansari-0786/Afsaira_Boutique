@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AccountIcon } from "@/components/ui/icons";
@@ -9,14 +9,23 @@ import { MobileMenu } from "./mobile-menu";
 import { ThemeToggle } from "./theme-toggle";
 import { Wordmark } from "./wordmark";
 
+/** Pages that open dark up to the top edge. Their first section carries data-hero. */
+const darkOpenings = ["/", "/about"];
+
+/** Fades a little while the page behind the link is on its way. */
+function AccountMark() {
+  const { pending } = useLinkStatus();
+  return <span className={`transition-opacity duration-(--state) ${pending ? "opacity-40" : ""}`}><AccountIcon /></span>;
+}
+
 export function Header() {
   const pathname = usePathname();
   const isCurrent = (href: string) =>
-    pathname === href || (href === "/#collections" && pathname.startsWith("/collections/"));
+    pathname === href || (href !== "/" && pathname.startsWith(`${href}/`));
   const [scrolled, setScrolled] = useState(false);
   const [pastHero, setPastHero] = useState(false);
-  /** Light letters while the dark campaign photograph is behind the header. */
-  const overPhoto = pathname === "/" && !pastHero;
+  /** Light letters while the dark opening of the page is behind the header. */
+  const overPhoto = darkOpenings.includes(pathname) && !pastHero;
 
   useEffect(() => {
     const hero = document.querySelector("[data-hero]");
@@ -59,8 +68,8 @@ export function Header() {
         </nav>
 
         <div className="-mr-2.5 flex items-center">
-          <Link href="/account" aria-label="Your account" className="icon-btn">
-            <AccountIcon />
+          <Link href="/account" aria-label="My account" className="icon-btn">
+            <AccountMark />
           </Link>
           {/* On the narrowest phones the choice is in the footer only */}
           <span className="hidden min-[22.5rem]:block"><ThemeToggle /></span>

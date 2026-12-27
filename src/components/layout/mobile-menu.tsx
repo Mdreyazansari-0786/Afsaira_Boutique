@@ -99,7 +99,7 @@ export function MobileMenu({ isCurrent }: { isCurrent: (href: string) => boolean
                 </nav>
                 <div className="wrap pb-6">
                   <ul className="border-line flex flex-wrap gap-x-7 border-t border-dashed pt-4">
-                    {[["Your Account", "/account"], ["Track an Order", "/track-order"]].map(([label, href]) => (
+                    {[["My Account", "/account"], ["Order Tracking", "/track-order"]].map(([label, href]) => (
                       <li key={href}>
                         <Link href={href as string} onClick={() => setOpen(false)} className="group inline-flex min-h-11 items-center">
                           <span className="stitch-link">{label}</span>

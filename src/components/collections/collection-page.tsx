@@ -1,62 +1,75 @@
-import Image from "next/image";
+import { Breadcrumbs } from "@/components/layout/breadcrumbs";
+import { NextPage } from "@/components/layout/next-page";
+import { SplitPage } from "@/components/layout/split-page";
 import { StitchingCta } from "@/components/layout/stitching-cta";
+import { ButtonLink } from "@/components/ui/button";
 import { FramedCard, PhotoCard, PhotoFrame } from "@/components/ui/card";
-import { GarmentDrawing } from "@/components/ui/garment-drawing";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Section, SectionHeading } from "@/components/ui/section";
 import { TextLink } from "@/components/ui/text-link";
-import { sampleNote } from "@/content/home";
+import { stitchingLink } from "@/config/navigation";
 import type { Collection, CollectionSection } from "@/content/collections";
-import { garmentPhotos } from "@/content/garment-photos";
 import { garments } from "@/content/garments";
+import { sampleNote } from "@/content/home";
 import { formatRupees } from "@/lib/server/orders";
 import type { ProductRow } from "@/lib/server/showcase";
+import { GarmentIndex } from "./garment-index";
 
-function Chapter({ section, flip, drawings }: { section: CollectionSection; flip: boolean; drawings?: boolean }) {
+function Cards({ section, flip, girl }: { section: CollectionSection; flip: boolean; girl?: boolean }) {
   return (
-    <Section id={section.id} seam className="grid gap-x-column gap-y-12 lg:grid-cols-12">
+    <div className="grid gap-x-column gap-y-12 lg:grid-cols-12">
       <div className={`lg:col-span-5 ${flip ? "lg:order-2" : ""}`}>
         <div className="lg:sticky lg:top-28">
           <SectionHeading title={section.title} />
-          <p data-reveal className="mt-5 max-w-[44ch] lead">{section.text}</p>
-          <div data-reveal className="mt-9">
-            <PhotoFrame photo={section.image} alt={section.alt} position={section.position} sizes="(min-width: 64rem) 40vw, 100vw" shape="aspect-4/5 lg:aspect-auto lg:h-[62svh]" />
+          <p data-reveal className="lead mt-5 max-w-[44ch]">{section.text}</p>
+          <div className="mt-9">
+            <PhotoFrame
+              photo={section.feature.image} alt={section.feature.alt} position={section.feature.position} turn={flip ? "right" : "left"}
+              sizes="(min-width: 64rem) 40vw, 100vw" shape="aspect-4/5 lg:aspect-auto lg:h-[62svh]"
+            />
           </div>
         </div>
       </div>
       <ul className="grid grid-cols-2 content-start gap-x-6 gap-y-12 sm:gap-x-8 sm:gap-y-14 lg:col-span-7">
-        {section.garments.map((id) => (
-          <li key={id} data-draw-area>
-            {drawings ? (
-              <>
-                <GarmentDrawing id={id} className="text-accent mx-auto w-full max-w-72" />
-                <h3 className="display-3 mt-5">{garments[id].name}</h3>
-                <p className="text-muted mt-1.5 max-w-[34ch]">{garments[id].text}</p>
-              </>
-            ) : (
+        {section.garments.map((id, i) => {
+          const photo = section.photos[id] ?? section.feature;
+          return (
+            <li key={id} className={i % 2 ? "lg:mt-band" : ""}>
               <PhotoCard
-                title={garments[id].name} text={garments[id].text} turn="right"
-                photo={garmentPhotos[id].image} alt={garmentPhotos[id].alt} position={garmentPhotos[id].position} sizes="(min-width: 64rem) 27vw, 46vw"
-              />
-            )}
-          </li>
-        ))}
+                title={garments[id].name} text={garments[id].text} href={stitchingLink(id, girl)} turn="right"
+                photo={photo.image} alt={photo.alt} position={photo.position} sizes="(min-width: 64rem) 27vw, 46vw"
+              >
+                <span className="stitch-link mt-3 font-medium" data-on="">Have one made</span>
+              </PhotoCard>
+            </li>
+          );
+        })}
       </ul>
-    </Section>
+    </div>
   );
 }
 
-/** The catalogue: pieces AFSAIRA has published under /admin. Absent until there is one. */
+/** The catalogue: pieces AFSAIRA has published under /admin. Says so while there are none. */
 function Pieces({ pieces }: { pieces: ProductRow[] }) {
+  if (!pieces.length) {
+    return (
+      <Section id="pieces" space="band">
+        <EmptyState title="Pieces we have made" text="Finished AFSAIRA outfits will be shown here once they have been photographed. Until then, the design gallery has ideas to start from.">
+          <TextLink href="/gallery">Visit the design gallery</TextLink>
+        </EmptyState>
+      </Section>
+    );
+  }
   return (
-    <Section id="pieces" seam>
+    <Section id="pieces">
       <SectionHeading title="Pieces we have made" />
-      <p data-reveal className="mt-5 max-w-[52ch] lead">Ask for one like it, in your measurements and your colours.</p>
+      <p data-reveal className="lead mt-5 max-w-[52ch]">Ask for one like it, in your measurements and your colours.</p>
       <ul className="mt-head grid grid-cols-2 gap-x-6 gap-y-14 sm:gap-x-8 lg:grid-cols-4">
         {pieces.map((piece) => (
           <li key={piece.id}>
             <PhotoCard title={piece.name} text={piece.text} photo={piece.picture} sizes="(min-width: 64rem) 22vw, 46vw" />
             {piece.price !== null && <p className="mt-2">From {formatRupees(piece.price)}</p>}
-            <TextLink href={`/custom-stitching?garment=${piece.garment}`} className="mt-1">Ask for one like this<span className="sr-only">: {piece.name}</span></TextLink>
+            <TextLink href={stitchingLink(piece.garment, piece.collection === "girls")} className="mt-1">Ask for one like this<span className="sr-only">: {piece.name}</span></TextLink>
           </li>
         ))}
       </ul>
@@ -67,35 +80,48 @@ function Pieces({ pieces }: { pieces: ProductRow[] }) {
   );
 }
 
-export function CollectionPage({ collection, pieces }: { collection: Collection; pieces: ProductRow[] }) {
+type Props = { collection: Collection; pieces: ProductRow[]; next: Collection };
+
+export function CollectionPage({ collection, pieces, next }: Props) {
+  const { title, href, lead, photo, detail, girl, sections, note } = collection;
   return (
     <>
-      <header className="pt-18">
-        <div className="relative h-[34svh] min-h-60 overflow-hidden lg:h-[46svh]">
-          <div data-parallax className="absolute inset-x-0 -inset-y-[7%]">
-            <Image src={collection.band} alt="" fill preload sizes="100vw" className="object-cover" style={{ objectPosition: collection.bandPosition }} />
-          </div>
+      <SplitPage photo={photo} detail={detail}>
+        <Breadcrumbs trail={[{ label: "Collections", href: "/collections" }, { label: title, href }]} />
+        <div className="mt-10 lg:my-auto lg:py-10">
+          <h1 className="display-1">{title}</h1>
+          <p className="lead mt-7 max-w-[36ch]">{lead}</p>
+          <ButtonLink href="/custom-stitching" className="mt-9">Book Your Custom Stitching</ButtonLink>
         </div>
-        <div className="wrap grid items-end gap-x-column gap-y-5 pt-12 pb-band lg:grid-cols-12 lg:pt-20">
-          <h1 className="display-1 lg:col-span-8">{collection.title}</h1>
-          <div className="lg:col-span-4">
-            <p className="max-w-[40ch] lead">{collection.lead}</p>
-            <p className="text-muted mt-3 max-w-[44ch] caption">{sampleNote}</p>
-          </div>
+        <div className="mt-10 lg:mt-0">
+          <nav aria-label="In this collection">
+            <ul className="flex flex-wrap gap-x-8">
+              {sections.map((section) => (
+                <li key={section.id}><TextLink href={`#${section.id}`}>{section.title}</TextLink></li>
+              ))}
+            </ul>
+          </nav>
+          <p className="text-muted caption mt-3 max-w-[44ch]">{sampleNote}</p>
         </div>
-      </header>
-      {collection.sections.map((section, i) => (
-        <Chapter key={section.id} section={section} flip={i % 2 === 1} drawings={collection.drawings} />
-      ))}
-      {pieces.length > 0 && <Pieces pieces={pieces} />}
-      {collection.note && (
-        <section className="wrap pb-section">
+      </SplitPage>
+      {sections.map((section, i) => {
+        const Layout = section.layout === "list" ? GarmentIndex : Cards;
+        return (
+          <Section key={section.id} id={section.id} tone={section.tone}>
+            <Layout section={section} flip={i % 2 === 1} girl={girl} />
+          </Section>
+        );
+      })}
+      <Pieces pieces={pieces} />
+      {note && (
+        <section className="wrap pb-band">
           <FramedCard className="grid gap-x-column gap-y-3 lg:grid-cols-12">
-            <h2 className="display-3 lg:col-span-4">{collection.note.title}</h2>
-            <p className="max-w-[58ch] lg:col-span-8">{collection.note.text}</p>
+            <h2 className="display-3 lg:col-span-4">{note.title}</h2>
+            <p className="max-w-[58ch] lg:col-span-8">{note.text}</p>
           </FramedCard>
         </section>
       )}
+      <NextPage title={next.title} href={next.href} photo={next.photo} />
       <StitchingCta />
     </>
   );

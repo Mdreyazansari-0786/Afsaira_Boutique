@@ -32,7 +32,7 @@ const messages: Record<string, string> = {
 
 type Known = { name: string; phone: string; email: string };
 
-export function StitchingForm({ open, accounts, updates, customer, garment }: { open: boolean; accounts: boolean; updates: boolean; customer: Known | null; garment?: GarmentChoice }) {
+export function StitchingForm({ open, accounts, updates, customer, garment, girl }: { open: boolean; accounts: boolean; updates: boolean; customer: Known | null; garment?: GarmentChoice; girl?: boolean }) {
   const { draft, step, reached } = useDraft();
   const reduced = useReducedMotion();
   const [direction, setDirection] = useState<1 | -1>(1);
@@ -54,10 +54,13 @@ export function StitchingForm({ open, accounts, updates, customer, garment }: { 
     });
   }, [customer]);
 
-  // Coming from a piece in the catalogue, unless a garment was already chosen
+  // Coming from a garment in a collection. The choice then leaves the address,
+  // so that reloading does not undo a change made here.
   useEffect(() => {
-    if (garment) saveDraft((saved) => (saved.draft.garment ? saved : { ...saved, draft: { ...saved.draft, garment } }));
-  }, [garment]);
+    if (!garment) return;
+    saveDraft((saved) => ({ ...saved, step: 0, draft: { ...saved.draft, garment, wearer: girl ? "girl" : saved.draft.wearer } }));
+    window.history.replaceState(null, "", window.location.pathname);
+  }, [garment, girl]);
 
   // Warn before leaving only while something is on its way
   useEffect(() => {

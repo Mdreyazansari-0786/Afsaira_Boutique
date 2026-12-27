@@ -1,6 +1,8 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { ButtonLink } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Badge } from "@/components/ui/badge";
 import { TextButton } from "@/components/ui/text-link";
 import { IconButton } from "@/components/ui/icon-button";
@@ -16,6 +18,8 @@ export function GalleryGrid({ items }: { items: GalleryItem[] }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [filter, setFilter] = useState<Filter>("All");
   const [index, setIndex] = useState(0);
+  /** The picture that has finished loading in the viewer. */
+  const [ready, setReady] = useState("");
 
   const shown = filter === "All" ? items : items.filter((item) => item.occasion === filter);
   const current = shown[index];
@@ -48,6 +52,13 @@ export function GalleryGrid({ items }: { items: GalleryItem[] }) {
         {shown.length} {shown.length === 1 ? "picture" : "pictures"}
       </p>
 
+      {shown.length === 0 && (
+        <EmptyState title="Nothing here yet" text={`There are no ${filter === "All" ? "" : `${filter.toLowerCase()} `}pictures in the gallery at the moment.`} className="mt-10">
+          {filter === "All"
+            ? <ButtonLink href="/custom-stitching">Describe your own idea</ButtonLink>
+            : <TextButton onClick={() => setFilter("All")}>Show all pictures</TextButton>}
+        </EmptyState>
+      )}
       <ul className="mt-8 gap-6 sm:columns-2 lg:columns-3 lg:gap-8">
         {shown.map((item, i) => (
           <li key={item.id} className="mb-10 break-inside-avoid">
@@ -91,18 +102,21 @@ export function GalleryGrid({ items }: { items: GalleryItem[] }) {
                 key={current.id}
                 photo={current.image}
                 alt=""
+                onLoad={() => setReady(current.id)}
                 fill
                 blur
                 sizes="(min-width: 64rem) 48rem, 92vw"
                 style={{ objectFit: "contain" }}
               />
+              {ready !== current.id && <p role="status" className="bg-page caption absolute bottom-3 left-1/2 -translate-x-1/2 px-4 py-2">Loading picture…</p>}
             </div>
-            <div className="wrap flex shrink-0 items-center justify-between gap-6 py-6">
+            <div className="wrap flex shrink-0 flex-wrap items-center justify-between gap-x-6 gap-y-3 py-6">
               <p aria-live="polite">
                 {current.caption}
                 {current.placeholder && <span className="text-muted block caption">Sample photograph, not AFSAIRA work</span>}
               </p>
-              <div className="flex gap-3">
+              <div className="flex items-center gap-3">
+                <ButtonLink href="/custom-stitching" size="small" className="mr-2">Start with this idea</ButtonLink>
                 <IconButton framed label="Previous picture" onClick={() => move(-1)}>
                   <ArrowIcon className="size-5 rotate-180" />
                 </IconButton>

@@ -6,10 +6,19 @@
  * To publish a policy: resolve every [[...]], have it reviewed, then set
  * `effectiveFrom`. That removes the draft notice and lets search engines in.
  */
+import fabricStack from "@/assets/photos/fabric-stack.webp";
+import parcel from "@/assets/photos/parcel.webp";
+import silkPaisley from "@/assets/photos/silk-paisley.webp";
+import tapeHands from "@/assets/photos/tape-hands.webp";
+import type { StackPhoto } from "@/components/three-d/photo-stack";
+
 export type PolicySection = { title: string; text?: string[]; list?: string[]; after?: string[] };
 
 export type Policy = {
   title: string;
+  /** Where the page lives. */
+  href: string;
+  photo: StackPhoto;
   description: string;
   /** e.g. "1 March 2027". While null, the page is marked as a draft. */
   effectiveFrom: string | null;
@@ -26,6 +35,8 @@ const complaints: PolicySection = {
 
 export const privacy: Policy = {
   title: "Privacy Policy",
+  href: "/privacy",
+  photo: { image: silkPaisley },
   description: "What personal information AFSAIRA collects, why, and the choices you have.",
   effectiveFrom: null,
   sections: [
@@ -117,6 +128,8 @@ export const privacy: Policy = {
 
 export const terms: Policy = {
   title: "Terms and Conditions",
+  href: "/terms",
+  photo: { image: tapeHands },
   description: "How enquiries, quotations and custom stitching orders work at AFSAIRA.",
   effectiveFrom: null,
   sections: [
@@ -185,7 +198,9 @@ export const terms: Policy = {
 };
 
 export const shipping: Policy = {
-  title: "Shipping and Delivery Policy",
+  title: "Shipping Policy",
+  href: "/shipping",
+  photo: { image: parcel },
   description: "Where AFSAIRA delivers, how long it takes and what to do if something goes wrong.",
   effectiveFrom: null,
   sections: [
@@ -226,6 +241,8 @@ export const shipping: Policy = {
 
 export const refunds: Policy = {
   title: "Cancellation and Refund Policy",
+  href: "/refunds",
+  photo: { image: fabricStack },
   description: "When you can cancel a custom order, and how refunds work at AFSAIRA.",
   effectiveFrom: null,
   sections: [

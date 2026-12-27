@@ -1,7 +1,10 @@
+import { Breadcrumbs } from "@/components/layout/breadcrumbs";
+import { NextPage } from "@/components/layout/next-page";
 import { StitchingForm } from "@/components/stitching/stitching-form";
 import { ContactList } from "@/components/ui/contact-list";
 import { Notice } from "@/components/ui/notice";
-import { PageHeading } from "@/components/ui/section";
+import { PhotoFrame } from "@/components/ui/card";
+import { PageHeading, Section, SectionHeading } from "@/components/ui/section";
 import { stitchingPage } from "@/content/stitching-form";
 import { garmentChoices } from "@/lib/enquiry/options";
 import { pageMetadata } from "@/lib/page-metadata";
@@ -18,26 +21,44 @@ export const metadata = pageMetadata({
 export const dynamic = "force-dynamic";
 
 export default async function CustomStitchingPage({ searchParams }: PageProps<"/custom-stitching">) {
-  const { garment } = await searchParams;
+  const { garment, for: wearer } = await searchParams;
   const open = bookingIsOpen();
   const customer = await getCustomer();
+  const { after, afterTitle, afterPhotos, afterWords, ideas } = stitchingPage;
   return (
-    <div className="wrap pt-page pb-section">
-      <header className="mb-10 lg:mb-14">
-        <PageHeading title={stitchingPage.title} lead={stitchingPage.lead} />
-        {!open && <Notice className="mt-8">{stitchingPage.closed}</Notice>}
-        <noscript>
-          <Notice className="mt-8 max-w-3xl">This form needs JavaScript. You can also reach us directly.</Notice>
-          <ContactList className="mt-6 max-w-md" />
-        </noscript>
-      </header>
-      <StitchingForm
-        open={open}
-        garment={garmentChoices.find((id) => id === garment)}
-        accounts={accountsAreOpen()}
-        updates={Boolean(channels().whatsapp)}
-        customer={customer && { name: customer.name, phone: customer.phone ?? "", email: customer.email }}
-      />
-    </div>
+    <>
+      <div className="wrap pt-28 pb-section">
+        <Breadcrumbs trail={[{ label: "Custom Stitching", href: "/custom-stitching" }]} />
+        <header className="mt-8 mb-10 lg:mt-12 lg:mb-14">
+          <PageHeading title={stitchingPage.title} lead={stitchingPage.lead} />
+          {!open && <Notice className="mt-8">{stitchingPage.closed}</Notice>}
+          <noscript>
+            <Notice className="mt-8 max-w-3xl">This form needs JavaScript. You can also reach us directly.</Notice>
+            <ContactList className="mt-6 max-w-md" />
+          </noscript>
+        </header>
+        <StitchingForm
+          open={open}
+          garment={garmentChoices.find((id) => id === garment)}
+          girl={wearer === "girl"}
+          accounts={accountsAreOpen()}
+          updates={Boolean(channels().whatsapp)}
+          customer={customer && { name: customer.name, phone: customer.phone ?? "", email: customer.email }}
+        />
+      </div>
+      <Section tone="espresso">
+        <SectionHeading title={afterTitle} />
+        <ol className="mt-head grid gap-x-column gap-y-14 sm:grid-cols-3">
+          {afterPhotos.map((photo, i) => (
+            <li key={i} className={["", "sm:mt-16", "sm:mt-32"][i]}>
+              <PhotoFrame photo={photo.image} position={photo.position} sizes="(min-width: 40rem) 30vw, 100vw" turn={i % 2 ? "right" : "left"} />
+              <h3 className="display-3 mt-5">{afterWords[i]}</h3>
+              <p className="text-muted mt-2 max-w-[38ch]">{after[i]}</p>
+            </li>
+          ))}
+        </ol>
+      </Section>
+      <NextPage title={ideas.title} href={ideas.href} photo={ideas.photo} />
+    </>
   );
 }

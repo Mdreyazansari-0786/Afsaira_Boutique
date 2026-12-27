@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { Breadcrumbs } from "@/components/layout/breadcrumbs";
 import { PayPanel } from "@/components/account/pay-panel";
 import { QuotationPanel } from "@/components/account/quotation-panel";
 import { UpdatesChoice } from "@/components/account/updates-choice";
@@ -101,7 +102,8 @@ export default async function EnquiryPage({ params }: PageProps<"/account/enquir
 
   return (
     <>
-      <header className="mt-10 grid items-center gap-x-16 gap-y-12 lg:grid-cols-12">
+      <Breadcrumbs listed={false} trail={[{ label: "My Account", href: "/account" }, { label: enquiry.garment, href: `/account/enquiries/${id}` }]} className="mt-6" />
+      <header className="mt-8 grid items-center gap-x-16 gap-y-12 lg:grid-cols-12">
         <div className="lg:col-span-7">
           <h1 className="display-1 break-words">{enquiry.garment}</h1>
           <p className="text-muted mt-4">{enquiry.reference}{enquiry.sentAt && `, sent ${formatDay(enquiry.sentAt)}`}</p>

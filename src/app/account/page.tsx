@@ -1,11 +1,13 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { ButtonLink } from "@/components/ui/button";
 import { LookupForm } from "@/components/account/lookup-form";
 import { Opening } from "@/components/account/opening";
 import { VerifyNotice } from "@/components/account/verify-notice";
 import { PhotoStack } from "@/components/three-d/photo-stack";
-import { signInPhotos } from "@/content/account";
+import { beginPhotos } from "@/content/account";
 import { Badge } from "@/components/ui/badge";
+import { Shape, Waiting } from "@/components/ui/waiting";
 import { PhotoFrame } from "@/components/ui/card";
 import { garmentPhotos } from "@/content/garment-photos";
 import type { GarmentChoice } from "@/lib/enquiry/options";
@@ -17,7 +19,7 @@ function EnquiryCard({ enquiry }: { enquiry: EnquirySummary }) {
   const { state } = enquiry;
   return (
     <li className="group relative">
-      <PhotoFrame photo={photo.image} position={photo.position} sizes="(min-width: 64rem) 24vw, (min-width: 40rem) 45vw, 90vw">
+      <PhotoFrame photo={photo.image} position={photo.position} sizes="(min-width: 64rem) 24vw, (min-width: 40rem) 45vw, 90vw" shape="aspect-square sm:aspect-4/5">
         {state.needsAnswer && <Badge tone="solid" className="absolute bottom-0 left-0">Needs your answer</Badge>}
       </PhotoFrame>
       <h3 className="display-3 mt-5">
@@ -31,21 +33,30 @@ function EnquiryCard({ enquiry }: { enquiry: EnquirySummary }) {
   );
 }
 
-export default async function AccountPage() {
-  const customer = await requireCustomer("/account");
-  const enquiries = await listEnquiries(customer.uid);
-  const waiting = enquiries.filter((e) => e.state.needsAnswer).length;
-  const firstName = customer.name.trim().split(/\s+/)[0];
+/** Four cards where the enquiries will be. */
+function EnquiriesShape() {
+  return (
+    <Waiting label="Loading your enquiries" className="mt-5">
+      <Shape className="h-6 w-72 max-w-full" />
+      <div className="mt-14 grid gap-x-8 gap-y-14 sm:grid-cols-2 lg:mt-20 lg:grid-cols-4">
+        {[0, 1, 2, 3].map((i) => (
+          <div key={i} className={i > 1 ? "max-sm:hidden" : ""}><Shape className="aspect-square sm:aspect-4/5" /><Shape className="mt-5 h-7 w-1/2" /><Shape className="mt-3 h-4 w-3/4" /></div>
+        ))}
+      </div>
+    </Waiting>
+  );
+}
 
+async function Enquiries({ uid }: { uid: string }) {
+  const enquiries = await listEnquiries(uid);
+  const waiting = enquiries.filter((e) => e.state.needsAnswer).length;
   return (
     <>
-      <h1 className="display-1 mt-12 break-words lg:mt-16">{firstName ? `Hello, ${firstName}` : "Hello"}</h1>
       {enquiries.length > 0 && (
         <p className="mt-5 lead">
           {waiting === 0 ? "Nothing needs your answer right now." : waiting === 1 ? "One quotation is waiting for your answer." : `${waiting} quotations are waiting for your answer.`}
         </p>
       )}
-      {!customer.emailVerified && <VerifyNotice email={customer.email} />}
 
       {enquiries.length > 0 ? (
         <section className="mt-14 lg:mt-20">
@@ -63,9 +74,23 @@ export default async function AccountPage() {
             <p className="mt-5 max-w-[46ch] lead">Tell us what you would like made. Your quotation and every step after it will appear here.</p>
             <ButtonLink href="/custom-stitching" className="mt-8">Start an outfit</ButtonLink>
           </div>
-          <PhotoStack photos={signInPhotos} sizes="(min-width: 64rem) 28vw, 80vw" className="mx-auto w-full max-w-sm lg:col-span-5 lg:col-start-8" />
+          <PhotoStack photos={beginPhotos} sizes="(min-width: 64rem) 28vw, 80vw" className="mx-auto w-full max-w-sm lg:col-span-5 lg:col-start-8" />
         </section>
       )}
+    </>
+  );
+}
+
+export default async function AccountPage() {
+  // Checked before anything is sent, so that a visitor who is not signed in is sent on properly
+  const customer = await requireCustomer("/account");
+  const firstName = customer.name.trim().split(/\s+/)[0];
+
+  return (
+    <>
+      <h1 className="display-1 mt-12 break-words lg:mt-16">{firstName ? `Hello, ${firstName}` : "Hello"}</h1>
+      {!customer.emailVerified && <VerifyNotice email={customer.email} />}
+      <Suspense fallback={<EnquiriesShape />}><Enquiries uid={customer.uid} /></Suspense>
 
       <section className="border-line mt-20 grid gap-x-16 gap-y-8 border-t border-dashed pt-14 lg:mt-28 lg:grid-cols-12">
         <div className="lg:col-span-5">

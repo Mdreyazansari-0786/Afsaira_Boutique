@@ -22,17 +22,14 @@ export const accountText = {
   trackClosed: "If you have a question about an enquiry or an order, please contact us.",
 };
 
-export const signInPhotos: StackPhoto[] = [
-  { image: lehengaGrey, position: "50% 30%" },
-  { image: embroidery },
-  { image: silkPaisley },
-];
-export const registerPhotos: StackPhoto[] = [
+export const signInPhotos: [StackPhoto, StackPhoto] = [{ image: lehengaGrey, position: "50% 30%" }, { image: embroidery }];
+/** For an account without enquiries. */
+export const beginPhotos: StackPhoto[] = [{ image: lehengaGrey, position: "50% 30%" }, { image: embroidery }, { image: silkPaisley }];
+export const registerPhotos: [StackPhoto, StackPhoto] = [
   { image: suitBlue, position: "50% 25%" },
   { image: tapeHands },
-  { image: fabricStack },
 ];
-export const resetPhotos: StackPhoto[] = [{ image: silkPaisley }, { image: machine }, { image: veilRed }];
+export const resetPhotos: [StackPhoto, StackPhoto] = [{ image: veilRed, position: "50% 40%" }, { image: machine }];
 export const appointmentPhotos: StackPhoto[] = [{ image: measuring, position: "50% 40%" }, { image: tapeHands }, { image: dressForm }];
 
 export const stagePhotos: Record<OrderStage, StackPhoto> = {

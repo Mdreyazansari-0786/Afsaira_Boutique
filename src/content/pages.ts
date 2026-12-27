@@ -1,7 +1,20 @@
-/** Wording for the About and Contact pages. */
+import blouseGreen from "@/assets/photos/blouse-green.webp";
+import brideWindow from "@/assets/photos/bride-window.webp";
+import cutting from "@/assets/photos/cutting.webp";
+import embroidery from "@/assets/photos/embroidery.webp";
+import fabricStack from "@/assets/photos/fabric-stack.webp";
+import fabricWall from "@/assets/photos/fabric-wall.webp";
+import kurtaPink from "@/assets/photos/kurta-pink.webp";
+import measuring from "@/assets/photos/measuring.webp";
+import silkPaisley from "@/assets/photos/silk-paisley.webp";
+import tapeHands from "@/assets/photos/tape-hands.webp";
+import type { StackPhoto } from "@/components/three-d/photo-stack";
+
+/** Wording and sample photographs for the About, Contact and message pages. */
 
 export const about = {
   title: "A boutique for clothes made to measure",
+  photo: { image: brideWindow, alt: "Bride in a red embroidered lehenga seated beside a dark window", position: "82% 50%" } satisfies StackPhoto,
   lead: "AFSAIRA designs and stitches ethnic, festive and bridal wear for women and girls.",
   statement:
     "We measure first, settle the design and the price with you, and only then pick up the scissors.",
@@ -9,20 +22,35 @@ export const about = {
     "Some customers arrive with a fabric they have been saving. Others have a photograph, or only a date and a feeling. All of those are good places to start.",
     "We talk through the shape, the length and the finish, and send a quotation. If you are happy with it, your outfit is cut for you and for no one else.",
   ],
+  /**
+   * AFSAIRA's own story: how it began, in the owner's words. While this is
+   * null the page says that it is still to come. Write only what is true.
+   */
+  story: null as string[] | null,
+  storyTitle: "Our story",
+  storyToCome: "How AFSAIRA began, told by the people who began it, will be written here.",
+  storyPhoto: { image: embroidery, alt: "Pale cloth embroidered in coloured thread" } satisfies StackPhoto,
   peopleTitle: "The people behind it",
+  /** Stand in for the portraits, in the order of site.people. */
+  portraits: [{ image: silkPaisley }, { image: fabricStack }] as [StackPhoto, StackPhoto],
   makesTitle: "What we make",
+  other: { title: "Something else?", text: "Describe it to us. A jacket, a skirt or a dupatta is welcome too.", link: "Tell us about it" },
   place: {
     title: "Where we work",
     text: "We are starting with customers in Delhi NCR, and plan to deliver across India.",
+    photo: { image: cutting, alt: "Hands cutting blue cloth along a paper pattern", position: "50% 60%" } satisfies StackPhoto,
   },
 };
 
 export const contact = {
   title: "Contact",
   lead: "Tell us what you would like made. A few words are enough to start.",
+  photo: { image: fabricWall, alt: "Shelves filled with folded fabrics and a red chair", position: "70% 80%" } satisfies StackPhoto,
+  detail: { image: tapeHands, alt: "Hands holding a yellow measuring tape" } satisfies StackPhoto,
   detailsTitle: "Reach us",
-  formLink: { label: "Use the custom stitching form", href: "/custom-stitching" },
+  formLink: { label: "Book Your Custom Stitching", href: "/custom-stitching" },
   tellTitle: "Helpful things to tell us",
+  tellPhoto: { image: measuring, alt: "Woman being measured at the waist in a sewing studio", position: "50% 40%" } satisfies StackPhoto,
   tell: [
     "The garment you want, such as a lehenga or a suit",
     "The occasion, and the date you need it by",
@@ -58,6 +86,13 @@ export const contact = {
     },
   ],
 };
+
+/** Photographs for short pages: not open yet, not found, did not load. */
+export const messagePhotos = {
+  closed: { image: kurtaPink, position: "50% 25%" },
+  tracking: { image: tapeHands },
+  lost: { image: blouseGreen, position: "50% 40%" },
+} satisfies Record<string, StackPhoto>;
 
 export const stitchingCta = {
   title: "Have something in mind?",

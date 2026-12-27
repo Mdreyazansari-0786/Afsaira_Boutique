@@ -21,6 +21,10 @@ export const stitchingPage = {
   lead: "Nine short steps. You get a price first, and nothing is cut until you approve it.",
   closed:
     "Online booking is not switched on yet. You can look through the form, but it cannot be sent. Please contact us directly to start an outfit.",
+  ideas: { title: "Design gallery", href: "/gallery", photo: { image: suitBlue, position: "50% 25%" } satisfies StackPhoto },
+  afterTitle: "What happens next",
+  afterPhotos: [{ image: fabricWall, position: "50% 30%" }, { image: measuring, position: "50% 40%" }, { image: tapeHands }] satisfies StackPhoto[],
+  afterWords: ["First", "Then", "Last"],
   after: [
     "We read your enquiry and contact you on your mobile if anything is unclear.",
     "We send a quotation with the design, the price and the expected date.",

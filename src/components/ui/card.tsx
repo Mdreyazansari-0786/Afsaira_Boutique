@@ -16,7 +16,7 @@ type FrameProps = {
 
 /** A photograph with square corners that leans towards the mouse in 3D. */
 export function PhotoFrame({ photo, alt = "", position, sizes, shape = "aspect-4/5", turn, drift, children }: FrameProps) {
-  const picture = <Photo photo={photo} alt={alt} fill sizes={sizes} style={{ objectPosition: position }} className="card-photo object-cover" />;
+  const picture = <Photo photo={photo} alt={alt} fill blur sizes={sizes} style={{ objectPosition: position }} className="card-photo object-cover" />;
   const frame = (
     <div data-tilt="card" className={`overflow-hidden ${shape}`}>
       {/* Taller than its frame, leaving room to drift */}
@@ -29,6 +29,8 @@ export function PhotoFrame({ photo, alt = "", position, sizes, shape = "aspect-4
 
 type CardProps = Omit<FrameProps, "children"> & {
   title: string; text?: string;
+  /** "h2" where the card stands directly under the title of the page. */
+  level?: "h2" | "h3";
   /** Makes the whole card one link. */
   href?: string;
   badge?: React.ReactNode;
@@ -37,11 +39,11 @@ type CardProps = Omit<FrameProps, "children"> & {
 };
 
 /** A photograph with a title and a line beneath it, straight on the page: no box and no shadow. */
-export function PhotoCard({ title, text, href, badge, className = "", children, ...frame }: CardProps) {
+export function PhotoCard({ title, text, level: Title = "h3", href, badge, className = "", children, ...frame }: CardProps) {
   const content = (
     <>
       <PhotoFrame {...frame}>{badge && <span className="absolute bottom-0 left-0">{badge}</span>}</PhotoFrame>
-      <h3 className="display-3 mt-5">{href ? <span className="stitch-link">{title}</span> : title}</h3>
+      <Title className="display-3 mt-5">{href ? <span className="stitch-link">{title}</span> : title}</Title>
       {text && <p className="text-muted mt-1.5 max-w-[34ch]">{text}</p>}
       {children}
     </>

@@ -1,3 +1,4 @@
+import { Breadcrumbs } from "@/components/layout/breadcrumbs";
 import { GalleryGrid } from "@/components/gallery/gallery-grid";
 import { StitchingCta } from "@/components/layout/stitching-cta";
 import { PageHeading } from "@/components/ui/section";
@@ -18,8 +19,9 @@ export default async function GalleryPage() {
   const items = await galleryForVisitors();
   return (
     <>
-      <div className="wrap pt-page pb-section">
-        <PageHeading title={gallery.title} lead={items.some((item) => item.placeholder) ? gallery.text : gallery.ownText} className="mb-head" />
+      <div className="wrap pt-28 pb-section">
+        <Breadcrumbs trail={[{ label: "Design Gallery", href: "/gallery" }]} />
+        <PageHeading title={gallery.title} lead={items.some((item) => item.placeholder) ? gallery.text : gallery.ownText} className="mt-8 mb-head lg:mt-12" />
         <GalleryGrid items={items} />
       </div>
       <StitchingCta />
