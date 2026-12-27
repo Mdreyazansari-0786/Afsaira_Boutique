@@ -1,4 +1,6 @@
+import { after } from "next/server";
 import { z } from "zod";
+import { clearSomeExpired } from "@/lib/server/expired";
 import { withinLimits } from "@/lib/server/rate-limit";
 import { logFailure, readRequest, reply, sameSite, visitor } from "@/lib/server/request";
 import { endSession, startSession } from "@/lib/server/session";
@@ -10,6 +12,7 @@ export async function POST(request: Request) {
   if ("refused" in read) return read.refused;
   try {
     if (!(await withinLimits("sign-in", visitor(request), 60, 3000))) return reply(429, { code: "too-many" });
+    after(clearSomeExpired);
     return (await startSession(read.data.idToken, read.data.name)) ? reply(200, { ok: true }) : reply(401, { code: "signed-out" });
   } catch (error) {
     logFailure("Sign-in not completed", error);

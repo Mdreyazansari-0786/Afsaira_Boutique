@@ -317,6 +317,23 @@ test("pictures whose enquiry is never sent are deleted after a day", async () =>
   assert.ok(inCloud(sent), "a picture in an enquiry is never cleaned up");
 });
 
+test("records whose time is over are deleted by the website itself", async () => {
+  const put = async (path, minutes) => {
+    const body = JSON.stringify({ fields: { count: { integerValue: "1" }, expiresAt: { timestampValue: new Date(Date.now() + minutes * 60_000).toISOString() } } });
+    assert.equal((await fetch(`${docs}/${path}`, { method: "PATCH", body, headers: { Authorization: "Bearer owner", "Content-Type": "application/json" } })).status, 200);
+  };
+  const kinds = ["rateLimits", "messages", "uploadPermits", "enquiryKeys"];
+  for (const kind of kinds) await Promise.all([put(`${kind}/old`, -5), put(`${kind}/current`, 60)]);
+  const result = await (await fetch(`${site}/api/cron`, { headers: { Authorization: `Bearer ${services.CRON_SECRET}` } })).json();
+  assert.ok(result.ok && result.expired >= 0);
+  for (const kind of kinds) assert.deepEqual([await read(`${kind}/old`), Boolean(await read(`${kind}/current`))], [null, true], kind);
+  // Without the scheduled job, sending an enquiry clears some too
+  await put("enquiryKeys/older", -60 * 24 * 400);
+  assert.equal((await send()).status, 201);
+  for (let i = 0; i < 40 && (await read("enquiryKeys/older")); i++) await new Promise((resolve) => setTimeout(resolve, 100));
+  assert.equal(await read("enquiryKeys/older"), null);
+});
+
 test("refuses other websites, automated senders and broken requests", async () => {
   assert.equal((await send({ headers: { Origin: "https://evil.example" } })).status, 403);
   assert.equal((await send({ body: { company: "Bot Ltd" } })).status, 400);

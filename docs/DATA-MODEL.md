@@ -178,7 +178,7 @@ One reference picture. `permit` ties it to the browser that sent it: nobody else
 
 `publicId, width, height, bytes, format, consent, permit, usedBy` (enquiry id or null), `removing`, `createdAt`, `expiresAt` (one day ahead, null once an enquiry uses it).
 
-These have no automatic expiry in Firestore on purpose. The scheduled job deletes the file in Cloudinary first and then the record. Otherwise the file would be left behind.
+The scheduled job, or the next upload, deletes the file in Cloudinary first and then the record. Otherwise the file would be left behind.
 
 ## The website's own pictures
 
@@ -208,7 +208,7 @@ These have no automatic expiry in Firestore on purpose. The scheduled job delete
 
 ## Indexes and expiry
 
-`firestore.indexes.json` holds them all. Expiry (TTL) is set for `rateLimits`, `messages`, `uploadPermits` and `enquiryKeys` on `expiresAt`. Firestore may take a day or more to delete an expired record, so the server also checks the time itself wherever it matters.
+`firestore.indexes.json` holds the indexes. Records in `rateLimits`, `messages`, `uploadPermits` and `enquiryKeys` carry `expiresAt`. The website deletes them itself (`src/lib/server/expired.ts`): with the scheduled job, and a few after each enquiry and sign-in. Firestore could do this too, but only on a paid plan. Until a record is gone, the server checks the time itself wherever it matters.
 
 ## Changing the model
 
