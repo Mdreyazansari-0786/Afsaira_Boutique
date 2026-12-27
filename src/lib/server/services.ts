@@ -30,8 +30,8 @@ function firebase() {
   if (app) return app;
   const projectId = env("FIREBASE_PROJECT_ID");
   const clientEmail = env("FIREBASE_CLIENT_EMAIL");
-  // Hosting dashboards store the key on one line, with \n written out
-  const privateKey = env("FIREBASE_PRIVATE_KEY")?.replace(/\\n/g, "\n");
+  // Hosting dashboards store the key on one line, with \n written out, and some keep the quotes
+  const privateKey = env("FIREBASE_PRIVATE_KEY")?.replace(/^"|"$/g, "").replace(/\\n/g, "\n");
   return initializeApp(clientEmail && privateKey ? { projectId, credential: cert({ projectId, clientEmail, privateKey }) } : { projectId });
 }
 

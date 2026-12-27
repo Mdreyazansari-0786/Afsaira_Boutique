@@ -70,44 +70,20 @@ All pictures in `src/assets/photos` are free stock photographs, listed in `src/a
 
 Until this is done the form can be viewed but not sent, and it says so.
 
-1. **Firebase**: create a project, then a Firestore database in production mode (Mumbai, `asia-south1`, is closest). Under Project settings > Service accounts, generate a private key.
-2. **Cloudinary**: create an account and copy the `CLOUDINARY_URL` from API Keys.
-3. Put the values in `.env.local`, and in your hosting provider's settings when you deploy. Never commit them or send them in a chat.
-4. Publish the database rules:
+Follow steps 1 to 5 under [Go live](#go-live), then:
 
-   ```bash
-   npx firebase-tools@15 login
-   npx firebase-tools@15 deploy --only firestore --project YOUR_PROJECT_ID
-   ```
-
-5. Finish and publish the Privacy Policy (see below), because customers agree to it when they send the form.
-6. Set `ENQUIRIES_OPEN=true` and restart. Send one test enquiry and check it in the Firebase console under `enquiries`.
+1. Finish and publish the Privacy Policy (see below), because customers agree to it when they send the form.
+2. Set `ENQUIRIES_OPEN=true` and deploy again. Send one test enquiry and check that it appears in `/admin`.
 
 Pictures are stored privately in Cloudinary under `afsaira/enquiries`. Each visitor can send five enquiries an hour, counted by the address the hosting provider reports in `X-Forwarded-For`; if you host behind your own proxy, make sure it replaces that header instead of adding to it. Until email alerts are on, check `/admin` for new enquiries.
 
 ## Open accounts and tracking
 
-Until this is done, the account and tracking pages say that they are not open yet. Do the Firebase steps above first, then:
-
-1. In the Firebase console, open Authentication > Sign-in method and switch on **Email/Password** only.
-2. Under Authentication > Settings, keep email enumeration protection on, set a password policy of at least 8 characters, and add your website's address to the authorised domains.
-3. Under Authentication > Templates, put AFSAIRA's name in the confirmation and password emails.
-4. Copy the Web API key from Project settings > General into `FIREBASE_WEB_API_KEY`. This key is public by design.
-5. Publish the database rules and indexes again (step 4 above). Both changed in Phases 5 and 6, and the admin lists stay empty or show an error until the indexes are ready, which can take a few minutes.
-6. Set `ACCOUNTS_OPEN=true` and restart.
+Until this is done, the account and tracking pages say that they are not open yet. It needs `ACCOUNTS_OPEN=true` and steps 1 to 5 under [Go live](#go-live). The Web API key is public by design; every other key is secret.
 
 ## Open the admin area
 
-It uses the same accounts as customers, so do the steps above first.
-
-1. The owner creates an account on the website and opens the link in the confirmation email.
-2. On your own computer, with the Firebase values in `.env.local`, run this once:
-
-   ```bash
-   npm run make-owner -- owner@example.com
-   ```
-
-3. The owner signs in and opens `/admin`. Further staff are added there, under Staff, by the email of their own confirmed account.
+It uses the same accounts as customers. Step 6 under [Go live](#go-live) gives the owner access. Further staff are added in `/admin`, under Staff, by the email of their own confirmed account.
 
 | Access | Opens |
 |---|---|
@@ -130,29 +106,80 @@ Good to know:
 
 ## Go live
 
-`/admin/setup` shows the owner what is connected, what is missing, the webhook addresses and the WhatsApp wording to submit. Do these in order. Each one can wait: the website works without it.
+Do these in order. Steps 1 to 6 put the website online with accounts and the admin area. The rest can wait, and the website works without it. Once the owner has access, `/admin/setup` shows what is connected, what is missing, the webhook addresses and the WhatsApp wording to submit.
 
-Enter keys only in your hosting provider's settings, then restart or deploy again.
+Never commit a key or send one in a chat.
 
-### 1. Hosting
+### 1. Put the website online
 
-The host must run Node.js 22 or newer and use https. Set `NEXT_PUBLIC_SITE_URL` to your real address before building, because it is built into the pages. Then do the three sections above.
+The project is prepared for [Vercel](https://vercel.com): `vercel.json` runs it in Mumbai and calls the scheduled job every 10 minutes. Both need the Pro plan, which has a free trial. Vercel's free plan is only for non-commercial use, and refuses to deploy a job that runs this often.
 
-### 2. The scheduled job
+1. Sign up with the GitHub account that owns this repository and start the Pro trial.
+2. Add New > Project, import `Afsaira_Boutique`, and press Deploy. Change nothing else.
 
-It tries failed messages again and looks up payments and parcels whose news never arrived. Make up a long random `CRON_SECRET`, then have your host, or a free service such as cron-job.org, call this every 5 to 10 minutes:
+The website is now online, with the form, accounts and payments still closed and search engines kept out. Each later push to `main` updates it. On another host: use Node.js 22 or newer and https, set `NEXT_PUBLIC_SITE_URL` before building, and have the host call `/api/cron` with the header `Authorization: Bearer YOUR_CRON_SECRET`.
 
-```bash
-curl -H "Authorization: Bearer YOUR_CRON_SECRET" https://YOUR-WEBSITE/api/cron
-```
+### 2. Create the database
 
-### 3. Email
+1. Create a project at [Firebase](https://console.firebase.google.com). Google Analytics is not needed.
+2. Open Firestore > Create database. Choose Mumbai (`asia-south1`), which cannot be changed later, and **production mode**.
+3. Publish the rules and indexes from the project folder:
+
+   ```bash
+   npx firebase-tools@15 login
+   ```
+   ```bash
+   npx firebase-tools@15 deploy --only firestore --project YOUR_PROJECT_ID
+   ```
+
+### 3. Switch on sign-in
+
+1. Open Authentication > Get started > Sign-in method, and switch on **Email/Password** only.
+2. Under Settings, keep email enumeration protection on, set a password policy of at least 8 characters, and add your website's address to the authorised domains.
+3. Under Templates, put AFSAIRA's name in the confirmation and password emails.
+
+### 4. Collect the keys
+
+1. In Firebase, open Project settings > Service accounts > Generate new private key. Keep the file outside the project folder.
+2. Give the helper its path:
+
+   ```bash
+   npm run live-settings -- "path/to/the-key-file.json"
+   ```
+
+3. It writes `.env.live`, which Git ignores. Open that file and fill in `FIREBASE_WEB_API_KEY` (Project settings > General) and `CLOUDINARY_URL` ([Cloudinary](https://cloudinary.com) > API Keys).
+4. Check everything. It lists what is left to do, and never prints a secret:
+
+   ```bash
+   npm run live-settings
+   ```
+
+### 5. Give the keys to the website
+
+In Vercel, open the project > Environment Variables > Import .env, and choose `.env.live`. Select **Production** only, so that previews of unfinished work never touch real customers. Save, then redeploy.
+
+Accounts are now open. Keep the address to yourselves until the Privacy Policy is finished, because an account holds personal details.
+
+### 6. Give the owner access
+
+1. The owner creates an account on the live website and opens the link in the confirmation email.
+2. On the computer that has `.env.live`, run this once:
+
+   ```bash
+   npm run make-owner -- owner@example.com
+   ```
+
+3. The owner signs in and opens `/admin`.
+
+Add the settings of the steps below in the same place in Vercel, then redeploy.
+
+### 7. Email
 
 1. Create an account at Resend and verify your domain there.
 2. Fill in `RESEND_API_KEY`, `EMAIL_FROM` and `STAFF_ALERT_EMAILS`, and set `MESSAGES_OPEN=true`.
 3. Send yourself a test enquiry, then look under Messages in the admin area.
 
-### 4. Online payment
+### 8. Online payment
 
 1. Create a Razorpay account and finish its business checks (KYC).
 2. Add a webhook to `https://YOUR-WEBSITE/api/hooks/payments` with a secret you make up, for the events `payment.authorized`, `payment.captured`, `order.paid` and `refund.processed`.
@@ -161,14 +188,14 @@ curl -H "Authorization: Bearer YOUR_CRON_SECRET" https://YOUR-WEBSITE/api/cron
 
 Refunds are made in the Razorpay dashboard. To stop online payments, set `PAYMENTS_OPEN=false` but leave the keys in place, so that money already on its way is still recorded.
 
-### 5. Couriers
+### 9. Couriers
 
 1. In Shiprocket, save your pickup address, fill the wallet, and create an API user with access to orders, shipments and courier.
 2. Fill in the `SHIPROCKET_` settings and set `COURIER_OPEN=true`.
 3. Under Settings > API > Webhooks, add `https://YOUR-WEBSITE/api/hooks/parcels` with `SHIPROCKET_WEBHOOK_KEY` as the token.
 4. Shiprocket has no test mode. Try it with one real parcel, and cancel it if you do not want to send it.
 
-### 6. WhatsApp
+### 10. WhatsApp
 
 1. Set up the WhatsApp Business Platform in Meta Business Suite. The number you connect there may stop working in the normal WhatsApp app, so consider a separate one.
 2. Create the templates listed under `/admin/setup`, word for word, and wait until Meta approves them.
@@ -177,11 +204,11 @@ Refunds are made in the Razorpay dashboard. To stop online payments, set `PAYMEN
 
 Only customers who ticked the box, or switched it on in their account, get WhatsApp messages. Replying STOP ends them. Other replies reach you as an email alert.
 
-### 7. n8n (optional)
+### 11. n8n (optional)
 
 Add a Webhook node that accepts POST and checks the header `X-Afsaira-Key`. Put its address and that key in `N8N_WEBHOOK_URL` and `N8N_WEBHOOK_SECRET`. It gets the event, reference, garment and a link to the admin area, and no personal details.
 
-### 8. Last checks
+### 12. Last checks
 
 - `/admin/setup` has nothing left under "Before launch", and a lawyer has read the policies.
 - Your own photographs have replaced the samples.

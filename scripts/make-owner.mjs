@@ -13,7 +13,7 @@ const stop = (message) => {
 if (!email?.includes("@")) stop("Give the email of the account: npm run make-owner -- name@example.com");
 
 const { FIREBASE_PROJECT_ID: projectId, FIREBASE_CLIENT_EMAIL: clientEmail, FIREBASE_PRIVATE_KEY: key } = process.env;
-if (!projectId) stop("FIREBASE_PROJECT_ID is missing. Fill in .env.local first (see README.md).");
+if (!projectId) stop("FIREBASE_PROJECT_ID is missing. Run 'npm run live-settings' first (see README.md, Go live).");
 const credential = clientEmail && key ? cert({ projectId, clientEmail, privateKey: key.replace(/\\n/g, "\n") }) : applicationDefault();
 initializeApp(projectId.startsWith("demo-") ? { projectId } : { projectId, credential });
 

@@ -17,3 +17,8 @@ npm-debug.log*
 firestore-debug.log
 firebase-debug.log
 .firebase/
+
+# Firebase private key files, in case one is saved here by mistake
+*firebase-adminsdk*.json
+*service-account*.json
+*serviceAccount*.json

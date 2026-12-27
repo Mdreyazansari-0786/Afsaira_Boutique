@@ -8,7 +8,12 @@ const securityHeaders = [
   { key: "Strict-Transport-Security", value: "max-age=31536000" },
 ];
 
+/** Your own address when it is set, otherwise the one Vercel gives the website. */
+const { NEXT_PUBLIC_SITE_URL, VERCEL_PROJECT_PRODUCTION_URL } = process.env;
+const address = NEXT_PUBLIC_SITE_URL || (VERCEL_PROJECT_PRODUCTION_URL ? `https://${VERCEL_PROJECT_PRODUCTION_URL}` : "http://localhost:3000");
+
 const nextConfig: NextConfig = {
+  env: { NEXT_PUBLIC_SITE_URL: address.replace(/\/+$/, "") },
   poweredByHeader: false,
   images: { formats: ["image/avif", "image/webp"] },
   async headers() {
