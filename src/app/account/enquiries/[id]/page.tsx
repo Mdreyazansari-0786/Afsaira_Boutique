@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
+import { PaymentsList } from "@/components/account/payments-list";
 import { PayPanel } from "@/components/account/pay-panel";
 import { QuestionPanel } from "@/components/account/question-panel";
 import { QuotationPanel } from "@/components/account/quotation-panel";
@@ -156,11 +157,12 @@ export default async function EnquiryPage({ params }: PageProps<"/account/enquir
           </dl>
           {paying !== "off" && (
             <PayPanel
-              order={id} amount={due?.amount ?? null} test={paying === "test"}
+              order={id} amount={due?.amount ?? null} test={paying === "test"} checking={order.checking}
               title={due?.part === "advance" ? "Pay the advance" : "Pay what is left"} button={`Pay ${dueWords ?? ""}`}
               text={due?.part === "advance" ? `We start work once your advance of ${dueWords} has arrived.` : order.owesBalance ? `Your outfit is ready. We send it once the ${dueWords} that is left has arrived.` : `${dueWords} is left to pay. You can pay it now or when your outfit is ready.`}
             />
           )}
+          <PaymentsList enquiry={id} payments={order.payments} />
         </section>
       )}
 

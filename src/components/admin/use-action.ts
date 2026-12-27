@@ -14,6 +14,7 @@ const messages: Record<string, string> = {
   "balance-first": "The balance is still to be paid. Record the payment first, or ask someone with money access to let the outfit go.",
   "too-much": "This is more than what is left to pay.",
   "refund-too-much": "This is more than has been received.",
+  "payments-off": "The Razorpay keys are not filled in, so there is nobody to ask.",
   "online-payment": "Razorpay recorded this payment, so it cannot be crossed out here. To give money back, make the refund in Razorpay. It then appears here by itself.",
   "parcel-first": "A courier is booked for this order. Cancel the courier first, or let the courier's own news move the order.",
   "needs-ewaybill": "An outfit worth ₹50,000 or more needs an e-way bill. Make one on the government's e-way bill website and enter its number.",

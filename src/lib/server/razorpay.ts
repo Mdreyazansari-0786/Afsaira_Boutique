@@ -5,8 +5,8 @@ import { razorpay } from "./services";
 
 /** The few Razorpay calls the website makes. Amounts there are in paise. */
 
-export type RazorpayPayment = { id: string; order_id: string | null; amount: number; currency: string; status: "created" | "authorized" | "captured" | "refunded" | "failed"; captured: boolean; created_at: number };
-export type RazorpayRefund = { id: string; payment_id: string; amount: number; currency: string; created_at: number };
+export type RazorpayPayment = { id: string; order_id: string | null; amount: number; currency: string; status: "created" | "authorized" | "captured" | "refunded" | "failed"; captured: boolean; method?: string; created_at: number };
+export type RazorpayRefund = { id: string; payment_id: string; amount: number; currency: string; status: "pending" | "processed" | "failed"; created_at: number };
 
 async function ask<T>(path: string, body?: Record<string, unknown>) {
   const { api, key, secret } = razorpay();
@@ -28,6 +28,8 @@ export const createRazorpayOrder = (amount: number, reference: string) =>
 const plain = (id: string) => encodeURIComponent(id);
 export const readPayment = (id: string) => ask<RazorpayPayment>(`/payments/${plain(id)}`);
 export const paymentsFor = async (order: string) => (await ask<{ items: RazorpayPayment[] }>(`/orders/${plain(order)}/payments`)).items ?? [];
+export const readRefund = (id: string) => ask<RazorpayRefund>(`/refunds/${plain(id)}`);
+export const refundsFor = async (payment: string) => (await ask<{ items: RazorpayRefund[] }>(`/payments/${plain(payment)}/refunds?count=100`)).items ?? [];
 export const capture = (payment: RazorpayPayment) => ask<RazorpayPayment>(`/payments/${plain(payment.id)}/capture`, { amount: payment.amount, currency: payment.currency });
 
 const sign = (text: string, secret: string) => createHmac("sha256", secret).update(text).digest("hex");

@@ -128,7 +128,7 @@ const allowed = {
   "quotation.draft": ["enquiries"], "quotation.discard": ["enquiries"], "quotation.send": ["enquiries"], "quotation.usual": [],
   "appointment.confirm": ["enquiries"], "appointment.finish": ["enquiries"],
   "order.stage": ["orders"], "order.quality": ["orders"], "order.release": ["money"], "order.dispatch": ["orders"], "order.date": ["orders"], "order.note": ["orders", "money"], "order.cancel": ["orders"], "order.waive": ["money"],
-  "payment.add": ["money"], "payment.void": ["money"],
+  "payment.add": ["money"], "payment.void": ["money"], "payment.check": ["money"],
   "parcel.quote": ["orders"], "parcel.book": ["orders"], "parcel.pickup": ["orders"], "parcel.check": ["orders"], "parcel.cancel": ["orders"],
   "message.retry": ["enquiries", "orders"], "message.drop": ["enquiries", "orders"],
   "gallery.edit": ["website"], "products.edit": ["website"], "showcase.publish": ["website"], "showcase.first": ["website"], "showcase.remove": ["website"],

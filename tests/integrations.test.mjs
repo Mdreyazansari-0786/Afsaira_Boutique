@@ -67,9 +67,9 @@ const messagesOf = async (id) => (await db.collection("messages").where("about.i
 const start = (id, amount, who = customer) => call("POST", "/api/account/payments", { order: id, amount }, { cookie: who.cookie });
 const confirm = (body, who = customer) => call("POST", "/api/account/payments/confirm", body, { cookie: who.cookie });
 const answerOf = (a) => ({ checkout: a.razorpay_order_id, payment: a.razorpay_payment_id, signature: a.razorpay_signature });
-const razorpaySays = (event, payload, secret = razorpay.hook) => {
+const razorpaySays = (event, payload, secret = razorpay.hook, number = randomUUID().replaceAll("-", "")) => {
   const raw = JSON.stringify({ entity: "event", event, payload });
-  return fetch(`${site}/api/hooks/payments`, { method: "POST", body: raw, headers: { "X-Razorpay-Signature": signed(raw, secret), "Content-Type": "application/json" } });
+  return fetch(`${site}/api/hooks/payments`, { method: "POST", body: raw, headers: { "X-Razorpay-Signature": signed(raw, secret), "X-Razorpay-Event-Id": number, "Content-Type": "application/json" } });
 };
 const checkoutOf = async (id, amount) => ok(await start(id, amount)).checkout ?? JSON.parse((await start(id, amount)).text).checkout;
 
@@ -163,18 +163,147 @@ test("money for a cancelled order is written down and staff are told", async () 
 });
 
 test("refunds made in Razorpay appear by themselves, with paise", async () => {
-  const { id } = await order();
+  const { id, reference } = await order();
   const answer = answerOf(world.customer((await checkoutOf(id, 8000)).order));
-  const payment = world.payments.get(answer.payment);
-  const refund = { id: "rfnd_test1", payment_id: payment.id, amount: 100050, currency: "INR", status: "processed", created_at: payment.created_at };
+  const refund = world.refund(answer.payment, 100050);
   // The refund's news overtakes the payment's
-  for (let i = 0; i < 2; i++) assert.equal((await razorpaySays("refund.processed", { refund: { entity: refund }, payment: { entity: payment } })).status, 200);
+  for (const event of ["refund.processed", "refund.created", "refund.processed"]) assert.equal((await razorpaySays(event, { refund: { entity: refund } })).status, 200);
   assert.equal((await get(`orders/${id}`)).paid, 6999.5);
-  assert.equal((await get("payments/rfnd_test1")).kind, "refund");
-  const never = { id: "pay_never", order_id: payment.order_id, amount: 5, currency: "INR", status: "refunded", captured: false, created_at: 1 };
+  const saved = await get(`payments/${refund.id}`);
+  assert.deepEqual([saved.kind, saved.refundOf, saved.receipt], ["refund", answer.payment, `${reference}-2`]);
+  assert.equal((await messagesOf(id)).filter((m) => m.event === "refund-made" && m.channel === "email").length, 1);
+  const never = { id: "pay_never", order_id: world.payments.get(answer.payment).order_id, amount: 5, currency: "INR", status: "refunded", captured: false, created_at: 1 };
   world.payments.set(never.id, never);
-  await razorpaySays("refund.processed", { refund: { entity: { ...refund, id: "rfnd_auto", payment_id: never.id } } });
-  assert.equal(await get("payments/rfnd_auto"), undefined);
+  const auto = world.refund(never.id, 5);
+  await razorpaySays("refund.processed", { refund: { entity: auto } });
+  assert.equal(await get(`payments/${auto.id}`), undefined);
+});
+
+const seen = async (path, who = customer) => (await call("GET", path, undefined, { cookie: who.cookie })).text.replace(/<!-- -->/g, "");
+async function paidOrder(change, about) {
+  const made = await order(change, about);
+  const answer = answerOf(world.customer((await checkoutOf(made.id, 8000)).order));
+  ok(await confirm(answer));
+  return { ...made, payment: answer.payment };
+}
+
+test("a refund counts only once it is processed, and a failed one alerts staff", async () => {
+  const { id, reference, payment } = await paidOrder();
+  const [slow, bad] = [world.refund(payment, 200000, "pending"), world.refund(payment, 100000, "failed")];
+  for (const refund of [slow, bad]) await razorpaySays("refund.created", { refund: { entity: refund } });
+  assert.equal((await get(`orders/${id}`)).paid, 8000, "a refund on its way has not left yet");
+  const page = await seen(`/account/enquiries/${id}`);
+  assert.match(page, /₹2,000 is on its way back/);
+  assert.match(page, /₹1,000 did not go through/);
+  await until(() => emails(reference).some((e) => /refund did not go through/.test(e.subject)));
+  assert.ok(!emails(reference).some((e) => /have refunded/.test(e.subject)));
+
+  // Nobody tells us that it arrived, so the scheduled job asks
+  slow.status = "processed";
+  await db.doc(`payments/${payment}`).update({ refundCheckAt: new Date(0) });
+  assert.ok(ok(await cron()).refunds >= 1);
+  assert.equal((await get(`orders/${id}`)).paid, 6000);
+  assert.deepEqual([(await get(`payments/${payment}`)).refunds[slow.id].state, (await get(`payments/${payment}`)).refundCheckAt], ["processed", undefined]);
+
+  // A refund that no webhook told us about, looked up by staff
+  world.refund(payment, 50000);
+  no(await act("payment.check", { payment }, helper), 403, "not-allowed");
+  for (let i = 0; i < 2; i++) ok(await act("payment.check", { payment }));
+  assert.equal((await get(`orders/${id}`)).paid, 5500);
+  assert.ok((await seen(`/admin/orders/${id}`, owner)).includes("did not go through"));
+});
+
+test("the same webhook event is dealt with once, and a failed one comes again", async () => {
+  const { id } = await order();
+  const payment = world.payments.get(answerOf(world.customer((await checkoutOf(id, 8000)).order)).payment);
+  const number = `evt${randomUUID().slice(0, 8)}`;
+  const news = (entity) => razorpaySays("payment.captured", { payment: { entity } }, razorpay.hook, number);
+  world.trouble.razorpay = 500;
+  assert.equal((await news(payment)).status, 500);
+  world.trouble = {};
+  assert.deepEqual(await (await news(payment)).json(), { ok: true });
+  assert.deepEqual(await (await news(payment)).json(), { ok: true, repeated: true });
+  assert.equal((await get(`orders/${id}`)).paid, 8000);
+  // The number is not signed: another message that borrows it is not mistaken for this one
+  const other = await order();
+  const second = world.payments.get(answerOf(world.customer((await checkoutOf(other.id, 8000)).order)).payment);
+  assert.deepEqual(await (await news(second)).json(), { ok: true });
+  assert.equal((await get(`orders/${other.id}`)).paid, 8000);
+  const kept = await get(`webhookEvents/${number}`);
+  assert.deepEqual(Object.keys(kept).sort(), ["at", "body", "event", "expiresAt"]);
+  assert.equal((await razorpaySays("subscription.charged", {})).status, 200, "other news is ignored");
+});
+
+test("each payment has a numbered receipt for its customer and for staff with money access", async () => {
+  const { id, reference, payment } = await paidOrder();
+  const saved = await get(`payments/${payment}`);
+  assert.deepEqual([saved.receipt, saved.part, saved.way, saved.test], [`${reference}-1`, "advance", "card", true]);
+  assert.ok(!/4242|Card Holder|Visa|x@example|9000000000/.test(JSON.stringify(saved)), "no card details");
+  const path = `/account/enquiries/${id}/receipts/${payment}`;
+  const receipt = await seen(path);
+  for (const part of [`${reference}-1`, "₹8,000", payment, "Online, Card", "Test only", "not a tax invoice"]) assert.ok(receipt.includes(part), part);
+  assert.ok((await seen(`/account/enquiries/${id}`)).includes(path));
+  for (const who of [await person(), helper]) assert.equal((await call("GET", path, undefined, { cookie: who.cookie })).status, 404);
+  const other = await order();
+  assert.equal((await call("GET", `/account/enquiries/${other.id}/receipts/${payment}`, undefined, { cookie: customer.cookie })).status, 404, "a payment of another order");
+  const theirs = `/admin/orders/${id}/receipts/${payment}`;
+  assert.ok((await seen(theirs, owner)).includes(`${reference}-1`));
+  for (const who of [customer, helper]) assert.equal((await call("GET", theirs, undefined, { cookie: who.cookie })).status, 404);
+
+  // One written down by hand, then crossed out
+  const cash = randomUUID();
+  ok(await act("payment.add", { id: cash, order: id, kind: "received", amount: "500", method: "cash", paidOn: inDays(0), note: "STAFF-NOTE" }));
+  assert.deepEqual([(await get(`payments/${cash}`)).receipt, (await get(`payments/${cash}`)).part], [`${reference}-2`, "balance"]);
+  const mine = await seen(`/account/enquiries/${id}/receipts/${cash}`);
+  assert.ok(mine.includes("Cash") && !mine.includes("STAFF-NOTE") && !mine.includes("Test only"));
+  ok(await act("payment.void", { payment: cash, reason: "Wrong order" }));
+  assert.equal((await call("GET", `/account/enquiries/${id}/receipts/${cash}`, undefined, { cookie: customer.cookie })).status, 404);
+  assert.match(await seen(`/admin/orders/${id}/receipts/${cash}`, owner), /Crossed out/);
+});
+
+test("the page says that the bank is still busy until Razorpay knows more", async () => {
+  const { id } = await order();
+  const { order: checkout } = await checkoutOf(id, 8000);
+  world.trouble.capture = true;
+  const payment = world.payments.get(answerOf(world.customer(checkout, "slow")).payment);
+  await razorpaySays("payment.authorized", { payment: { entity: payment } });
+  assert.match(await seen(`/account/enquiries/${id}`), /bank is still working on it/);
+  payment.status = "failed";
+  await razorpaySays("payment.failed", { payment: { entity: payment } });
+  const page = await seen(`/account/enquiries/${id}`);
+  assert.ok(!/bank is still working on it/.test(page) && /Pay the advance/.test(page));
+  assert.equal((await get(`orders/${id}`)).paid, 0);
+});
+
+test("each step has its own message, sent once", async () => {
+  const { id, reference } = await enquiry({ status: "quoted", quotationId: "q1", ...agreed });
+  await addQuotation(id, "q1");
+  const told = async () => [...new Set((await messagesOf(id)).filter((m) => !m.event.startsWith("staff-")).map((m) => m.event))].sort();
+  const now = async (...events) => assert.deepEqual(await told(), events.sort());
+  const address = { name: "Asha Sample", phone: "9876543210", line1: "12 Sample Street", line2: "", city: "Delhi", state: "Delhi", pincode: "110001" };
+  ok(await call("POST", "/api/account/quotation", { answer: "approve", enquiry: id, quotation: "q1", total: 21000, address, agreed: true }, { cookie: customer.cookie }));
+  await now("quotation-approved");
+  ok(await confirm(answerOf(world.customer((await checkoutOf(id, 8000)).order))));
+  await now("quotation-approved", "advance-received");
+  const move = (from, to) => act("order.stage", { order: id, from, to });
+  for (const [from, to] of [["confirmed", "cutting"], ["cutting", "confirmed"], ["confirmed", "cutting"], ["cutting", "stitching"], ["stitching", "finishing"], ["finishing", "quality-check"]]) ok(await move(from, to));
+  await now("quotation-approved", "advance-received", "production-started");
+  ok(await act("order.quality", passes(id)));
+  await now("quotation-approved", "advance-received", "production-started", "balance-needed");
+  ok(await confirm(answerOf(world.customer((await checkoutOf(id, 13000)).order))));
+  await now("quotation-approved", "advance-received", "production-started", "balance-needed", "payment-received", "order-ready");
+  ok(await act("order.dispatch", { order: id, method: "courier", courier: "Test Courier", tracking: "T1" }));
+  ok(await move("dispatched", "delivered"));
+  const all = await messagesOf(id);
+  await now("quotation-approved", "advance-received", "production-started", "balance-needed", "payment-received", "order-ready", "order-sent", "order-delivered");
+  assert.equal(all.filter((m) => m.channel === "email" && !m.event.startsWith("staff-")).length, 8, "each once");
+  // A template cannot say "test", so a test payment sends no WhatsApp message
+  assert.deepEqual(all.filter((m) => m.channel === "whatsapp").map((m) => m.event).sort(), ["balance-needed", "order-delivered", "order-ready", "order-sent", "production-started", "quotation-approved"]);
+  const mail = await until(() => emails(reference).find((e) => /have your advance/.test(e.subject)));
+  assert.match(mail.subject, /^\[Test\]/);
+  assert.match(mail.text, /No real money moved/);
+  const balance = await until(() => emails(reference).find((e) => /is left to pay/.test(e.subject)));
+  assert.ok(balance.text.includes("₹13,000") && !/^\[Test\]/.test(balance.subject));
 });
 
 test("if Razorpay is down nothing is claimed", async () => {

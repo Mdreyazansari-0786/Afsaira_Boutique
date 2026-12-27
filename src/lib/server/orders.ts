@@ -13,6 +13,7 @@ import { parcelStatuses, trackingPage } from "@/lib/orders/parcels";
 import { record, theCustomer } from "./activity";
 import { measurementRecords } from "./measurements";
 import { aboutEnquiry, aboutVisit, queue } from "./messages/queue";
+import { moneyFor } from "./receipts";
 import { pictures as cloudinary, database } from "./services";
 import type { Customer } from "./session";
 
@@ -190,7 +191,7 @@ export async function getEnquiry(uid: string, id: string) {
   if (!/^[\w-]{1,64}$/.test(id)) return null;
   const doc = await enquiries().doc(id).get();
   if (!doc.exists || doc.get("customerUid") !== uid) return null;
-  const [quotes, order] = await Promise.all([doc.ref.collection("quotations").get(), orders().doc(id).get()]);
+  const [quotes, order, money] = await Promise.all([doc.ref.collection("quotations").get(), orders().doc(id).get(), moneyFor(id)]);
   const status = enquiryStatus(doc.get("status"));
   const quotations = quotes.docs
     .flatMap((q) => {
@@ -234,6 +235,9 @@ export async function getEnquiry(uid: string, id: string) {
           address: order.get("address") as Address,
           delivery: (order.get("delivery") as Delivery | undefined) ?? null,
           due: dueNow(order),
+          payments: money,
+          /** The bank has agreed to a payment, but the money is not here yet. */
+          checking: order.get("checkout.waiting") === true,
           owesBalance: orderState(order.get("stage")) === "ready" && owesBalance(order),
           parcel: parcelFor(order),
         }
@@ -317,7 +321,7 @@ export async function answerQuotation(customer: Customer, answer: Answer): Promi
         updatedAt: now,
       });
       t.set(database().collection("customers").doc(customer.uid), { address: answer.address, updatedAt: now }, { merge: true });
-      queue(t, quotation.advance > 0 ? "advance-needed" : "order-confirmed", aboutEnquiry(enquiry), { advance: formatRupees(quotation.advance), date: formatDay(quotation.expectedBy) });
+      queue(t, "quotation-approved", aboutEnquiry(enquiry), { advance: quotation.advance > 0 ? formatRupees(quotation.advance) : null, date: formatDay(quotation.expectedBy) });
     }
     return "saved";
   });

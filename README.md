@@ -70,7 +70,7 @@ Every page is built from the same parts. To see them all, run `npm run dev` and 
 - `src/components/account`, `src/app/account`: sign-in and the customer's pages. `src/lib/server/session.ts` decides who is signed in, and `src/lib/server/orders.ts` holds everything a customer may see or change.
 - `src/app/admin`, `src/components/admin`: the staff area. `src/lib/server/admin/staff.ts` decides who may open what, on every request. Every change goes through `src/app/api/admin/actions/route.ts`, which lists each action with the access it needs, and is checked by `src/lib/admin/shapes.ts`.
 - `src/lib/server/settings.ts`: which outside services are switched on. Each stays off until its own switch and every key it needs are set.
-- `src/lib/server/payments.ts`, `razorpay.ts`: online payment. The amount comes from the order, and only Razorpay's own word counts as money received.
+- `src/lib/server/payments.ts`, `refunds.ts`: online payments. The amount comes from the order, and only Razorpay's own word counts as money received or given back. `razorpay.ts` holds the calls to Razorpay, `webhook-log.ts` remembers which of its news was dealt with, and `receipts.ts` reads payments back for lists and receipts.
 - `src/lib/server/messages`: a message is written to the database together with the change it is about, then sent, and tried again if that fails.
 - `src/lib/server/parcels.ts`, `shiprocket.ts`: comparing and booking couriers. Each step is saved, so a repeat never books twice.
 - `src/app/api/hooks`: where Razorpay, WhatsApp and Shiprocket report news. `src/app/api/cron`: the scheduled job.
@@ -124,7 +124,9 @@ Good to know:
 - If someone pays on delivery, a person with Money access lets the outfit leave with a reason. The amount stays due under Payments.
 - Only a customer can approve a quotation. Staff cannot do it for them.
 - Work starts once the advance has been recorded, unless someone with Money access allows it earlier.
-- Payments you record are notes of money you have really received. Online payments and refunds appear by themselves and cannot be crossed out. A wrong entry of your own is crossed out with a reason, never deleted.
+- Payments you record are notes of money you have really received. Online payments, and refunds made in Razorpay, appear by themselves and cannot be crossed out. A wrong entry of your own is crossed out with a reason, never deleted.
+- Every payment has a numbered receipt, for the customer in their account and for staff with Money access on the order. It can be printed or saved as a PDF. It is a receipt, not a tax invoice: if you are registered for GST, ask your accountant what else you must give.
+- A refund lowers what an order has paid only once Razorpay has processed it. Until then the customer reads that it is on its way, and if it fails you get an alert. If a refund does not show up, press "Look up refunds" beside the payment.
 - While automatic messages are off, nothing is sent by itself. The WhatsApp links always work: they open a chat with the words ready, and you press send.
 - Under Messages you see what was sent, what failed and why, and can send it again.
 - Gallery and catalogue pictures are public in Cloudinary under `afsaira/gallery` and `afsaira/products`.
@@ -208,11 +210,20 @@ Add the settings of the steps below in the same place in Vercel, then redeploy.
 ### 8. Online payment
 
 1. Create a Razorpay account and finish its business checks (KYC).
-2. Add a webhook to `https://YOUR-WEBSITE/api/hooks/payments` with a secret you make up, for the events `payment.authorized`, `payment.captured`, `order.paid` and `refund.processed`.
+2. Add a webhook to `https://YOUR-WEBSITE/api/hooks/payments` with a secret you make up, for the events `payment.authorized`, `payment.captured`, `payment.failed`, `order.paid`, `refund.created`, `refund.processed` and `refund.failed`. `/admin/setup` shows them too, and when the webhook last brought news.
 3. First use test keys with `PAYMENTS_OPEN=test`, on a copy of the website with its own Firebase project: a test payment marks an order as paid. Pay an advance, close the window during a payment, and make a refund.
 4. Then use live keys, with a webhook made in live mode, and `PAYMENTS_OPEN=true`. Pay one small real order yourself and refund it.
 
+With test keys, receipts and emails say that they are only a test, and no WhatsApp message goes out about a payment, because its approved wording could not say so.
+
 Refunds are made in the Razorpay dashboard. To stop online payments, set `PAYMENTS_OPEN=false` but leave the keys in place, so that money already on its way is still recorded.
+
+How a payment is kept safe:
+
+- The website's server makes the Razorpay order, with the amount taken from the approved quotation. A different amount from the browser is refused.
+- A "success" in the customer's browser counts for nothing by itself. The server checks its signature, then asks Razorpay whether the money has arrived.
+- A webhook counts only with Razorpay's signature. One that comes twice is recognised, and each payment and refund is recorded once under Razorpay's own number.
+- Card, bank and UPI details are typed into Razorpay's window and never reach this website. We keep only the amount, the day, Razorpay's number and whether it was, for example, UPI or a card.
 
 ### 9. Couriers
 
@@ -232,7 +243,7 @@ Only customers who ticked the box, or switched it on in their account, get Whats
 
 ### 11. n8n (optional)
 
-Add a Webhook node that accepts POST and checks the header `X-Afsaira-Key`. Put its address and that key in `N8N_WEBHOOK_URL` and `N8N_WEBHOOK_SECRET`. It gets the event, reference, garment and a link to the admin area, and no personal details.
+Add a Webhook node that accepts POST and checks the header `X-Afsaira-Key`. Put its address and that key in `N8N_WEBHOOK_URL` and `N8N_WEBHOOK_SECRET`. It gets the event, reference, garment, a link to the admin area and whether it was only a test payment, and no personal details.
 
 ### 12. Last checks
 
@@ -256,6 +267,6 @@ The four policies have not been reviewed by a lawyer. Text in `[[double brackets
 
 ## Status
 
-Built: foundation and homepage (Phase 1); About, collections, gallery, contact and draft policies (Phase 2); 3D design, custom stitching form and enquiry storage (Phase 3); customer accounts, quotation approval, order tracking and appointment requests (Phase 4); admin area (Phase 5); online payment, automatic messages, courier booking and launch preparation (Phase 6). Since then: the design system, the new homepage with the campaign photograph, the redesigned customer pages, and the ten-step booking form with a measurement list for each garment and picture uploads that show their progress. Then the backend was completed: measurement records with their history, permission for each upload, protection against repeated enquiries, and the documented data model. Then the admin area was completed: the whole workflow from enquiry to delivery with questions, quotation drafts, a quality check, the balance before dispatch, and a history on every record.
+Built: foundation and homepage (Phase 1); About, collections, gallery, contact and draft policies (Phase 2); 3D design, custom stitching form and enquiry storage (Phase 3); customer accounts, quotation approval, order tracking and appointment requests (Phase 4); admin area (Phase 5); online payment, automatic messages, courier booking and launch preparation (Phase 6). Since then: the design system, the new homepage with the campaign photograph, the redesigned customer pages, and the ten-step booking form with a measurement list for each garment and picture uploads that show their progress. Then the backend was completed: measurement records with their history, permission for each upload, protection against repeated enquiries, and the documented data model. Then the admin area was completed: the whole workflow from enquiry to delivery with questions, quotation drafts, a quality check, the balance before dispatch, and a history on every record. Then payments and messages were completed: a receipt for every payment, the state of each refund, protection against repeated webhooks, and a separate message for each step from enquiry to delivery.
 
 Not ready for customers yet. **Firebase is not configured:** no real project has been connected, and sign-in and the database have been tested only with local emulators. Payments, messages and couriers have been tested only against stand-ins, never with real accounts. Follow "Go live" above, and test each service with its real account, before opening it.

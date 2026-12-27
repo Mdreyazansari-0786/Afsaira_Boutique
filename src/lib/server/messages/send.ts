@@ -1,5 +1,5 @@
 import "server-only";
-import { Timestamp, type DocumentSnapshot } from "firebase-admin/firestore";
+import { Timestamp, type DocumentSnapshot, type QueryDocumentSnapshot } from "firebase-admin/firestore";
 import { site } from "@/config/site";
 import { customerMessages, isStaffEvent, staffMessages, type CustomerEvent, type MessageEvent, type Vars } from "@/content/messages";
 import { channels, database, users, type Channels } from "../services";
@@ -14,29 +14,39 @@ const TOO_OLD = 48 * 60 * MINUTE;
 
 type Outcome = { sent: string | null } | { failed: string } | { again: string };
 
-/** Sends everything whose time has come. Safe to run twice at once: each message is claimed first. */
+/** Sends everything whose time has come. Safe to run twice at once: each message is taken by one run only. */
 export async function sendDue(limit = 20) {
   const ways = channels();
   if (!ways.email && !ways.whatsapp && !ways.n8n) return 0;
   const found = await messages().where("status", "==", "waiting").where("nextAt", "<=", Timestamp.now()).orderBy("nextAt").limit(limit).get();
-  const results = await Promise.all(found.docs.map((doc) => sendOne(doc.id, ways)));
+  const results = await Promise.all(found.docs.map((doc) => sendOne(doc, ways)));
   return results.filter(Boolean).length;
 }
 
-async function sendOne(id: string, ways: Channels) {
-  const ref = messages().doc(id);
-  const claimed = await database().runTransaction(async (t) => {
-    const doc = await t.get(ref);
-    if (doc.get("status") !== "waiting" || (doc.get("nextAt") as Timestamp).toMillis() > Date.now()) return null;
-    // WhatsApp cannot tell a repeat from a new message. If the last try broke off half-way, a person decides.
-    if (doc.get("trying") && doc.get("channel") === "whatsapp") {
-      t.update(ref, { status: "failed", trying: false, problem: UNSURE });
-      return null;
-    }
-    t.update(ref, { tries: (doc.get("tries") as number) + 1, trying: true, nextAt: Timestamp.fromMillis(Date.now() + 3 * MINUTE) });
-    return doc;
-  });
-  if (!claimed) return false;
+/**
+ * Takes a message for this run. The change is saved only if nobody has touched
+ * the message since we read it, so of several runs at once exactly one gets it,
+ * and the others move on at once instead of waiting for each other.
+ */
+async function claim(doc: QueryDocumentSnapshot) {
+  // WhatsApp cannot tell a repeat from a new message. If the last try broke off half-way, a person decides.
+  const unsure = doc.get("trying") && doc.get("channel") === "whatsapp";
+  const change = unsure
+    ? { status: "failed", trying: false, problem: UNSURE }
+    : { tries: (doc.get("tries") as number) + 1, trying: true, nextAt: Timestamp.fromMillis(Date.now() + 3 * MINUTE) };
+  try {
+    await doc.ref.update(change, { lastUpdateTime: doc.updateTime });
+    return !unsure;
+  } catch (error) {
+    // Changed or removed by somebody else in the meantime
+    if ([5, 9, 10].includes((error as { code?: number }).code ?? 0)) return false;
+    throw error;
+  }
+}
+
+async function sendOne(claimed: QueryDocumentSnapshot, ways: Channels) {
+  const { ref } = claimed;
+  if (!(await claim(claimed))) return false;
   const tries = (claimed.get("tries") as number) + 1;
   const tooOld = Date.now() - (claimed.get("since") as Timestamp).toMillis() > TOO_OLD;
   const outcome: Outcome = tooOld ? { failed: "It waited too long to still be useful." } : await deliver(claimed, ways).catch((error: Error) => ({ again: error.message }));
@@ -92,7 +102,7 @@ async function deliver(doc: DocumentSnapshot, ways: Channels): Promise<Outcome> 
   if (channel === "n8n") {
     const { url, secret } = ways.n8n as NonNullable<Channels["n8n"]>;
     // No name, number or email: a workflow that needs them opens the link with its own access
-    const result = await post(url, { "X-Afsaira-Key": secret }, { id: once, event, at: (doc.get("createdAt") as Timestamp).toDate().toISOString(), record: id, reference: stored.reference || null, garment: stored.garment || null, link: adminLink });
+    const result = await post(url, { "X-Afsaira-Key": secret }, { id: once, event, at: (doc.get("createdAt") as Timestamp).toDate().toISOString(), record: id, reference: stored.reference || null, garment: stored.garment || null, test: stored.test === true, link: adminLink });
     return "data" in result ? { sent: null } : "unsure" in result ? { again: "n8n did not answer." } : result;
   }
 
@@ -100,12 +110,13 @@ async function deliver(doc: DocumentSnapshot, ways: Channels): Promise<Outcome> 
     const { api, key, from, replyTo } = ways.email as NonNullable<Channels["email"]>;
     let to: string[];
     let mail: { subject: string; html: string; text: string };
-    const keep = (lines: (string | false | null | undefined)[]) => lines.filter((line): line is string => Boolean(line));
+    const keep = (lines: (string | false | null | undefined)[]) => [stored.test && "This is only a test. No real money moved.", ...lines].filter((line): line is string => Boolean(line));
+    const title = (subject: string) => (stored.test ? `[Test] ${subject}` : subject);
     if (isStaffEvent(event)) {
       to = ways.staff;
       const { subject, text } = staffMessages[event];
       const vars = { ...stored, name: "" };
-      mail = { subject: subject(vars), ...letter({ title: subject(vars), hello: null, text: keep(text(vars)), button: { label: "Open it", href: adminLink }, photo: null, foot: "An alert from the AFSAIRA website to its staff." }) };
+      mail = { subject: title(subject(vars)), ...letter({ title: subject(vars), hello: null, text: keep(text(vars)), button: { label: "Open it", href: adminLink }, photo: null, foot: "An alert from the AFSAIRA website to its staff." }) };
     } else {
       const person = await whoFor(doc);
       if (!person.email) return { failed: "There is no email address." };
@@ -113,7 +124,7 @@ async function deliver(doc: DocumentSnapshot, ways: Channels): Promise<Outcome> 
       const { subject, text, button, photo } = customerMessages[event as CustomerEvent];
       const vars = { ...stored, name: person.name };
       mail = {
-        subject: subject(vars),
+        subject: title(subject(vars)),
         ...letter({
           title: subject(vars), hello: `Hello ${person.name},`, text: keep(text(vars)), button: { label: button, href: `${site.url}${person.link}` }, photo,
           foot: `You get this because you asked ${site.fullName} to make something for you. We send these emails only about your own enquiry or order.`,

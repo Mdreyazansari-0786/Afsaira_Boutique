@@ -5,11 +5,13 @@ import { orderStep } from "@/lib/admin/workflow";
 import { garmentLabel } from "@/lib/enquiry/options";
 import { indianMobile, todayInIndia } from "@/lib/enquiry/schema";
 import type { Address } from "@/lib/orders/schema";
-import { isStage, orderState, orderWords, paymentMethods, deliveryMethods, type OrderState, type QualityCheck } from "@/lib/orders/stages";
+import { isStage, orderState, orderWords, paymentMethods, deliveryMethods, reworkStages, type OrderState, type QualityCheck } from "@/lib/orders/stages";
 import { activityAbout, record } from "../activity";
+import { tellPaid, tellFinished } from "../messages/orders";
 import { aboutOrder, queue } from "../messages/queue";
 import { formatDay, formatRupees, garmentName, label, moveTo, orderProgress, owesBalance, when, type Delivery } from "../orders";
 import { hasParcel, readParcel } from "../parcels";
+import { numbered, readMoney } from "../receipts";
 import { database } from "../services";
 import { answers, measuredBy } from "./enquiries";
 import { readPage } from "./list";
@@ -95,16 +97,11 @@ export async function countOrders() {
 }
 
 const paymentRow = (doc: DocumentSnapshot) => ({
-  id: doc.id,
+  ...readMoney(doc),
   order: doc.get("order") as string,
   reference: doc.get("reference") as string,
   name: doc.get("name") as string,
-  kind: doc.get("kind") as "received" | "refund",
-  amount: doc.get("amount") as number,
   method: doc.get("method") === "online" ? "Razorpay" : label(paymentMethods, doc.get("method")),
-  /** Written down by Razorpay itself, so nobody can cross it out. */
-  online: doc.get("method") === "online",
-  paidOn: doc.get("paidOn") as string,
   note: (doc.get("note") as string | null) ?? null,
   by: doc.get("by") as string,
   voided: (doc.get("voided.reason") as string | undefined) ?? null,
@@ -183,7 +180,10 @@ export const setStage = (staff: Staff, { order, from, to }: ActionData<"order.st
     // Only the quality check makes an outfit ready. Otherwise "ready" is undoing a wrong "sent".
     if (to === "ready" && now !== "dispatched") return "quality-first";
     if (now === "ready" && hasParcel(doc)) return "parcel-first";
-    t.update(doc.ref, { ...moveTo(doc, next), ...(now === "cancelled" && { balanceReleased: FieldValue.delete() }) });
+    // Told once, when work first begins. Going back a step and forward again is no news.
+    const begins = now === "confirmed" && (reworkStages as readonly OrderState[]).includes(next) && !doc.get("startedAt");
+    t.update(doc.ref, { ...moveTo(doc, next), ...(now === "cancelled" && { balanceReleased: FieldValue.delete() }), ...(begins && { startedAt: Timestamp.now() }) });
+    if (begins) queue(t, "production-started", aboutOrder(doc), { date: words(doc).date });
     record(t, staff, `Moved ${doc.get("reference")} from ${orderWords(now).label} to ${orderWords(next).label}`, order);
     if (next === "delivered") queue(t, "order-delivered", aboutOrder(doc), words(doc));
     return "saved";
@@ -199,7 +199,7 @@ export const checkQuality = (staff: Staff, { order, result, checks, note, backTo
     const entry: Quality = { passed, checks: right, note, backTo: passed ? null : next, by: staff.name, at: Timestamp.now() };
     t.update(doc.ref, { ...moveTo(doc, next), quality: FieldValue.arrayUnion(entry) });
     record(t, staff, passed ? `Passed ${doc.get("reference")} in the quality check` : `Sent ${doc.get("reference")} back to ${orderWords(next).label}: ${note}`, order);
-    if (passed) queue(t, "order-ready", aboutOrder(doc), words(doc));
+    if (passed) tellFinished(t, doc);
     return "saved";
   });
 
@@ -208,6 +208,7 @@ export const releaseBalance = (staff: Staff, { order, reason }: ActionData<"orde
   change(order, (doc, t) => {
     if (orderState(doc.get("stage")) !== "ready" || !owesBalance(doc)) return "changed";
     t.update(doc.ref, { balanceReleased: { reason, by: staff.name, at: Timestamp.now() }, updatedAt: Timestamp.now() });
+    queue(t, "order-ready", aboutOrder(doc), { left: words(doc).left });
     record(t, staff, `Let ${doc.get("reference")} leave with ${words(doc).left} still to pay: ${reason}`, order);
     return "saved";
   });
@@ -277,13 +278,13 @@ export async function addPayment(staff: Staff, { id, order, ...payment }: Action
     const after = payment.kind === "received" ? paid + payment.amount : paid - payment.amount;
     if (after > doc.get("total")) return "too-much";
     if (after < 0) return "refund-too-much";
-    t.create(ref, { ...payment, order, reference: doc.get("reference"), name: doc.get("contact.name"), by: staff.name, byUid: staff.uid, voided: null, createdAt: Timestamp.now() });
+    const { onPayment, onOrder } = numbered(doc);
+    t.create(ref, { ...payment, receipt: onPayment.receipt, part: payment.kind === "received" ? onPayment.part : null, order, reference: doc.get("reference"), name: doc.get("contact.name"), by: staff.name, byUid: staff.uid, voided: null, createdAt: Timestamp.now() });
     const starts = stage === "awaiting-advance" && after >= doc.get("advance");
-    t.update(doc.ref, { paid: after, updatedAt: Timestamp.now(), ...(starts && moveTo(doc, "confirmed")) });
+    t.update(doc.ref, { paid: after, ...onOrder, updatedAt: Timestamp.now(), ...(starts && moveTo(doc, "confirmed")) });
     record(t, staff, `Recorded ${payment.kind === "received" ? "a payment" : "a refund"} of ${formatRupees(payment.amount)} for ${doc.get("reference")}`, order);
     if (payment.kind === "refund") queue(t, "refund-made", aboutOrder(doc), { amount: formatRupees(payment.amount) });
-    else if (starts) queue(t, "order-confirmed", aboutOrder(doc), words(doc, after));
-    else queue(t, "payment-received", aboutOrder(doc), { ...words(doc, after), amount: formatRupees(payment.amount) });
+    else tellPaid(t, doc, after, { ...words(doc, after), amount: formatRupees(payment.amount) });
     return "saved";
   });
 }

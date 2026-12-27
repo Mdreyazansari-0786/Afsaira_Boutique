@@ -911,3 +911,60 @@
   border-radius: 0 4px 4px 0;
   background: var(--accent);
 }
+
+/* A receipt: white paper in every theme (see tokens.css), with an edge cut by pinking shears */
+.receipt {
+  max-width: 31rem;
+  color: var(--ink);
+  filter: drop-shadow(0 1.25rem 1.75rem var(--shadow-soft));
+}
+
+.receipt-paper {
+  --tooth: 0.75rem;
+
+  padding: 2.25rem clamp(1.25rem, 6vw, 2.75rem) calc(2.25rem + var(--tooth));
+  background: var(--field);
+  mask:
+    conic-gradient(from -45deg at 50% 100%, #000 0 90deg, #0000 0) 50% 100% / calc(2 * var(--tooth)) var(--tooth) repeat-x,
+    linear-gradient(#000 0 0) 0 0 / 100% calc(100% - var(--tooth) + 1px) no-repeat;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .receipt {
+    animation: receipt-in 600ms var(--ease-out);
+    transform-origin: 50% 0;
+  }
+}
+
+@keyframes receipt-in {
+  from {
+    opacity: 0;
+    transform: perspective(900px) rotateX(-22deg) translateY(1rem);
+  }
+}
+
+@media print {
+  /* Only the receipt itself goes on paper */
+  body:has(.receipt) :is(header, footer, nav, details, [data-print="no"], .intro),
+  body:has(.receipt) > a,
+  body:has(.receipt) div:has(> nav):not(:has(.receipt)) {
+    display: none !important;
+  }
+
+  html:has(.receipt),
+  body:has(.receipt) {
+    color-scheme: light;
+    background: var(--color-white);
+  }
+
+  .receipt {
+    max-width: none;
+    animation: none;
+    filter: none;
+  }
+
+  .receipt-paper {
+    padding-top: 0;
+    mask: none;
+  }
+}

@@ -40,7 +40,9 @@
   --spacing-column: var(--space-column);
 }
 
-/* 3. Light Beige, the default theme. Gold is ornament only: on ivory it is too pale for text. */
+/* 3. Light Beige, the default theme. Gold is ornament only: on ivory it is too pale for text.
+   A receipt is paper, so it keeps these colours in every theme. */
+.receipt,
 :root {
   color-scheme: light;
   --page: var(--color-ivory);

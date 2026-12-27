@@ -46,7 +46,7 @@ const checkoutScript = (at) => `window.Razorpay = class {
 
 export async function startServices(port) {
   const world = {
-    orders: new Map(), payments: new Map(), emails: [], whatsapps: [], events: [], parcels: new Map(), byAwb: new Map(), calls: [],
+    orders: new Map(), payments: new Map(), refunds: new Map(), emails: [], whatsapps: [], events: [], parcels: new Map(), byAwb: new Map(), calls: [],
     /** Put a name here to make that part fail: a number answers with it, "cut" breaks the line after doing the work. */
     trouble: {}, wallet: 5000, courierRate: 92.5, server: null,
   };
@@ -57,10 +57,17 @@ export async function startServices(port) {
     const order = world.orders.get(orderId);
     if (!order || order.status === "paid") return {};
     const status = { pay: "captured", slow: "authorized", fail: "failed" }[what];
-    const payment = { id: id("pay_"), entity: "payment", order_id: orderId, amount: order.amount, currency: "INR", status, captured: status === "captured", created_at: now(), email: "x@example.com" };
+    const payment = { id: id("pay_"), entity: "payment", order_id: orderId, amount: order.amount, currency: "INR", status, captured: status === "captured", created_at: now(), email: "x@example.com", contact: "+919000000000", method: "card", card: { last4: "4242", name: "Card Holder", network: "Visa" } };
     world.payments.set(payment.id, payment);
     if (status === "captured") order.status = "paid";
     return status === "failed" ? {} : { razorpay_payment_id: payment.id, razorpay_order_id: orderId, razorpay_signature: signed(`${orderId}|${payment.id}`, razorpay.secret) };
+  };
+
+  /** What somebody at AFSAIRA does in the Razorpay dashboard. */
+  world.refund = (payment, amount, status = "processed") => {
+    const refund = { id: id("rfnd_"), entity: "refund", payment_id: payment, amount, currency: "INR", status, created_at: now() };
+    world.refunds.set(refund.id, refund);
+    return refund;
   };
 
   world.server = createServer(async (request, response) => {
@@ -92,6 +99,11 @@ export async function startServices(port) {
       const [, , kind, one, action] = path.split("/");
       if (kind === "orders" && action === "payments") {
         const items = [...world.payments.values()].filter((p) => p.order_id === one);
+        return send(200, { entity: "collection", count: items.length, items });
+      }
+      if (kind === "refunds") return world.refunds.has(one) ? send(200, world.refunds.get(one)) : send(400, { error: { description: "The id provided does not exist" } });
+      if (kind === "payments" && action === "refunds") {
+        const items = [...world.refunds.values()].filter((r) => r.payment_id === one);
         return send(200, { entity: "collection", count: items.length, items });
       }
       const payment = world.payments.get(one);

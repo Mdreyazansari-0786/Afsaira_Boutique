@@ -34,13 +34,16 @@ const messages = {
   failed: "We could not reach the payment service. No payment was started. Please try again in a minute.",
 };
 
-type Props = { order: string; amount: number | null; title: string; text: string; button: string; test: boolean };
+type Props = { order: string; amount: number | null; title: string; text: string; button: string; test: boolean;
+  /** Razorpay told us earlier that the bank is still working on a payment. */
+  checking: boolean;
+};
 
 /** Pays through Razorpay's own window. Card and UPI details never touch this website. */
-export function PayPanel({ order, amount, title, text, button, test }: Props) {
+export function PayPanel({ order, amount, title, text, button, test, checking }: Props) {
   const router = useRouter();
   const [, refresh] = useTransition();
-  const [state, setState] = useState<State>("idle");
+  const [state, setState] = useState<State>(checking ? "checking" : "idle");
   const [problem, setProblem] = useState("");
   const busy = state === "starting" || state === "open" || state === "asking";
 

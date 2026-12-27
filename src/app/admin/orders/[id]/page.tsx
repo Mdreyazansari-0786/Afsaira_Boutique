@@ -14,7 +14,8 @@ import { deliveryMethods, isStage, orderStages, orderWords, paymentMethods, qual
 import { getOrderForStaff } from "@/lib/server/admin/orders";
 import { may, requireStaff } from "@/lib/server/admin/staff";
 import { formatDay, formatRupees } from "@/lib/server/orders";
-import { courierService, paymentsMode } from "@/lib/server/services";
+import { refundStates } from "@/lib/server/receipts";
+import { courierService, paymentsMode, razorpayMode } from "@/lib/server/services";
 
 export const metadata: Metadata = { title: "Order" };
 
@@ -34,6 +35,7 @@ export default async function OrderPage({ params }: PageProps<"/admin/orders/[id
   const first = contact.name.split(/\s+/)[0];
   const move = (to: string, label: string, look: "button" | "quiet", sure?: string) => <ActionButton key={to} action="order.stage" data={{ order: id, from: stage, to }} label={label} look={look} sure={sure} />;
   const parcel = order.parcel;
+  const paymentsKeys = razorpayMode();
   const byShiprocket = Boolean(courierService());
   const held = parcel?.state === "booked" || parcel?.state === "booking" || parcel?.state === "stuck";
   const sendForm = (
@@ -117,6 +119,13 @@ export default async function OrderPage({ params }: PageProps<"/admin/orders/[id
                 <p className={p.voided ? "text-muted line-through" : ""}>{p.kind === "refund" && "Refund of "}{formatRupees(p.amount)}, {p.method}, {formatDay(p.paidOn)}</p>
                 {p.note && <p className="text-muted caption break-words">{p.note}</p>}
                 <p className="text-muted caption">Recorded by {p.by}{p.voided && `. Crossed out: ${p.voided}`}</p>
+                {p.refunds.map((r) => <p key={r.id} className={`caption ${r.state === "failed" ? "text-problem font-medium" : ""}`}>Refund of {formatRupees(r.amount)}, {formatDay(r.on)}: {refundStates[r.state].toLowerCase()}{r.state === "failed" && ". Look at it in Razorpay"}</p>)}
+                {money && (
+                  <div className="flex flex-wrap items-center gap-x-6">
+                    <Link href={`/admin/orders/${id}/receipts/${p.id}`} className="flex min-h-11 items-center font-medium"><span className="stitch-link" data-on="">{p.kind === "refund" ? "Refund note" : "Receipt"}<span className="sr-only"> {p.receipt}</span></span></Link>
+                    {p.online && p.kind === "received" && paymentsKeys !== "off" && <ActionButton action="payment.check" data={{ payment: p.id }} label="Look up refunds" about={`of ${formatRupees(p.amount)}`} look="quiet" />}
+                  </div>
+                )}
                 {money && !p.voided && !p.online && (
                   <Fold label="This is a mistake">
                     <ActionForm action="payment.void" fixed={{ payment: p.id }} submit="Cross it out" fields={[{ name: "reason", label: "What was wrong?", wide: true, maxLength: 200 }]} />

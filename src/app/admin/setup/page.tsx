@@ -40,7 +40,7 @@ export default async function SetupPage() {
     <AdminPage title="Set-up" lead={<p>What is connected, and what is still to do before launch. Keys are entered at your website host, never here. The README explains each step.</p>}>
       <Panel title="Services" className="mt-10">
         <ul className="mt-2 grid gap-x-8 gap-y-12 sm:grid-cols-2 xl:grid-cols-4">
-          {services.map(({ id, state, missing, hook, note }) => (
+          {services.map(({ id, state, missing, hook, events, note }) => (
             <li key={id} className="min-w-0">
               <div data-tilt="card" className="aspect-5/4 overflow-hidden">
                 <Image src={words[id].photo} alt="" fill sizes="(min-width: 80rem) 18rem, (min-width: 40rem) 45vw, 90vw" className={`object-cover ${state === "off" ? "opacity-45" : ""}`} />
@@ -54,7 +54,7 @@ export default async function SetupPage() {
               {state === "off" && missing.length > 0 && (
                 <Fold label="Still missing"><ul className="grid gap-1 caption">{missing.map((name) => <li key={name}><code className="break-all">{name}</code></li>)}</ul></Fold>
               )}
-              {hook && <Fold label="Webhook address"><code className="caption break-all">{address}{hook}</code></Fold>}
+              {hook && <Fold label="Webhook address"><code className="caption break-all">{address}{hook}</code>{events && <><p className="mt-3 caption">Tick these events:</p><ul className="caption">{events.map((name) => <li key={name}><code>{name}</code></li>)}</ul></>}</Fold>}
             </li>
           ))}
         </ul>

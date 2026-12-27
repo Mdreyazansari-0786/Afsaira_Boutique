@@ -6,6 +6,7 @@ import * as messages from "@/lib/server/admin/messages";
 import * as orders from "@/lib/server/admin/orders";
 import { addStaff, identify, may, removeStaff, type Staff } from "@/lib/server/admin/staff";
 import * as parcels from "@/lib/server/parcels";
+import { checkPayment } from "@/lib/server/refunds";
 import { logFailure, readJson, reply, sameSite } from "@/lib/server/request";
 import * as showcase from "@/lib/server/showcase";
 
@@ -35,6 +36,7 @@ const actions: { [N in ActionName]: Entry<N> } = {
   "order.waive": { need: "money", run: orders.waiveAdvance },
   "payment.add": { need: "money", run: orders.addPayment },
   "payment.void": { need: "money", run: orders.voidPayment },
+  "payment.check": { need: "money", run: checkPayment },
   "parcel.quote": { need: "orders", run: parcels.quoteParcel },
   "parcel.book": { need: "orders", run: parcels.bookParcel },
   "parcel.pickup": { need: "orders", run: parcels.pickUpParcel },

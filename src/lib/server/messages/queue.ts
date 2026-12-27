@@ -51,7 +51,8 @@ export function queue(t: Writer, event: MessageEvent, about: About, vars: Omit<V
       status: "waiting", tries: 0, round: 1, trying: false, since: now, nextAt: now, createdAt: now, expiresAt: Timestamp.fromMillis(now.toMillis() + KEEP_DAYS * 864e5),
     });
   if (ways.email && (alert ? ways.staff.length > 0 : about.uid || about.email)) add("email");
-  if (ways.whatsapp && !alert && about.whatsapp) add("whatsapp");
+  // A template has fixed words, so it could not say that a payment was only a test
+  if (ways.whatsapp && !alert && about.whatsapp && !vars.test) add("whatsapp");
   if (ways.n8n) add("n8n");
   try {
     after(() => sendDue().catch((error: unknown) => logFailure("Messages not sent", error)));

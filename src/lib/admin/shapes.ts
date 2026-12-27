@@ -160,6 +160,7 @@ export const actionShapes = {
     note: optionalText(200),
   }),
   "payment.void": z.strictObject({ payment: id, reason: text(200, 3, "Say what was wrong.") }),
+  "payment.check": z.strictObject({ payment: id }),
   "parcel.quote": z.strictObject({
     order: id,
     weight: measure(0.1, 30, "kg"),

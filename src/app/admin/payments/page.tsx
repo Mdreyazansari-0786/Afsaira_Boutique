@@ -3,9 +3,13 @@ import { AdminPage, Empty, More, Panel, Row, Rows } from "@/components/admin/ui"
 import { listPayments, ordersAt, orderViews, type OrderRow } from "@/lib/server/admin/orders";
 import { requireStaff } from "@/lib/server/admin/staff";
 import { formatDay, formatRupees } from "@/lib/server/orders";
+import { refundStates, type Money } from "@/lib/server/receipts";
 import { paymentsMode } from "@/lib/server/services";
 
 export const metadata: Metadata = { title: "Payments" };
+
+/** Refunds that Razorpay has not finished. A finished one has a line of its own. */
+const unfinished = (p: Pick<Money, "refunds">) => p.refunds.filter((r) => r.state !== "processed").map((r) => `Refund of ${formatRupees(r.amount)}: ${refundStates[r.state].toLowerCase()}`);
 
 export default async function PaymentsPage({ searchParams }: PageProps<"/admin/payments">) {
   await requireStaff("/admin/payments", "money");
@@ -39,7 +43,7 @@ export default async function PaymentsPage({ searchParams }: PageProps<"/admin/p
         <Rows>
           {rows.map((p) => (
             <Row
-              key={p.id} href={`/admin/orders/${p.order}`} title={`${p.kind === "refund" ? "Refund to" : "From"} ${p.name}`} meta={[p.reference, p.method, formatDay(p.paidOn), p.note]}
+              key={p.id} href={`/admin/orders/${p.order}`} title={`${p.kind === "refund" ? "Refund to" : "From"} ${p.name}`} meta={[p.receipt, p.method, formatDay(p.paidOn), p.note, ...unfinished(p)]}
               state={`${p.kind === "refund" ? "−" : ""}${formatRupees(p.amount)}`} extra={p.voided ? "Crossed out" : `By ${p.by}`}
             />
           ))}

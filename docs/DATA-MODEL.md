@@ -155,14 +155,27 @@ Made only when the signed-in customer approves a quotation that is still valid. 
 | `quality` | list | Every quality check: `passed, checks, note, backTo, by, at`. Staff only |
 | `balanceReleased` | map | Lets an outfit leave before the balance is paid: `reason, by, at`. Staff only |
 | `cancelled`, `advanceWaivedBy`, `staffNote` | | Staff only |
-| `checkout` | map | An online payment that is open now: `id, amount` |
+| `checkout` | map | An online payment that is open now: `id, amount`, and `waiting` while the bank is still busy with it |
+| `receipts` | number | How many receipt numbers have been given out |
+| `startedAt` | time | When work first began, and the customer was told |
 | `createdAt`, `updatedAt` | time | |
 
 ### `payments/{id}`
 
 Money received or returned. Never deleted: a wrong entry is crossed out in `voided` (`at, by, reason`).
 
-`order`, `reference`, `name`, `kind` (`received` or `refund`), `amount`, `method`, `paidOn`, `note`, `by`, `byUid`, `razorpayOrder`, `refundOf`, `createdAt`. Card details never reach us.
+`order`, `reference`, `name`, `kind` (`received` or `refund`), `amount`, `method`, `paidOn`, `note`, `by`, `byUid`, `razorpayOrder`, `refundOf`, `createdAt`, and:
+
+| Field | Type | Meaning |
+|---|---|---|
+| `receipt` | text | Number of the receipt, such as `AF-2345678-1`. Never used twice |
+| `part` | text or null | `advance` or `balance`. Null for a refund |
+| `way` | text or null | Online only: `upi`, `card`, `netbanking`, `wallet`, `emi` or `paylater` |
+| `test` | true or false | Made with Razorpay's test keys, so no real money moved |
+| `refunds` | map | By Razorpay's refund number: `amount, state, on`. The state is `pending`, `processed` or `failed`. A processed refund also gets a payment record of its own, and only that changes `paid` |
+| `refundCheckAt` | time | When to ask Razorpay again about a pending refund |
+
+The id of an online payment or refund is Razorpay's own number, so it cannot be recorded twice. Card, bank and UPI details never reach us.
 
 ### `checkouts/{razorpayOrder}`
 
@@ -194,6 +207,7 @@ The scheduled job, or the next upload, deletes the file in Cloudinary first and 
 |---|---|---|
 | `messages` | Emails, WhatsApp messages and n8n events waiting or sent. Names and numbers are looked up only when sending | 90 days |
 | `enquiryKeys` | A code made from an enquiry's answers, and the enquiry it led to. Recognises the same answers sent again | 1 day |
+| `webhookEvents` | Which events from Razorpay were dealt with: `body` (a SHA-256 code of the message), `event`, `at`. Nothing from the message itself | 30 days |
 | `rateLimits` | How often something was tried, under a scrambled code. No internet address or number is stored | Up to 2 days |
 | `settings` | `quotations`: usual terms. `schedule`: when the scheduled job last ran | |
 
@@ -212,7 +226,7 @@ The scheduled job, or the next upload, deletes the file in Cloudinary first and 
 
 ## Indexes and expiry
 
-`firestore.indexes.json` holds the indexes. Records in `rateLimits`, `messages`, `uploadPermits` and `enquiryKeys` carry `expiresAt`. The website deletes them itself (`src/lib/server/expired.ts`): with the scheduled job, and a few after each enquiry and sign-in. Firestore could do this too, but only on a paid plan. Until a record is gone, the server checks the time itself wherever it matters.
+`firestore.indexes.json` holds the indexes. Records in `rateLimits`, `messages`, `uploadPermits`, `enquiryKeys` and `webhookEvents` carry `expiresAt`. The website deletes them itself (`src/lib/server/expired.ts`): with the scheduled job, and a few after each enquiry and sign-in. Firestore could do this too, but only on a paid plan. Until a record is gone, the server checks the time itself wherever it matters.
 
 ## Changing the model
 

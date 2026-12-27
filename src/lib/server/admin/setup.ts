@@ -2,20 +2,25 @@ import "server-only";
 import { site } from "@/config/site";
 import { privacy, refunds, shipping, terms } from "@/content/policies";
 import { when } from "../orders";
+import { lastHeard } from "../webhook-log";
 import { accountsAreOpen, bookingIsOpen, channels, courierService, database, env, paymentsMode, razorpayMode } from "../services";
 
 /**
  * What is connected and what is still missing, for the owner. Names of settings
  * only: a value never leaves the server, not even in part.
  */
-type Service = { id: "enquiries" | "accounts" | "payments" | "email" | "whatsapp" | "courier" | "n8n" | "schedule"; state: "on" | "test" | "off"; missing: string[]; hook?: string; note?: string | null };
+type Service = { id: "enquiries" | "accounts" | "payments" | "email" | "whatsapp" | "courier" | "n8n" | "schedule"; state: "on" | "test" | "off"; missing: string[]; hook?: string; events?: readonly string[]; note?: string | null };
 
 const absent = (...names: string[]) => names.filter((name) => !env(name));
 const firebase = ["FIREBASE_PROJECT_ID", "FIREBASE_CLIENT_EMAIL", "FIREBASE_PRIVATE_KEY"];
 const switchedOn = (name: string, value = "true") => (env(name) === value ? [] : [`${name}=${value}`]);
 
+/** What to tick when the webhook is added in Razorpay. The route handles exactly these. */
+const paymentEvents = ["payment.authorized", "payment.captured", "payment.failed", "order.paid", "refund.created", "refund.processed", "refund.failed"];
+
 export async function setupStatus() {
   const ways = channels();
+  const heard = razorpayMode() === "off" ? null : await lastHeard();
   const lastRun = (await database().collection("settings").doc("schedule").get()).get("lastRun");
   const running = Boolean(lastRun) && Date.now() - lastRun.toMillis() < 2 * 3_600_000;
   const keys = razorpayMode();
@@ -27,7 +32,11 @@ export async function setupStatus() {
     {
       id: "payments", state: paying === "live" ? "on" : paying, hook: "/api/hooks/payments",
       missing: [...absent("RAZORPAY_KEY_ID", "RAZORPAY_KEY_SECRET", "RAZORPAY_WEBHOOK_SECRET"), ...switchedOn("PAYMENTS_OPEN", keys === "test" ? "test" : "true")],
-      note: keys === "test" ? "These are test keys. Real cards do not work with them." : null,
+      note: keys === "off" ? null : [
+        keys === "test" && "These are test keys. Real cards do not work with them.",
+        heard ? `The webhook last brought news ${heard.slice(0, 16).replace("T", " at ")} (UTC).` : "The webhook has not brought any news yet.",
+      ].filter(Boolean).join(" "),
+      events: paymentEvents,
     },
     { id: "email", state: ways.email ? "on" : "off", missing: [...switchedOn("MESSAGES_OPEN"), ...absent("RESEND_API_KEY", "EMAIL_FROM")], note: ways.staff.length ? null : "STAFF_ALERT_EMAILS is empty, so nobody at AFSAIRA is told about new enquiries." },
     { id: "whatsapp", state: ways.whatsapp ? "on" : "off", hook: "/api/hooks/whatsapp", missing: [...switchedOn("MESSAGES_OPEN"), ...absent("WHATSAPP_TOKEN", "WHATSAPP_PHONE_ID", "WHATSAPP_APP_SECRET", "WHATSAPP_VERIFY_TOKEN")] },
