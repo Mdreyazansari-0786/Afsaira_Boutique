@@ -139,7 +139,8 @@ The website is now online, with the form, accounts and payments still closed and
 
 1. Create a project at [Firebase](https://console.firebase.google.com). Google Analytics is not needed.
 2. Open Firestore > Create database. Choose Mumbai (`asia-south1`), which cannot be changed later, and **production mode**.
-3. Publish the rules and indexes from the project folder:
+3. Switch the project to the **Blaze** plan (Upgrade, at the bottom left) and set a budget alert. The free daily amounts still apply. Without it Firestore refuses the automatic deletion of expired records, which `firestore.indexes.json` asks for.
+4. Publish the rules and indexes from the project folder:
 
    ```bash
    npx firebase-tools@15 login
