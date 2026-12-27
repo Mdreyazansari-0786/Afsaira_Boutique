@@ -116,7 +116,7 @@ export default async function OrderPage({ params }: PageProps<"/admin/orders/[id
           <Facts rows={[["Total", formatRupees(order.total)], ["Advance", order.advance ? formatRupees(order.advance) : "None"], ["Received", formatRupees(order.paid)], ["Left to pay", stage === "cancelled" ? null : formatRupees(left)]]} />
           <ul className="mt-5">
             {payments.map((p) => (
-              <li key={p.id} className="border-line border-t border-dashed py-3">
+              <li key={p.id} className="border-line border-t py-3">
                 <p className={p.voided ? "text-muted line-through" : ""}>{p.kind === "refund" && "Refund of "}{formatRupees(p.amount)}, {p.method}, {formatDay(p.paidOn)}</p>
                 {p.note && <p className="text-muted caption break-words">{p.note}</p>}
                 <p className="text-muted caption">Recorded by {p.by}{p.voided && `. Crossed out: ${p.voided}`}</p>

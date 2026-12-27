@@ -13,14 +13,19 @@ const block = (start) => {
 const brand = block("@theme {");
 const light = { ...brand, ...block(":root {") };
 const dark = { ...light, ...block('[data-theme="dark"] {') };
-const espressoInDark = Object.fromEntries([...css.matchAll(/^ {4}(--(?:page|line)):\s*(#\w+);/gm)].map(([, name, value]) => [name, value]));
+/** A band's own colours, and the ones it takes in the Dark theme. */
+const bandInDark = (name) => {
+  const from = css.indexOf(`@utility ${name} {`);
+  return { ...dark, ...block(`@utility ${name} {`), ...Object.fromEntries([...css.slice(from, css.indexOf("\n}", from)).matchAll(/^ {4}(--(?:page|line)):\s*(#\w+);/gm)].map(([, name, value]) => [name, value])) };
+};
 const themes = {
   "Light Beige": light,
   Dark: dark,
-  "burgundy band": { ...light, ...block("@utility on-burgundy") },
-  "campaign photograph band": { ...light, ...block("@utility on-photo") },
-  "espresso band": { ...light, ...block("@utility on-espresso") },
-  "espresso band in Dark": { ...dark, ...block("@utility on-espresso"), ...espressoInDark },
+  "aubergine band": { ...light, ...block("@utility on-aubergine {") },
+  "aubergine band in Dark": bandInDark("on-aubergine"),
+  "silk band": { ...light, ...block("@utility on-silk {") },
+  "silk band in Dark": bandInDark("on-silk"),
+  "film and photograph band": { ...light, ...block("@utility on-photo {") },
 };
 
 const colour = (theme, name) => {

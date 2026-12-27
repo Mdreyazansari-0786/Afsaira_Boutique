@@ -32,15 +32,15 @@ export default function ContactPage() {
         </div>
       </SplitPage>
 
-      <Section tone="espresso" className="grid items-center gap-x-column gap-y-12 lg:grid-cols-12">
+      <Section tone="silk" className="grid items-center gap-x-column gap-y-12 lg:grid-cols-12">
         <div className="lg:col-span-5">
           <PhotoFrame photo={contact.tellPhoto.image} alt={contact.tellPhoto.alt} position={contact.tellPhoto.position} sizes="(min-width: 64rem) 38vw, 100vw" turn="left" />
         </div>
         <div className="lg:col-span-6 lg:col-start-7">
           <SectionHeading title={contact.tellTitle} />
-          <ul className="border-line mt-9 border-b border-dashed">
+          <ul className="border-line mt-9 border-b">
             {contact.tell.map((item) => (
-              <li key={item} className="lead border-line border-t border-dashed py-4">{item}</li>
+              <li key={item} className="lead border-line border-t py-4">{item}</li>
             ))}
           </ul>
         </div>

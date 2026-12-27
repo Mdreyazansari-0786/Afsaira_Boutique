@@ -97,7 +97,7 @@ export default async function AccountPage() {
       {!customer.emailVerified && <VerifyNotice email={customer.email} />}
       <Suspense fallback={<EnquiriesShape />}><Enquiries uid={customer.uid} /></Suspense>
 
-      <section className="border-line mt-20 grid gap-x-16 gap-y-8 border-t border-dashed pt-14 lg:mt-28 lg:grid-cols-12">
+      <section className="border-line mt-20 grid gap-x-16 gap-y-8 border-t pt-14 lg:mt-28 lg:grid-cols-12">
         <div className="lg:col-span-5">
           <h2 className="display-3">Sent one without signing in?</h2>
           <p className="mt-3 max-w-[42ch]">Add it here with its reference and your mobile number.</p>

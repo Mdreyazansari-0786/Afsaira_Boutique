@@ -13,7 +13,7 @@ const slugify = (title: string) => title.toLowerCase().replace(/[^a-z0-9]+/g, "-
 function Text({ children }: { children: string }) {
   return children.split(/\[\[(.+?)\]\]/).map((part, i) =>
     i % 2 ? (
-      <mark key={i} className="text-accent border-b border-dashed bg-transparent font-medium">
+      <mark key={i} className="text-accent border-b bg-transparent font-medium">
         [To confirm: {part}]
       </mark>
     ) : (
@@ -34,7 +34,7 @@ export function PolicyPage({ policy }: { policy: Policy }) {
             {policy.effectiveFrom ? (
               <p className="text-muted mt-4">In force from {policy.effectiveFrom}.</p>
             ) : (
-              <p role="note" className="border-gold mt-9 max-w-[64ch] border border-dashed px-6 py-5">
+              <p role="note" className="border-gold mt-9 max-w-[64ch] border px-6 py-5">
                 <strong className="font-semibold">Draft, not in force.</strong> This page shows how we plan to work. Points
                 marked &ldquo;To confirm&rdquo; are still being decided, and the text will be reviewed before online booking opens.
               </p>
@@ -73,7 +73,7 @@ export function PolicyPage({ policy }: { policy: Policy }) {
           </div>
         </div>
       </article>
-      <Section tone="burgundy" space="band" className="grid gap-x-column gap-y-12 lg:grid-cols-12">
+      <Section tone="silk" space="band" className="grid gap-x-column gap-y-12 lg:grid-cols-12">
         <div className="lg:col-span-6">
           <SectionHeading title="Something unclear?" />
           <p className="text-muted lead mt-4 max-w-[40ch]">Ask us before you order. We would rather explain it twice.</p>
@@ -83,7 +83,7 @@ export function PolicyPage({ policy }: { policy: Policy }) {
           <h2 className="display-3">Other policies</h2>
           <ul className="mt-4">
             {policyNav.filter((link) => link.href !== policy.href).map((link) => (
-              <li key={link.href} className="border-line border-t border-dashed py-1.5"><TextLink href={link.href}>{link.label}</TextLink></li>
+              <li key={link.href} className="border-line border-t py-1.5"><TextLink href={link.href}>{link.label}</TextLink></li>
             ))}
           </ul>
         </nav>

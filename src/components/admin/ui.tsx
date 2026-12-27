@@ -27,7 +27,7 @@ export function AdminPage({ title, lead, aside, children }: { title: string; lea
 
 export function Panel({ title, id, children, className = "" }: { title: string; id?: string; children: React.ReactNode; className?: string }) {
   return (
-    <section id={id} className={`border-line border-t border-dashed pt-8 ${className}`}>
+    <section id={id} className={`border-line border-t pt-8 ${className}`}>
       <h2 className="admin-heading mb-5">{title}</h2>
       {children}
     </section>

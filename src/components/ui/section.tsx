@@ -1,7 +1,7 @@
 type SectionProps = {
   id?: string;
-  /** "page" follows the theme. Burgundy and espresso are deep bands. */
-  tone?: "page" | "burgundy" | "espresso";
+  /** "page" follows the theme, silk is a shade warmer, aubergine is the deep one. */
+  tone?: "page" | "silk" | "aubergine";
   /** "section" for a chapter of the page, "band" for a short one. */
   space?: "section" | "band";
   /** A stitched line above. */
@@ -11,12 +11,12 @@ type SectionProps = {
   children: React.ReactNode;
 };
 
-const tones = { page: "", burgundy: "on-burgundy", espresso: "on-espresso" };
+const tones = { page: "", silk: "on-silk", aubergine: "on-aubergine" };
 
 /** Every chapter of a page: the same edges and the same air above and below. */
 export function Section({ id, tone = "page", space = "section", seam, className = "", children }: SectionProps) {
   return (
-    <section id={id} className={`overflow-x-clip ${tones[tone]} ${seam ? "border-line border-t border-dashed" : ""}`}>
+    <section id={id} className={`overflow-x-clip ${tones[tone]} ${seam ? "border-line border-t" : ""}`}>
       <div className={`wrap ${space === "band" ? "py-band" : "py-section"} ${className}`}>{children}</div>
     </section>
   );

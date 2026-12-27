@@ -23,29 +23,39 @@ export function Header() {
   const isCurrent = (href: string) =>
     pathname === href || (href !== "/" && pathname.startsWith(`${href}/`));
   const [scrolled, setScrolled] = useState(false);
-  const [pastHero, setPastHero] = useState(false);
-  /** Light letters while the dark opening of the page is behind the header. */
-  const overPhoto = darkOpenings.includes(pathname) && !pastHero;
+  /** What lies behind the header. Unknown until the page has loaded. */
+  const [behind, setBehind] = useState<{ page: string; opening: boolean; dark: boolean } | null>(null);
+  const known = behind?.page === pathname ? behind : null;
+  const opening = known ? known.opening : darkOpenings.includes(pathname);
+  /** The header turns dark with light letters over the page's dark sections. */
+  const overDark = known ? known.dark : opening;
 
   useEffect(() => {
-    const hero = document.querySelector("[data-hero]");
+    const sections = [...document.querySelectorAll<HTMLElement>("[data-hero], [data-dark]")];
     const onScroll = () => {
       setScrolled(window.scrollY > 24);
-      setPastHero((hero?.getBoundingClientRect().bottom ?? Infinity) < 72);
+      const section = sections.find((element) => {
+        const { top, bottom } = element.getBoundingClientRect();
+        return top < 48 && bottom > 48;
+      });
+      const next = { page: pathname, opening: section?.dataset.hero !== undefined, dark: Boolean(section) };
+      setBehind((last) => (last && last.page === next.page && last.opening === next.opening && last.dark === next.dark ? last : next));
     };
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, [pathname]);
 
+  // On the homepage the film carries the name, so the emblem stands alone until it has passed.
   return (
     <header
       data-scrolled={scrolled || undefined}
-      className={`group/header fixed inset-x-0 top-0 z-40 transition-colors duration-(--state) ${overPhoto ? "on-photo" : ""}`}
+      data-nameless={(opening && pathname === "/") || undefined}
+      className={`group/header fixed inset-x-0 top-0 z-40 transition-colors duration-(--state) ${overDark ? "on-photo" : ""}`}
     >
       {/* The moving cloth passes below this. 99.5%, not solid: Chromium crops a WebGL
           canvas wrongly when a fully opaque fixed element covers part of it. */}
-      <div className={`bg-page/[99.5%] absolute inset-0 border-b border-transparent transition-[background-color,border-color,opacity] duration-250 ease-out group-data-scrolled/header:border-line ${overPhoto && !scrolled ? "opacity-0" : ""}`} />
+      <div className={`bg-page/[99.5%] absolute inset-0 border-b border-transparent transition-[background-color,border-color,opacity] duration-250 ease-out group-data-scrolled/header:border-line ${opening && !scrolled ? "opacity-0" : ""}`} />
       <div className="wrap relative flex h-18 items-center justify-between gap-2 sm:gap-6">
         <Wordmark />
 

@@ -31,10 +31,10 @@ type Props = { image: StaticImageData; alt: string; sizes: string; cloth?: Cloth
 
 /**
  * The campaign photograph. It shows at once as an ordinary picture. When the
- * page has loaded and the device can handle it, the cloth in it starts to move
+ * picture comes near and the device can handle it, the cloth in it starts to move
  * in 3D. Otherwise, and for visitors who prefer reduced motion, it stays still.
  */
-export function HeroPhoto({ image, alt, sizes, cloth }: Props) {
+export function CampaignPhoto({ image, alt, sizes, cloth }: Props) {
   const still = useRef<HTMLImageElement>(null);
   const [source, setSource] = useState<HTMLImageElement | null>(null);
   const [light, setLight] = useState(false);
@@ -60,11 +60,15 @@ export function HeroPhoto({ image, alt, sizes, cloth }: Props) {
         setSource(copy);
       }, 300);
     };
-    if (document.readyState === "complete") begin();
-    else window.addEventListener("load", begin, { once: true });
-
     const observer = new IntersectionObserver(([entry]) => setOnScreen(entry?.isIntersecting ?? true));
     observer.observe(picture);
+    // The 3D code is fetched only for visitors who come near the end of the page
+    const arrival = new IntersectionObserver(([entry]) => {
+      if (!entry?.isIntersecting) return;
+      arrival.disconnect();
+      begin();
+    }, { rootMargin: "50% 0px" });
+    arrival.observe(picture);
 
     // Someone may switch reduced motion on while the page is open
     const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -74,7 +78,7 @@ export function HeroPhoto({ image, alt, sizes, cloth }: Props) {
     return () => {
       cancelled = true;
       window.clearTimeout(timer);
-      window.removeEventListener("load", begin);
+      arrival.disconnect();
       calm.removeEventListener("change", stop);
       observer.disconnect();
     };
@@ -91,7 +95,7 @@ export function HeroPhoto({ image, alt, sizes, cloth }: Props) {
   const leave = "opacity-0 transition-opacity delay-400 duration-200";
   return (
     <div data-cloth={live ? "moving" : "still"} className="absolute inset-0">
-      <Image ref={still} src={image} alt={alt} fill preload fetchPriority="high" sizes={sizes} className={`object-cover ${live ? leave : ""}`} />
+      <Image ref={still} src={image} alt={alt} fill sizes={sizes} className={`object-cover ${live ? leave : ""}`} />
       {source && cloth && (
         <div aria-hidden="true" className={`absolute inset-0 ${live ? "" : "opacity-0"}`}>
           <DrapedPhotoCanvas image={source} shape={cloth} active={onScreen} light={light} onReady={handleReady} onFail={handleFail} />

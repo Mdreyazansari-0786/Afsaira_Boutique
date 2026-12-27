@@ -17,7 +17,7 @@ export function PaymentsList({ enquiry, payments }: { enquiry: string; payments:
       <h3 className="display-3">Payments</h3>
       <ul className="mt-4">
         {payments.map((p) => (
-          <li key={p.id} className="border-line grid grid-cols-[1fr_auto] gap-x-6 border-t border-dashed py-3">
+          <li key={p.id} className="border-line grid grid-cols-[1fr_auto] gap-x-6 border-t py-3">
             <p className="font-medium">{p.kind === "refund" ? `Refund of ${formatRupees(p.amount)}` : `${formatRupees(p.amount)} received`}{p.part && <span className="text-muted font-normal">, {parts[p.part].toLowerCase()}</span>}</p>
             <Link href={`/account/enquiries/${enquiry}/receipts/${p.id}`} className="stitch-link row-span-2 self-center font-medium" data-on="">{p.kind === "refund" ? "Refund note" : "Receipt"}<span className="sr-only"> {p.receipt}</span></Link>
             <p className="text-muted caption">{formatDay(p.paidOn)}. {p.how}.{p.test && " Test only, no real money moved."}</p>

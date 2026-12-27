@@ -34,7 +34,7 @@ export default function AboutPage() {
         </div>
       </section>
 
-      <Section tone="burgundy" className="grid items-center gap-x-column gap-y-14 lg:grid-cols-12">
+      <Section tone="aubergine" className="grid items-center gap-x-column gap-y-14 lg:grid-cols-12">
         <SectionHeading title={about.statement} effect="words" className="lg:col-span-12" />
         <div data-tilt="deep" className="mx-auto w-3/5 max-w-xs lg:col-span-4 lg:col-start-2 lg:w-full lg:max-w-sm">
           <Emblem width={400} alt={`${site.fullName} emblem`} />
@@ -76,7 +76,7 @@ export default function AboutPage() {
         </ul>
       </Section>
 
-      <Section tone="espresso">
+      <Section tone="silk">
         <SectionHeading title={about.makesTitle}>
           <div className="flex flex-wrap gap-x-8">
             <TextLink href="/collections/women">Women’s Collection</TextLink>
@@ -92,7 +92,7 @@ export default function AboutPage() {
               />
             </li>
           ))}
-          <li className="border-line col-span-full border-t border-dashed pt-8">
+          <li className="border-line col-span-full border-t pt-8">
             <h3 className="display-3">{about.other.title}</h3>
             <p className="text-muted mt-2 max-w-[48ch]">{about.other.text}</p>
             <TextLink href={stitchingLink("other")} className="mt-2">{about.other.link}</TextLink>

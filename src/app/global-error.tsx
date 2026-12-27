@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
-import { bodoni, instrument } from "./fonts";
+import { cormorant, manrope } from "./fonts";
 import "./globals.css";
 
 type Props = { error: Error & { digest?: string }; reset: () => void };
@@ -14,7 +14,7 @@ export default function GlobalError({ error, reset }: Props) {
   }, [error]);
 
   return (
-    <html lang="en-IN" className={`${bodoni.variable} ${instrument.variable}`}>
+    <html lang="en-IN" className={`${cormorant.variable} ${manrope.variable}`}>
       <body>
         <title>This page did not load | AFSAIRA</title>
         <main className="wrap flex min-h-svh flex-col justify-center py-16">

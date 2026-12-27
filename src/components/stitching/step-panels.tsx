@@ -246,7 +246,7 @@ function Review({ form, pictures, updates, onEdit }: { form: Form; pictures: Pic
           if (!step) return null;
           const wrong = Object.keys(checkStep(i, draft)).length > 0;
           return (
-            <section key={step.id} className="border-line grid gap-x-6 gap-y-2 border-t border-dashed py-5 sm:grid-cols-[11rem_1fr_auto]">
+            <section key={step.id} className="border-line grid gap-x-6 gap-y-2 border-t py-5 sm:grid-cols-[11rem_1fr_auto]">
               <h3 className="font-serif text-xl">{step.title}</h3>
               <dl className={`grid content-start gap-x-6 gap-y-1 ${step.id === "measurements" ? "sm:grid-cols-2" : ""}`}>
                 {rows.filter(([, value]) => value).map(([label, value]) => (
@@ -277,7 +277,7 @@ function Review({ form, pictures, updates, onEdit }: { form: Form; pictures: Pic
           );
         })}
       </div>
-      <div className="border-gold grid gap-6 border border-dashed p-5 sm:p-8">
+      <div className="border-gold grid gap-6 border p-5 sm:p-8">
         {draft.wearer === "girl" && (
           <Tick form={form} name="guardian">I am her parent or guardian, and I agree to AFSAIRA using her measurements for this outfit.</Tick>
         )}

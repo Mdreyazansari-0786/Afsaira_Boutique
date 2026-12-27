@@ -36,7 +36,7 @@ export default async function MeasurementsPage() {
               const girl = m.wearer === "girl";
               const what = `${m.name}${girl ? ", for a girl" : ""}`;
               return (
-                <li key={m.id} className="border-line grid gap-x-12 gap-y-8 border-t border-dashed pt-10 sm:grid-cols-[12rem_1fr] lg:grid-cols-[16rem_1fr]">
+                <li key={m.id} className="border-line grid gap-x-12 gap-y-8 border-t pt-10 sm:grid-cols-[12rem_1fr] lg:grid-cols-[16rem_1fr]">
                   <div className="max-w-64"><PhotoFrame photo={photo.image} position={photo.position} sizes="16rem" shape="aspect-4/5" /></div>
                   <div>
                     <h2 className="display-2">{what}</h2>

@@ -16,7 +16,7 @@ import { TextButton, TextLink } from "@/components/ui/text-link";
 
 export const metadata: Metadata = { title: "Design system", robots: { index: false } };
 
-const brand = [["Ivory", "bg-ivory"], ["Burgundy", "bg-burgundy"], ["Champagne", "bg-champagne"], ["Espresso", "bg-espresso"], ["Gold", "bg-gold"], ["White", "bg-white"]];
+const brand = [["Midnight Aubergine", "bg-aubergine"], ["Porcelain Ivory", "bg-ivory"], ["Antique Gold", "bg-gold"], ["Dusty Rose", "bg-rose"], ["Champagne Silk", "bg-silk"], ["Warm Charcoal", "bg-charcoal"], ["White", "bg-white"]];
 const roles = [
   ["Page", "bg-page"], ["Surface", "bg-surface"], ["Ink", "bg-ink"], ["Muted text", "bg-muted"],
   ["Accent", "bg-accent"], ["On accent", "bg-on-accent"], ["Line", "bg-line"], ["Problem", "bg-problem"],
@@ -56,16 +56,16 @@ export default function DesignSystemPage() {
       <Section seam space="band">
         <SectionHeading title="Type" />
         <div className="mt-head space-y-8">
-          <p className="display-1 font-serif">Crafted</p>
+          <p className="display-1 font-serif">Handcrafted</p>
           <p className="display-2 font-serif">Made to your measurements</p>
           <p className="display-3 font-serif">A price you approve first</p>
           <p className="lead max-w-[60ch]">Lead text introduces a page or a section, one or two sentences long.</p>
-          <p className="max-w-[60ch]">Body text is set in Instrument Sans, never wider than about sixty letters.</p>
+          <p className="max-w-[60ch]">Body text is set in Manrope, never wider than about sixty letters.</p>
           <p className="text-muted caption">Caption text explains a picture or a field.</p>
         </div>
       </Section>
 
-      <Section tone="burgundy" space="band">
+      <Section tone="aubergine" space="band">
         <SectionHeading title="Buttons and links" />
         <div className="mt-head flex flex-wrap items-center gap-x-7 gap-y-5">
           <ButtonLink href="/custom-stitching">Main step</ButtonLink>
@@ -95,7 +95,7 @@ export default function DesignSystemPage() {
         <FormSample />
       </Section>
 
-      <Section tone="espresso" space="band">
+      <Section tone="silk" space="band">
         <SectionHeading title="Space" />
         <ul className="mt-head grid gap-6">
           {spaces.map(([name, width]) => (

@@ -170,7 +170,7 @@ export function StitchingForm({ open, accounts, updates, customer, saved, garmen
           <p className="mt-5 lead">Your reference is <strong className="font-medium whitespace-nowrap">{reference}</strong>. Please note it down.</p>
           <ol className="mt-8 max-w-[56ch]">
             {stitchingPage.after.map((text) => (
-              <li key={text} className="border-line border-t border-dashed py-4">{text}</li>
+              <li key={text} className="border-line border-t py-4">{text}</li>
             ))}
           </ol>
           {visit && <p className="note mt-6 max-w-[56ch]">Your measuring appointment is a request. It is booked once we confirm the day, time and place with you.</p>}
@@ -260,7 +260,7 @@ export function StitchingForm({ open, accounts, updates, customer, saved, garmen
           </div>
 
           {step === LAST && !open && <Notice className="mb-6">{stitchingPage.closed}</Notice>}
-          <div className="border-line flex flex-wrap items-center gap-x-8 gap-y-3 border-t border-dashed pt-7">
+          <div className="border-line flex flex-wrap items-center gap-x-8 gap-y-3 border-t pt-7">
             <Button type="submit" busy={sending} disabled={step === LAST && !open}>
               {step === LAST ? (sending ? "Sending…" : "Send my enquiry") : reached === LAST ? "Save and review" : "Continue"}
             </Button>

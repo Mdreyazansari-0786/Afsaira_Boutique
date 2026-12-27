@@ -43,3 +43,25 @@ Free stock photographs, used as samples. None show AFSAIRA's work.
 | tape-hands.webp | https://www.pexels.com/photo/7147680/ |
 | tulle-embroidered.webp | https://www.pexels.com/photo/9614212/ |
 | veil-red.webp | https://unsplash.com/photos/woman-in-red-bridal-lehenga-hhTjfYS0kwM |
+| bride-veil.webp | https://www.pexels.com/photo/2531734/ |
+| saree-evening.webp | https://www.pexels.com/photo/2103942/ |
+| satin-champagne.webp | https://www.pexels.com/photo/7717488/ |
+| silk-aubergine.webp | https://www.pexels.com/photo/4863036/ |
+
+All photographs carry one quiet grade: softer pinks and blues, warm light. The two
+cloths, `satin-champagne` and `silk-aubergine`, are toned to the brand colours.
+
+## Films
+
+The films in `public/film` and their first pictures in `src/assets/film` are free
+stock from Pexels, with the same licence. None show AFSAIRA's workshop.
+
+| Shot | Source |
+|---|---|
+| Smoothing the cloth | https://www.pexels.com/video/36302124/ |
+| Cutting | https://www.pexels.com/video/36302128/ |
+| Sewing on beads | https://www.pexels.com/video/36302090/ |
+| Embroidery on its frame | https://www.pexels.com/video/36302108/ |
+| Sewing machine | https://www.pexels.com/video/39761233/ |
+| Finished lehenga | https://www.pexels.com/video/35764324/ |
+| Pressing lace | https://www.pexels.com/video/36302142/ |

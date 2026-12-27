@@ -88,7 +88,7 @@ export function QuotationPanel({ enquiry, quotation, address, emailVerified, wor
 
       {choice && (
         <form
-          ref={form} noValidate className="border-gold grid max-w-2xl gap-6 border border-dashed p-5 sm:p-8"
+          ref={form} noValidate className="border-gold grid max-w-2xl gap-6 border p-5 sm:p-8"
           onSubmit={(event) => {
             event.preventDefault();
             void submit();

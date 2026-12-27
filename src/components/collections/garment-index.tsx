@@ -30,11 +30,11 @@ export function GarmentIndex({ section, flip, girl }: { section: CollectionSecti
       <div className="lg:col-span-6">
         <SectionHeading title={section.title} />
         <p data-reveal className="lead mt-5 max-w-[44ch]">{section.text}</p>
-        <ul className="border-line mt-10 border-t border-dashed" onPointerLeave={() => setShown(null)}>
+        <ul className="border-line mt-10 border-t" onPointerLeave={() => setShown(null)}>
           {section.garments.map((id) => {
             const own = section.photos[id];
             return (
-              <li key={id} className="border-line border-b border-dashed">
+              <li key={id} className="border-line border-b">
                 <Link
                   href={stitchingLink(id, girl)} className="group flex items-center gap-5 py-5"
                   onPointerEnter={(event) => event.pointerType === "mouse" && setShown(id)} onFocus={() => setShown(id)}

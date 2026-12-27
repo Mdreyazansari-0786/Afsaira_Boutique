@@ -30,7 +30,7 @@ export function AccountNav({ staff }: { staff: boolean }) {
   };
 
   return (
-    <nav aria-label="Account" className="border-line border-b border-dashed">
+    <nav aria-label="Account" className="border-line border-b">
       <ul className="flex flex-wrap gap-x-8">
         {pages.map(({ label, href }) => (
           <li key={href}>

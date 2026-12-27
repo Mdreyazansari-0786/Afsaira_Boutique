@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { Frame } from "@/components/layout/frame";
 import { Footer } from "@/components/layout/footer";
 import { Header } from "@/components/layout/header";
 import { TiltEffects } from "@/components/motion/tilt-effects";
+import { RouteThread } from "@/components/layout/route-thread";
 import { LogoReveal } from "@/components/layout/logo-reveal";
 import { isIndexable, site } from "@/config/site";
 import { headScript } from "@/lib/head-script";
-import { bodoni, instrument } from "./fonts";
+import { cormorant, manrope } from "./fonts";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -29,7 +31,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html
       lang="en-IN"
-      className={`${bodoni.variable} ${instrument.variable}`}
+      className={`${cormorant.variable} ${manrope.variable}`}
       data-scroll-behavior="smooth"
       suppressHydrationWarning
     >
@@ -45,6 +47,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         </a>
         <Frame header={<><LogoReveal /><Header /></>} footer={<Footer />}>{children}</Frame>
         <TiltEffects />
+        <Suspense><RouteThread /></Suspense>
       </body>
     </html>
   );

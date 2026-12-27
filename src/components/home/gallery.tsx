@@ -14,7 +14,7 @@ export async function Gallery() {
   const items = (await galleryForVisitors()).slice(0, 8);
   const samples = items.some((item) => item.placeholder);
   return (
-    <section className="border-line overflow-hidden border-t border-dashed py-section">
+    <section className="overflow-hidden pt-section">
       <div className="wrap grid gap-x-column gap-y-5 lg:grid-cols-12">
         <SectionHeading title={gallery.title} className="lg:col-span-7" />
         <div data-reveal className="lg:col-span-5 lg:self-end">

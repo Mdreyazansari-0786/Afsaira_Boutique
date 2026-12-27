@@ -11,7 +11,7 @@ export const THEME_KEY = "afsaira-theme";
 
 export const headScript = `(function(){var d=document.documentElement;
 try{if(localStorage.getItem("${THEME_KEY}")==="dark")d.dataset.theme="dark"}catch(e){}
-var m=document.createElement("meta");m.name="theme-color";m.content=d.dataset.theme?"${palette.espresso}":"${palette.ivory}";document.head.append(m);
+var m=document.createElement("meta");m.name="theme-color";m.content=d.dataset.theme?"${palette.aubergine}":"${palette.ivory}";document.head.append(m);
 try{if(location.pathname==="/"&&!location.hash&&!sessionStorage.getItem("afsaira-intro")&&!matchMedia("(prefers-reduced-motion: reduce)").matches){
 sessionStorage.setItem("afsaira-intro","1");d.dataset.intro="play";
 var t=["pointerdown","keydown","wheel","touchmove"],end=function(){delete d.dataset.intro;t.forEach(function(n){removeEventListener(n,end)})};

@@ -27,7 +27,7 @@ const quotationStates = {
 
 function Quotation({ quotation: q }: { quotation: StaffEnquiry["quotations"][number] }) {
   return (
-    <div className="border-line border border-dashed p-5">
+    <div className="border-line border p-5">
       <p className="flex flex-wrap items-baseline justify-between gap-x-6">
         <span className="font-medium">Quotation {q.number}: {q.status === "sent" && q.expired ? "Past its last day" : quotationStates[q.status]}</span>
         <span className="font-serif text-2xl">{formatRupees(q.total)}</span>

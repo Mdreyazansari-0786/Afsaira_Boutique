@@ -35,7 +35,7 @@ function PriceTag({ quotation, garment }: { quotation: QuotationView; garment: s
           <caption className="sr-only">Price of quotation {quotation.number}</caption>
           <tbody>
             {quotation.items.map((item, i) => (
-              <tr key={i} className="border-line border-t border-dashed align-baseline">
+              <tr key={i} className="border-line border-t align-baseline">
                 <th scope="row" className="py-2.5 pr-4 text-left font-normal">{item.label}</th>
                 <td className="py-2.5 text-right whitespace-nowrap tabular-nums">{formatRupees(item.amount)}</td>
               </tr>
@@ -74,7 +74,7 @@ function Quotations({ enquiry, panel }: { enquiry: EnquiryView; panel: (quotatio
         </div>
       </div>
       {earlier.length > 0 && (
-        <details className="border-line mt-12 border-y border-dashed">
+        <details className="border-line mt-12 border-y">
           <summary className="min-h-12 cursor-pointer py-3 font-medium">Earlier quotations ({earlier.length})</summary>
           <ul className="pb-4">
             {earlier.map((q) => (
@@ -177,11 +177,11 @@ export default async function EnquiryPage({ params }: PageProps<"/account/enquir
         )}
       />
 
-      <section className="border-line mt-20 border-t border-dashed pt-12 lg:mt-28">
+      <section className="border-line mt-20 border-t pt-12 lg:mt-28">
         <h2 className="display-2">What you asked for</h2>
         <dl className="mt-8 grid gap-x-16 md:grid-cols-2">
           {enquiry.details.map(([label, value]) => (
-            <div key={label} className="border-line grid grid-cols-[10rem_1fr] gap-4 border-b border-dashed py-3">
+            <div key={label} className="border-line grid grid-cols-[10rem_1fr] gap-4 border-b py-3">
               <dt className="text-muted">{label}</dt>
               <dd className="min-w-0 break-words whitespace-pre-line">{value}</dd>
             </div>

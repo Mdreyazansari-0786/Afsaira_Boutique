@@ -58,7 +58,7 @@ export function MobileMenu({ isCurrent }: { isCurrent: (href: string) => boolean
         onClose={() => setOpen(false)}
         className="menu m-0 h-dvh max-h-none w-screen max-w-none overflow-hidden bg-transparent backdrop:bg-transparent"
       >
-        <div className="menu-panel on-burgundy flex h-full flex-col overflow-y-auto">
+        <div className="menu-panel on-aubergine flex h-full flex-col overflow-y-auto">
           <div className="wrap flex h-18 shrink-0 items-center justify-between">
             <Wordmark onClick={() => setOpen(false)} />
             <IconButton label="Close menu" onClick={() => setOpen(false)} className="-mr-2.5">
@@ -85,7 +85,7 @@ export function MobileMenu({ isCurrent }: { isCurrent: (href: string) => boolean
             </ul>
           </nav>
           <div className="wrap pb-6">
-            <ul className="border-line flex flex-wrap gap-x-7 border-t border-dashed pt-4">
+            <ul className="border-line flex flex-wrap gap-x-7 border-t pt-4">
               {[["My Account", "/account"], ["Order Tracking", "/track-order"]].map(([label, href]) => (
                 <li key={href}>
                   <Link href={href as string} onClick={() => setOpen(false)} className="group inline-flex min-h-11 items-center">

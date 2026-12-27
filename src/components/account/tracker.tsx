@@ -37,7 +37,7 @@ export function Tracker({ photos }: { photos: [StackPhoto, StackPhoto, StackPhot
         ) : (
           <PhotoStack photos={[garmentPhotos[found.garmentType as GarmentChoice] ?? garmentPhotos.other, ...photos.slice(1)]} sizes="80vw" className="mt-12 w-full max-w-sm" />
         )}
-        <div className="border-line mt-12 flex flex-wrap items-center gap-x-8 gap-y-3 border-t border-dashed pt-8">
+        <div className="border-line mt-12 flex flex-wrap items-center gap-x-8 gap-y-3 border-t pt-8">
           <ButtonLink href="/contact">Ask about this order</ButtonLink>
           <TextButton onClick={() => setFound(null)}>Look up another</TextButton>
         </div>
@@ -51,7 +51,7 @@ export function Tracker({ photos }: { photos: [StackPhoto, StackPhoto, StackPhot
         <h1 className="display-2">Order tracking</h1>
         <p className="lead mt-4 mb-9 max-w-[44ch]">You need your reference and the mobile number you gave us.</p>
         <LookupForm purpose="track" onFound={setFound} />
-        <p className="border-line mt-9 border-t border-dashed pt-6">Have an account? <Link href="/account" className="stitch-link font-medium" data-on="">See everything there</Link></p>
+        <p className="border-line mt-9 border-t pt-6">Have an account? <Link href="/account" className="stitch-link font-medium" data-on="">See everything there</Link></p>
         <noscript><Notice className="mt-6">Tracking needs JavaScript. You can also <a href="/contact" className="stitch-link" data-on="">contact us</a>.</Notice></noscript>
       </div>
     </SplitPage>

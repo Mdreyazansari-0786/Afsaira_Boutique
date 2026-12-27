@@ -1,15 +1,11 @@
 import type { Metadata } from "next";
-import { BrandIntro } from "@/components/home/brand-intro";
+import { Bespoke } from "@/components/home/bespoke";
 import { Craft } from "@/components/home/craft";
+import { Finale } from "@/components/home/finale";
 import { Gallery } from "@/components/home/gallery";
-import { Girls } from "@/components/home/girls";
 import { Hero } from "@/components/home/hero";
-import { HowItWorks } from "@/components/home/how-it-works";
-import { Occasions } from "@/components/home/occasions";
-import { Social } from "@/components/home/social";
-import { Stitching } from "@/components/home/stitching";
+import { Signature } from "@/components/home/signature";
 import { Testimonials } from "@/components/home/testimonials";
-import { Women } from "@/components/home/women";
 import { StructuredData } from "@/components/ui/structured-data";
 import { site } from "@/config/site";
 
@@ -34,16 +30,12 @@ export default function HomePage() {
   return (
     <>
       <Hero />
-      <BrandIntro />
-      <Stitching />
-      <Women />
-      <Occasions />
-      <Girls />
-      <Gallery />
-      <HowItWorks />
+      <Signature />
       <Craft />
+      <Bespoke />
+      <Gallery />
       <Testimonials />
-      <Social />
+      <Finale />
       <StructuredData data={about} />
     </>
   );

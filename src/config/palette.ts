@@ -4,10 +4,11 @@
  * and a test makes sure that both agree.
  */
 export const palette = {
-  ivory: "#f7f3eb",
-  burgundy: "#551d31",
-  champagne: "#d6bd91",
-  espresso: "#211916",
-  gold: "#b99a64",
+  aubergine: "#241820",
+  ivory: "#f9f5ef",
+  gold: "#b89a65",
+  rose: "#d9c2bf",
+  silk: "#eee5da",
+  charcoal: "#32282d",
   white: "#ffffff",
 } as const;

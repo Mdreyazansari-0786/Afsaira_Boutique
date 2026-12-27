@@ -48,6 +48,8 @@ export function ScrollEffects() {
             mask: "lines",
             linesClass: "split-line",
             autoSplit: true,
+            // Only a heading may carry the whole sentence as its label
+            aria: el.matches("h1, h2, h3, h4") ? "auto" : "none",
             onSplit: (split) =>
               gsap.from(split.lines, {
                 yPercent: 105,
@@ -74,7 +76,7 @@ export function ScrollEffects() {
           const split = SplitText.create(el, { type: "words", aria: "none" });
           gsap.from(split.words, {
             // Pale, yet easy to read for those who do not scroll on
-            opacity: 0.5,
+            opacity: 0.62,
             ease: "none",
             stagger: 0.1,
             scrollTrigger: { trigger: el, start: "top 88%", end: "top 42%", scrub: 0.4 },

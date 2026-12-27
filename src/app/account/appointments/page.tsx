@@ -18,7 +18,7 @@ export default async function AppointmentsPage() {
         {appointments.length === 0 && <p className="lead">You have no appointments. Ask for one below.</p>}
         <ul>
           {appointments.map((a) => (
-            <li key={a.id} className="border-line grid gap-x-8 gap-y-1 border-t border-dashed py-5 last:border-b sm:grid-cols-[1fr_1.4fr_auto]">
+            <li key={a.id} className="border-line grid gap-x-8 gap-y-1 border-t py-5 last:border-b sm:grid-cols-[1fr_1.4fr_auto]">
               <div>
                 <h3 className="font-serif text-2xl">{a.purpose}</h3>
                 {a.reference && <p className="text-muted caption">For {a.reference}</p>}

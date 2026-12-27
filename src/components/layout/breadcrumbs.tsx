@@ -23,7 +23,7 @@ export function Breadcrumbs({ trail, listed = true, className = "" }: Props) {
       <ol className="text-muted caption flex flex-wrap items-center">
         {all.map(({ label, href }, i) => (
           <li key={href} className="flex items-center">
-            {i > 0 && <span aria-hidden="true" className="border-gold mx-3 w-5 border-t border-dashed" />}
+            {i > 0 && <span aria-hidden="true" className="border-gold mx-3 w-5 border-t" />}
             {i < all.length - 1 ? (
               <Link href={href} className="group inline-flex min-h-11 items-center"><span className="stitch-link">{label}</span></Link>
             ) : (

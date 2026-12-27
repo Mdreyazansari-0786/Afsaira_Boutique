@@ -19,7 +19,7 @@ function Tile({ picture: p, number, onRemove }: { picture: Picture; number: numb
         <Image src={p.thumb} alt={`Picture ${number}: ${p.name}`} fill unoptimized className={`object-cover ${p.state === "stored" ? "" : "opacity-60"}`} />
         <button
           type="button" aria-label={`Remove picture ${number}`} onClick={onRemove}
-          className="on-espresso absolute top-1.5 right-1.5 z-10 grid size-11 cursor-pointer place-items-center text-xl leading-none"
+          className="on-aubergine absolute top-1.5 right-1.5 z-10 grid size-11 cursor-pointer place-items-center text-xl leading-none"
         >
           <span aria-hidden="true">×</span>
         </button>

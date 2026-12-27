@@ -10,7 +10,7 @@ const current = (): Theme => (root().dataset.theme === "dark" ? "dark" : "light"
 
 function apply(theme: Theme) {
   root().dataset.theme = theme;
-  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "dark" ? palette.espresso : palette.ivory);
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "dark" ? palette.aubergine : palette.ivory);
 }
 
 /** The visitor changed the theme in another tab of this website. */

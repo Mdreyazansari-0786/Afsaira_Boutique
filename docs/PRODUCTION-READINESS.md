@@ -13,7 +13,7 @@ The website's own code passed its checks. What is missing lies mostly outside th
 | Secret keys used for testing have been shown outside the computer they belong on. They must be replaced before any real customer's information is kept | AFSAIRA |
 | No registration, enquiry, picture, email or payment has been confirmed with a real service. Firebase answered its set-up check, the rest was tested against stand-ins | AFSAIRA, with the checklist |
 | Not deployed, no domain, no paid hosting, and no backups | AFSAIRA |
-| All photographs are stock pictures, marked as samples | AFSAIRA |
+| All photographs and the homepage films are stock, marked as samples | AFSAIRA |
 
 [DEPLOYMENT-CHECKLIST.md](DEPLOYMENT-CHECKLIST.md) lists every step.
 

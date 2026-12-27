@@ -32,7 +32,7 @@ export function AuthPage({ title, lead, photos, other, children }: Props) {
         <p className="mt-4 mb-9 max-w-[44ch] lead">{lead}</p>
         {children}
         <noscript><Notice className="mt-6">Signing in needs JavaScript. You can also contact us directly.</Notice></noscript>
-        <p className="border-line mt-9 border-t border-dashed pt-6">
+        <p className="border-line mt-9 border-t pt-6">
           {other.text}{" "}
           <Link href={other.href} className="stitch-link font-medium" data-on="">{other.label}</Link>
         </p>

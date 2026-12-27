@@ -33,7 +33,7 @@ export function QuestionPanel({ enquiry, question }: { enquiry: string; question
   };
 
   return (
-    <section className="border-gold mt-16 max-w-3xl border border-dashed p-5 sm:p-8 lg:mt-20">
+    <section className="border-gold mt-16 max-w-3xl border p-5 sm:p-8 lg:mt-20">
       <h2 className="display-3">Our question</h2>
       <p className="lead mt-4 break-words whitespace-pre-line">{question.text}</p>
       <form

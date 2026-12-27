@@ -58,7 +58,7 @@ export default async function CustomStitchingPage({ searchParams }: PageProps<"/
           saved={saved.map(({ id, garment, wearer, unit, values, byUs, at }) => ({ id, garment, wearer, unit, values, byUs, day: formatDay(at) }))}
         />
       </div>
-      <Section tone="espresso">
+      <Section tone="aubergine">
         <SectionHeading title={afterTitle} />
         <ol className="mt-head grid gap-x-column gap-y-14 sm:grid-cols-3">
           {afterPhotos.map((photo, i) => (

@@ -19,7 +19,7 @@ export function ThemeToggle() {
   );
 }
 
-const themes: [Theme, string, string][] = [["light", "Light Beige", "bg-ivory"], ["dark", "Dark", "bg-espresso"]];
+const themes: [Theme, string, string][] = [["light", "Light Beige", "bg-ivory"], ["dark", "Dark", "bg-aubergine"]];
 
 /** In the menu and the footer: both themes by name. */
 export function ThemeChoice({ className = "" }: { className?: string }) {
@@ -28,7 +28,7 @@ export function ThemeChoice({ className = "" }: { className?: string }) {
     <div role="group" aria-label="Theme" className={`flex flex-wrap gap-x-7 ${className}`}>
       {themes.map(([id, name, swatch]) => (
         <button key={id} type="button" aria-pressed={theme === id} onClick={() => setTheme(id)} className="group inline-flex min-h-11 cursor-pointer items-center gap-2.5">
-          <span aria-hidden="true" className={`border-champagne size-4 border ${swatch}`} />
+          <span aria-hidden="true" className={`border-gold size-4 border ${swatch}`} />
           <span className="stitch-link" data-on={theme === id ? "" : undefined}>{name}</span>
         </button>
       ))}

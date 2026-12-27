@@ -35,7 +35,7 @@ export default async function ProductionPage() {
               </h2>
               <ul className="mt-3 grid gap-4">
                 {here.map((o) => (
-                  <li key={o.id} className="border-line border-t border-dashed pt-4">
+                  <li key={o.id} className="border-line border-t pt-4">
                     <div className="flex gap-3">
                       <GarmentThumb garment={o.garmentType} />
                       <div className="min-w-0">
@@ -53,7 +53,7 @@ export default async function ProductionPage() {
                     )}
                   </li>
                 ))}
-                {here.length === 0 && <li className="text-muted border-line border-t border-dashed pt-4">Empty</li>}
+                {here.length === 0 && <li className="text-muted border-line border-t pt-4">Empty</li>}
               </ul>
             </section>
           );

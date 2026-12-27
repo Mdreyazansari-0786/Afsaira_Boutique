@@ -155,7 +155,7 @@ India's data protection law (DPDP Act 2023, Rules 2025) applies in full from 13 
 
 ### Pictures and words
 
-- [ ] **Must** Your own photographs of your own work, with written permission from everyone in them, and from a parent for a girl. Until then the pictures are stock photographs marked as samples
+- [ ] **Must** Your own photographs and film of your own work, with written permission from everyone in them, and from a parent for a girl. Until then the pictures and films are stock marked as samples
 - [ ] **Must** Decide what stays on sample pictures. Nothing may look like AFSAIRA's work if it is not
 - [ ] Your story, and portraits of Naseem Ansari and Roshni
 - [ ] Real customer words, with their permission. Until then that part stays marked as a placeholder
