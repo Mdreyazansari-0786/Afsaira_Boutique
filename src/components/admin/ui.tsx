@@ -4,6 +4,8 @@ import { Button } from "@/components/ui/button";
 import { Opening } from "@/components/account/opening";
 import { garmentPhotos } from "@/content/garment-photos";
 import type { GarmentChoice } from "@/lib/enquiry/options";
+import { steps, workflow, type Step } from "@/lib/admin/workflow";
+import type { Activity } from "@/lib/server/activity";
 import { formatDay } from "@/lib/server/orders";
 
 /** The pieces every admin page is made of. */
@@ -23,9 +25,9 @@ export function AdminPage({ title, lead, aside, children }: { title: string; lea
   );
 }
 
-export function Panel({ title, children, className = "" }: { title: string; children: React.ReactNode; className?: string }) {
+export function Panel({ title, id, children, className = "" }: { title: string; id?: string; children: React.ReactNode; className?: string }) {
   return (
-    <section className={`border-line border-t border-dashed pt-8 ${className}`}>
+    <section id={id} className={`border-line border-t border-dashed pt-8 ${className}`}>
       <h2 className="admin-heading mb-5">{title}</h2>
       {children}
     </section>
@@ -60,12 +62,12 @@ export function Views({ label, items }: { label: string; items: { label: string;
   );
 }
 
-export function Search({ action, value, label = "Reference or mobile number" }: { action: string; value: string; label?: string }) {
+export function Search({ action, value, label = "Reference or mobile number", maxLength = 20 }: { action: string; value: string; label?: string; maxLength?: number }) {
   return (
     <form action={action} className="flex w-full max-w-md items-end lg:w-md gap-3">
       <div className="grow">
         <label htmlFor="q" className="font-medium">{label}</label>
-        <input id="q" name="q" type="search" defaultValue={value} maxLength={20} autoComplete="off" className="field mt-2" />
+        <input id="q" name="q" type="search" defaultValue={value} maxLength={maxLength} autoComplete="off" className="field mt-2" />
       </div>
       <Button type="submit" size="small">Find</Button>
     </form>
@@ -131,6 +133,54 @@ export function WhatsApp({ phone, message, label = "Write on WhatsApp" }: { phon
 }
 
 export const Call = ({ phone }: { phone: string }) => <a href={`tel:${phone}`} className="stitch-link" data-on="">{phone.replace(/^\+91(\d{5})/, "+91 $1 ")}</a>;
+
+const moment = (value: string) => new Date(value).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" });
+
+/** Where a record stands on the way from the first message to the door. */
+export function WorkflowLine({ step }: { step: Step | null }) {
+  if (!step) return null;
+  const at = steps.indexOf(step);
+  return (
+    <section className="mt-9">
+      <h2 className="sr-only">Workflow</h2>
+      <p className="font-medium">Step {at + 1} of {steps.length}: {workflow[step]}</p>
+      <ol className="mt-3 flex max-w-2xl gap-1.5">
+        {steps.map((id, i) => (
+          <li key={id} aria-current={i === at ? "step" : undefined} title={workflow[id]} className={`relative flex-1 border-t-3 pb-2 ${i <= at ? "border-accent" : "border-line"}`}>
+            <span className="sr-only">{workflow[id]}{i < at && " (done)"}</span>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+/** Who did what, newest first. `began` is when the customer's enquiry arrived. */
+export function History({ entries, began, links }: { entries: Activity[]; began?: string | null; links?: boolean }) {
+  const lines = [...entries, ...(began ? [{ id: "began", at: began, name: "Customer", text: "Sent the enquiry", about: null }] : [])];
+  return (
+    <ol className="history">
+      {lines.map((a) => (
+        <li key={a.id}>
+          <p className="break-words">{links && a.about ? <Link href={`/admin/enquiries/${a.about}`} className="stitch-link">{a.text}</Link> : a.text}</p>
+          <p className="text-muted caption">{a.name}, {moment(a.at)}</p>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/** The first lines of a long history, with the rest folded away. */
+export function RecordHistory({ entries, began }: { entries: Activity[]; began: string | null }) {
+  const SHOWN = 8;
+  if (entries.length <= SHOWN) return <History entries={entries} began={began} />;
+  return (
+    <>
+      <History entries={entries.slice(0, SHOWN)} />
+      <div className="mt-5"><Fold label={`Earlier (${entries.length - SHOWN + 1})`}><History entries={entries.slice(SHOWN)} began={began} /></Fold></div>
+    </>
+  );
+}
 
 /** A form that stays folded away until it is needed. */
 export function Fold({ label, open, children }: { label: string; open?: boolean; children: React.ReactNode }) {

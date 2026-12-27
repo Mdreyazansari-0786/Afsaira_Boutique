@@ -152,7 +152,7 @@ export const terms: Policy = {
       title: "Prices and payment",
       text: [
         "The quotation shows the full price, including taxes and any delivery charge. It is valid for [[number of days]].",
-        "The balance is due [[before dispatch, or on delivery]].",
+        "The balance is due [[before dispatch]].",
       ],
     },
     {

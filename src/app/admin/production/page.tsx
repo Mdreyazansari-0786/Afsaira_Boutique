@@ -7,11 +7,13 @@ import { stagePhotos } from "@/content/account";
 import { orderStages, stageIds } from "@/lib/orders/stages";
 import { ordersAt } from "@/lib/server/admin/orders";
 import { requireStaff } from "@/lib/server/admin/staff";
-import { formatDay } from "@/lib/server/orders";
+import { formatRupees } from "@/lib/server/orders";
 
 export const metadata: Metadata = { title: "Production" };
 
-const rails = stageIds.slice(0, 5);
+const rails = stageIds.slice(0, stageIds.indexOf("ready") + 1);
+
+const shortDay = (day: string) => new Date(`${day}T00:00:00Z`).toLocaleDateString("en-IN", { timeZone: "UTC", day: "numeric", month: "short" });
 
 export default async function ProductionPage() {
   await requireStaff("/admin/production", "orders");
@@ -34,18 +36,20 @@ export default async function ProductionPage() {
               <ul className="mt-3 grid gap-4">
                 {here.map((o) => (
                   <li key={o.id} className="border-line border-t border-dashed pt-4">
-                    <div className="flex gap-4">
+                    <div className="flex gap-3">
                       <GarmentThumb garment={o.garmentType} />
                       <div className="min-w-0">
                         <h3 className="mb-1.5 font-serif text-lg leading-tight"><Link href={`/admin/orders/${o.id}`} className="stitch-link" data-on="">{o.garment}</Link></h3>
                         <p className="break-words">{o.name}</p>
-                        <p className={o.late ? "text-problem font-medium" : "text-muted"}>{o.late ? "Was due" : "Due"} {formatDay(o.expectedBy)}</p>
+                        <p className={o.late ? "text-problem font-medium" : "text-muted"}>{o.late ? "Was due" : "Due"} {shortDay(o.expectedBy)}</p>
                       </div>
                     </div>
-                    {next ? (
+                    {stage === "quality-check" ? (
+                      <Link href={`/admin/orders/${o.id}#quality`} className="flex min-h-11 items-center font-medium"><span className="stitch-link" data-on="">Check it<span className="sr-only">, {o.garment} for {o.name}</span></span></Link>
+                    ) : next ? (
                       <ActionButton action="order.stage" data={{ order: o.id, from: stage, to: next }} label={`Move to ${orderStages[next].label}`} about={`, ${o.garment} for ${o.name}`} />
                     ) : (
-                      <Link href={`/admin/orders/${o.id}`} className="flex min-h-11 items-center font-medium"><span className="stitch-link" data-on="">Send it<span className="sr-only">, {o.garment} for {o.name}</span></span></Link>
+                      <Link href={`/admin/orders/${o.id}`} className="flex min-h-11 items-center font-medium"><span className="stitch-link" data-on="">{o.owes ? `${formatRupees(o.total - o.paid)} to pay` : "Send it"}<span className="sr-only">, {o.garment} for {o.name}</span></span></Link>
                     )}
                   </li>
                 ))}

@@ -26,11 +26,23 @@ await db.collection("appointments").doc("sample-visit").set({
   preferredDate: inDays(6), preferredTime: "morning", note: null, status: "confirmed", confirmed: { date: inDays(7), time: "11:00 am", place: "Sample address" },
 });
 
+// Steps before a quotation: a question to answer, and a draft that only staff see
+await addEnquiry("sample-question", {
+  customerUid: uid, reference: "AF-9734567", garment: "palazzo", occasion: "festive", status: "needs-info", days: 5,
+  questions: [{ id: "q1", text: "Which colour is your dupatta?", askedAt: new Date(Date.now() - 2 * 864e5), askedBy: "Sample Owner", answer: null, answeredAt: null, answeredBy: null }],
+});
+await addEnquiry("sample-draft", {
+  customerUid: uid, reference: "AF-9734568", garment: "kurti", occasion: "festive", status: "in-review", days: 4,
+  quotationDraft: { items: [{ label: "Georgette, 6 metres", amount: "5400" }, { label: "Stitching", amount: "" }], advance: "", expectedBy: "", validUntil: inDays(7), message: "", by: "Sample Owner", at: new Date(Date.now() - 864e5) },
+});
+
 // More orders at other stages, so the admin pages have something to show
 const more = [
   ["sample-gown", "AF-6789234", "gown", "ready", 2, 21000, 60],
   ["sample-kurti", "AF-7892345", "kurti", "cutting", -2, 8000, 40],
   ["sample-festive", "AF-8923456", "lehenga", "awaiting-advance", 35, 0, 6],
+  ["sample-check", "AF-9834567", "lehenga", "quality-check", 6, 8000, 28],
+  ["sample-owing", "AF-9834568", "blouse", "ready", 4, 8000, 32],
   ["sample-first", "AF-9234567", "blouse", "delivered", -30, 21000, 75],
 ];
 for (const [id, reference, garment, stage, due, paid, days] of more) {

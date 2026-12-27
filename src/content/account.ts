@@ -1,3 +1,4 @@
+import borderRed from "@/assets/photos/border-red.webp";
 import cutting from "@/assets/photos/cutting.webp";
 import dressForm from "@/assets/photos/dress-form.webp";
 import embroidery from "@/assets/photos/embroidery.webp";
@@ -39,7 +40,8 @@ export const stagePhotos: Record<OrderStage, StackPhoto> = {
   cutting: { image: cutting, position: "50% 60%" },
   stitching: { image: machine },
   finishing: { image: embroidery },
-  ready: { image: dressForm },
+  "quality-check": { image: dressForm },
+  ready: { image: borderRed },
   dispatched: { image: parcel },
   delivered: { image: lehengaTwirl, position: "50% 75%" },
 };

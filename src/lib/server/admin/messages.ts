@@ -2,11 +2,12 @@ import "server-only";
 import { Timestamp, type DocumentSnapshot } from "firebase-admin/firestore";
 import { messageNames, type MessageEvent } from "@/content/messages";
 import type { ActionData } from "@/lib/admin/shapes";
+import { record } from "../activity";
 import { sendDue } from "../messages/send";
 import { when } from "../orders";
 import { database } from "../services";
 import { readPage } from "./list";
-import { record, type Staff } from "./staff";
+import type { Staff } from "./staff";
 
 const messages = () => database().collection("messages");
 const ways = { email: "Email", whatsapp: "WhatsApp", n8n: "n8n" } as const;
@@ -30,6 +31,9 @@ export async function listMessages(failedOnly: boolean, after?: string) {
 
 export const countFailedMessages = async () => (await messages().where("status", "==", "failed").count().get()).data().count;
 
+/** The enquiry a message belongs to, if any. */
+const aboutWhat = (doc: DocumentSnapshot) => (doc.get("about.kind") === "enquiry" ? (doc.get("about.id") as string) : null);
+
 export async function retryMessage(staff: Staff, { message }: ActionData<"message.retry">) {
   const result = await database().runTransaction(async (t) => {
     const doc = await t.get(messages().doc(message));
@@ -37,7 +41,7 @@ export async function retryMessage(staff: Staff, { message }: ActionData<"messag
     if (doc.get("status") !== "failed") return "changed";
     const now = Timestamp.now();
     t.update(doc.ref, { status: "waiting", tries: 0, round: (doc.get("round") as number) + 1, since: now, nextAt: now });
-    record(t, staff, `Sent a message again${doc.get("reference") ? ` for ${doc.get("reference")}` : ""}`);
+    record(t, staff, `Sent a message again${doc.get("reference") ? ` for ${doc.get("reference")}` : ""}`, aboutWhat(doc));
     return "saved";
   });
   if (result === "saved") await sendDue();
@@ -51,7 +55,7 @@ export async function dropMessage(staff: Staff, { message }: ActionData<"message
     if (!doc.exists) return "saved";
     if (doc.get("status") !== "failed") return "changed";
     t.delete(doc.ref);
-    record(t, staff, `Removed an unsent message${doc.get("reference") ? ` for ${doc.get("reference")}` : ""}`);
+    record(t, staff, `Removed an unsent message${doc.get("reference") ? ` for ${doc.get("reference")}` : ""}`, aboutWhat(doc));
     return "saved";
   });
 }

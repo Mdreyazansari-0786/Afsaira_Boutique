@@ -192,7 +192,7 @@ test("tracking shows progress only, and limits guessing", async () => {
   const found = await call("POST", "/api/track", { reference, phone: "9876543210" });
   assert.equal(found.status, 200);
   assert.equal(found.tracking.label, "Stitching");
-  assert.deepEqual(found.tracking.order.steps.map((s) => s.done), [true, true, true, false, false, false, false]);
+  assert.deepEqual(found.tracking.order.steps.map((s) => s.done), [true, true, true, false, false, false, false, false]);
   for (const secret of ["Asha", "Sample Street", "21000", id, "98765"]) assert.ok(!found.text.includes(secret), secret);
   assert.equal((await call("POST", "/api/track", { reference, phone: "9876500000" })).status, 404);
   const from = `10.7.7.${Math.floor(Math.random() * 250)}`;

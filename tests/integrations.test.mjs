@@ -6,7 +6,7 @@ import { randomUUID } from "node:crypto";
 import { after, before, beforeEach, test } from "node:test";
 import { newReference, visit } from "./support/client.mjs";
 import { cloudinaryUrl, startCloudinary } from "./support/cloudinary.mjs";
-import { addEnquiry, addOrder, addQuotation, addStaff, db, inDays } from "./support/sample.mjs";
+import { addEnquiry, addOrder, addQuotation, addStaff, db, inDays, passes } from "./support/sample.mjs";
 import { cronSecret, parcelKey, razorpay, serviceEnv, signed, startServices, whatsapp } from "./support/services.mjs";
 import { startSite } from "./support/site.mjs";
 
@@ -231,9 +231,9 @@ test("a change that is refused sends nothing", async () => {
 });
 
 test("a failed email is tried again without arriving twice", async () => {
-  const { id, reference } = await order({ stage: "finishing", paid: 21000 });
+  const { id, reference } = await order({ stage: "quality-check", paid: 21000 });
   world.trouble.email = "cut";
-  ok(await act("order.stage", { order: id, from: "finishing", to: "ready" }));
+  ok(await act("order.quality", passes(id)));
   const waiting = await until(async () => (await messagesOf(id)).find((m) => m.channel === "email" && m.problem));
   assert.equal(waiting.status, "waiting");
   world.trouble = {};
@@ -244,9 +244,9 @@ test("a failed email is tried again without arriving twice", async () => {
 });
 
 test("a WhatsApp message that may have arrived is not repeated by itself", async () => {
-  const { id, reference } = await order({ stage: "finishing", paid: 21000 }, agreed);
+  const { id, reference } = await order({ stage: "quality-check", paid: 21000 }, agreed);
   world.trouble.message = "cut";
-  ok(await act("order.stage", { order: id, from: "finishing", to: "ready" }));
+  ok(await act("order.quality", passes(id)));
   const failed = await until(async () => (await messagesOf(id)).find((m) => m.channel === "whatsapp" && m.status === "failed"));
   assert.match(failed.problem, /may or may not/);
   const page = await call("GET", "/admin/messages?show=failed", undefined, { cookie: owner.cookie });
@@ -262,9 +262,9 @@ test("a WhatsApp message that may have arrived is not repeated by itself", async
 });
 
 test("a refusal stops at once, and very late news is not sent", async () => {
-  const one = await order({ stage: "finishing", paid: 21000 });
+  const one = await order({ stage: "quality-check", paid: 21000 });
   world.trouble.resend = 422;
-  ok(await act("order.stage", { order: one.id, from: "finishing", to: "ready" }));
+  ok(await act("order.quality", passes(one.id)));
   const failed = await until(async () => (await messagesOf(one.id)).find((m) => m.channel === "email" && m.status === "failed"));
   assert.equal(failed.tries, 1);
   world.trouble = {};
@@ -303,8 +303,8 @@ test("customers switch WhatsApp off in their account or by replying STOP", async
 });
 
 test("news that a WhatsApp message failed reaches staff", async () => {
-  const { id } = await order({ stage: "finishing", paid: 21000 }, agreed);
-  ok(await act("order.stage", { order: id, from: "finishing", to: "ready" }));
+  const { id } = await order({ stage: "quality-check", paid: 21000 }, agreed);
+  ok(await act("order.quality", passes(id)));
   const sent = await until(async () => (await messagesOf(id)).find((m) => m.channel === "whatsapp" && m.status === "sent"));
   const raw = JSON.stringify({ entry: [{ changes: [{ value: { metadata: { phone_number_id: whatsapp.phoneId }, statuses: [{ id: sent.sentId, status: "failed", errors: [{ title: "Not on WhatsApp" }] }] } }] }] });
   await fetch(`${site}/api/hooks/whatsapp`, { method: "POST", body: raw, headers: { "X-Hub-Signature-256": `sha256=${signed(raw, whatsapp.appSecret)}` } });

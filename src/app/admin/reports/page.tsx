@@ -43,13 +43,14 @@ export default async function ReportsPage({ searchParams }: PageProps<"/admin/re
   const headline = [
     ["Received", formatRupees(r.received), "After refunds"],
     ["Orders", String(r.orders), `Worth ${formatRupees(r.value)}${r.cancelled ? `. ${r.cancelled} cancelled, not counted` : ""}`],
+    ["Delivered", String(r.delivered), r.averageDays === null ? "None of these orders has arrived yet" : `On average ${r.averageDays} ${r.averageDays === 1 ? "day" : "days"} after approval`],
     ["Enquiries", String(r.enquiries), r.enquiries ? `${r.approved} approved so far` : "None in this time"],
   ];
   return (
     <AdminPage title="Reports" lead={<p>Counted from your own records, including this month so far.</p>}>
       <Views label="Time" items={Object.entries(ranges).map(([n, label]) => ({ label, href: `/admin/reports?months=${n}`, on: Number(n) === months }))} />
       {r.partial && <Notice className="mt-6">There are more records than one report can count, so these figures are too low. Choose a shorter time.</Notice>}
-      <dl className="mt-10 grid gap-x-10 gap-y-7 sm:grid-cols-3">
+      <dl className="mt-10 grid gap-x-10 gap-y-7 sm:grid-cols-2 xl:grid-cols-4">
         {headline.map(([label, value, text]) => (
           <div key={label}>
             <dt className="text-muted">{label}</dt>

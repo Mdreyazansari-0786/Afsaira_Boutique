@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { AdminPage, Empty, Panel, Row, Rows } from "@/components/admin/ui";
-import { PhotoStack } from "@/components/three-d/photo-stack";
-import { overviewPhotos, taskPhotos } from "@/content/admin";
+import { AdminPage, Panel, Row, Rows } from "@/components/admin/ui";
+import { PhotoStack, type StackPhoto } from "@/components/three-d/photo-stack";
+import { overviewPhotos, stepPhotos } from "@/content/admin";
+import { workflow, type Step } from "@/lib/admin/workflow";
 import { countRequests } from "@/lib/server/admin/enquiries";
 import { countFailedMessages } from "@/lib/server/admin/messages";
 import { countOrders } from "@/lib/server/admin/orders";
@@ -12,7 +13,36 @@ import { formatDay } from "@/lib/server/orders";
 
 export const metadata: Metadata = { title: "Overview" };
 
-type Task = { photo: keyof typeof taskPhotos; count: number; one: string; many: string; href: string };
+type Task = { count: number; one: string; many: string; href: string };
+type Station = { step: Step; count: number; href: string; note?: string | false };
+
+/** One part of the workflow, with how many enquiries or orders stand at each step right now. */
+function Stations({ title, stations, wide }: { title: string; stations: Station[]; wide?: boolean }) {
+  return (
+    <section className="mt-12">
+      <h2 className="admin-heading">{title}</h2>
+      <ol className={`mt-5 grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-4 ${wide ? "xl:grid-cols-7" : "gap-x-5"}`}>
+        {stations.map(({ step, count, href, note }) => {
+          const { image, position }: StackPhoto = stepPhotos[step];
+          return (
+            <li key={step} className="group relative">
+              <div data-tilt="card" className={`overflow-hidden ${wide ? "aspect-5/3 xl:aspect-5/4" : "aspect-5/3 xl:aspect-5/2"}`}>
+                <Image src={image} alt="" fill sizes="(min-width: 80rem) 18rem, 45vw" className="object-cover" style={{ objectPosition: position }} />
+              </div>
+              <h3 className="mt-2.5">
+                <Link href={href} className="flex flex-col after:absolute after:inset-0">
+                  <span className={`font-serif text-4xl leading-none ${count === 0 ? "text-muted" : ""}`}>{count}</span>
+                  <span className="mt-1 font-sans leading-snug"><span className="stitch-link">{workflow[step]}</span></span>
+                </Link>
+              </h3>
+              {note && <p className="text-muted caption">{note}</p>}
+            </li>
+          );
+        })}
+      </ol>
+    </section>
+  );
+}
 
 export default async function OverviewPage() {
   const staff = await requireStaff("/admin");
@@ -22,60 +52,65 @@ export default async function OverviewPage() {
     may(staff, ["enquiries", "orders"]) ? countFailedMessages() : 0,
   ]);
   const makes = may(staff, "orders");
+  const list = (view: string) => `/admin/orders?view=${view}`;
+  const before: Station[] = requests
+    ? [
+        { step: "new", count: requests.fresh, href: "/admin/enquiries?view=new" },
+        { step: "review", count: requests.review + requests.changes, href: "/admin/enquiries?view=review", note: requests.drafts > 0 && `${requests.drafts} ${requests.drafts === 1 ? "draft" : "drafts"} saved` },
+        { step: "info", count: requests.info, href: "/admin/enquiries?view=info" },
+        { step: "approval", count: requests.waiting, href: "/admin/enquiries?view=waiting" },
+      ]
+    : [];
+  const after: Station[] = orders
+    ? [
+        { step: "advance", count: orders.advance, href: list("advance") },
+        { step: "production", count: orders.production, href: makes ? "/admin/production" : list("making") },
+        { step: "quality", count: orders.quality, href: list("quality") },
+        { step: "balance", count: orders.balance, href: makes ? "/admin/delivery" : list("ready") },
+        { step: "dispatch", count: orders.dispatch, href: makes ? "/admin/delivery" : list("ready") },
+        { step: "way", count: orders.way, href: makes ? "/admin/delivery" : list("sent") },
+        { step: "delivered", count: orders.delivered, href: list("delivered") },
+      ]
+    : [];
   const tasks: Task[] = [
     ...(requests
-      ? ([
-          { photo: "fresh", count: requests.fresh, one: "enquiry to answer", many: "enquiries to answer", href: "/admin/enquiries" },
-          { photo: "changes", count: requests.changes, one: "customer asked for changes", many: "customers asked for changes", href: "/admin/enquiries" },
-          { photo: "visits", count: requests.visitsToConfirm, one: "appointment to confirm", many: "appointments to confirm", href: "/admin/appointments" },
-        ] as const)
+      ? [
+          { count: requests.fresh, one: "new enquiry to read", many: "new enquiries to read", href: "/admin/enquiries?view=new" },
+          { count: requests.changes, one: "customer asked for changes to a quotation", many: "customers asked for changes to a quotation", href: "/admin/quotations?view=changes" },
+          { count: requests.visitsToConfirm, one: "appointment to confirm", many: "appointments to confirm", href: "/admin/appointments" },
+        ]
       : []),
     ...(orders
-      ? ([
-          { photo: "late", count: orders.late, one: "order past its date", many: "orders past their date", href: makes ? "/admin/production" : "/admin/orders" },
-          { photo: "advance", count: orders.advance, one: "order waiting for its advance", many: "orders waiting for an advance", href: "/admin/orders" },
-          { photo: "ready", count: orders.ready, one: "outfit ready to send", many: "outfits ready to send", href: makes ? "/admin/delivery" : "/admin/orders" },
-        ] as const)
+      ? [
+          { count: orders.late, one: "order is past its date", many: "orders are past their date", href: makes ? "/admin/production" : "/admin/orders" },
+          { count: orders.quality, one: "outfit to check", many: "outfits to check", href: list("quality") },
+          { count: orders.dispatch, one: "outfit paid and ready to send", many: "outfits paid and ready to send", href: makes ? "/admin/delivery" : list("ready") },
+        ]
       : []),
-    { photo: "unsent" as const, count: unsent, one: "message not sent", many: "messages not sent", href: "/admin/messages?show=failed" },
+    { count: unsent, one: "message was not sent", many: "messages were not sent", href: "/admin/messages?show=failed" },
   ].filter((task) => task.count > 0);
-
-  const facts = [
-    requests && `${requests.waiting} ${requests.waiting === 1 ? "quotation is" : "quotations are"} with customers`,
-    orders && `${orders.making} ${orders.making === 1 ? "outfit is" : "outfits are"} being made`,
-    orders && orders.unpaid > 0 && `${orders.unpaid} finished ${orders.unpaid === 1 ? "order has" : "orders have"} money left to pay`,
-  ].filter(Boolean);
 
   return (
     <AdminPage
       title={`Hello, ${staff.name.split(/\s+/)[0]}`}
-      lead={<p className="lead">{facts.length > 0 ? `${facts.join(". ")}.` : "Choose where to go from the menu."}</p>}
-      aside={<PhotoStack photos={overviewPhotos} sizes="16rem" className="mr-10 w-52 max-lg:hidden" />}
+      lead={
+        requests || orders ? (
+          tasks.length === 0 ? <p className="lead">Nothing is waiting for you.</p> : (
+            <>
+              <h2 className="sr-only">Needs you</h2>
+              <ul className="mt-2 grid gap-x-10 sm:grid-cols-2">
+                {tasks.map(({ count, one, many, href }) => (
+                  <li key={one}><Link href={href} className="flex min-h-11 items-center"><span className="stitch-link" data-on=""><strong className="font-medium">{count}</strong> {count === 1 ? one : many}</span></Link></li>
+                ))}
+              </ul>
+            </>
+          )
+        ) : <p className="lead">Choose where to go from the menu.</p>
+      }
+      aside={<PhotoStack photos={overviewPhotos} sizes="16rem" className="mr-10 w-44 max-lg:hidden" />}
     >
-      {(requests || orders) && (
-        <section className="mt-12">
-          <h2 className="admin-heading">Needs you</h2>
-          {tasks.length === 0 && <Empty>Nothing is waiting for you.</Empty>}
-          <ul className="mt-6 grid grid-cols-2 gap-x-5 gap-y-9 md:grid-cols-3 xl:grid-cols-4">
-            {tasks.map(({ photo, count, one, many, href }) => {
-              const { image, position }: { image: (typeof taskPhotos)["fresh"]["image"]; position?: string } = taskPhotos[photo];
-              return (
-                <li key={photo} className="group relative">
-                  <div data-tilt="card" className="aspect-5/4 overflow-hidden">
-                    <Image src={image} alt="" fill sizes="(min-width: 80rem) 16rem, 45vw" className="object-cover" style={{ objectPosition: position }} />
-                  </div>
-                  <h3 className="mt-3">
-                    <Link href={href} className="flex items-baseline gap-3 after:absolute after:inset-0">
-                      <span className="font-serif text-4xl leading-none">{count}</span>
-                      <span className="stitch-link font-sans">{count === 1 ? one : many}</span>
-                    </Link>
-                  </h3>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      )}
+      {requests && <Stations title="Before the order" stations={before} />}
+      {orders && <Stations title="The order" stations={after} wide />}
       <div className="mt-16 grid gap-x-12 gap-y-14 xl:grid-cols-2">
         {requests && (
           <Panel title="Next appointments">

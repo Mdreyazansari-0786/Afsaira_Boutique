@@ -1,16 +1,19 @@
 import "server-only";
-import { Timestamp, type DocumentSnapshot } from "firebase-admin/firestore";
+import { randomUUID } from "node:crypto";
+import { FieldValue, Timestamp, type DocumentSnapshot } from "firebase-admin/firestore";
 import type { ActionData } from "@/lib/admin/shapes";
+import { enquiryStep, orderStep } from "@/lib/admin/workflow";
 import { measurementsOf, measures, type MeasureValues } from "@/lib/enquiry/measurements";
 import { dayTimes, type Unit } from "@/lib/enquiry/options";
 import { indianMobile, todayInIndia } from "@/lib/enquiry/schema";
-import { appointmentPurposes, appointmentStatuses, enquiryStatus, enquiryStatuses, type EnquiryStatus } from "@/lib/orders/stages";
-import { addMeasurementRecord, inWords, measurementHistory } from "../measurements";
+import { appointmentPurposes, appointmentStatuses, enquiryStatus, enquiryStatuses, orderState, type EnquiryStatus } from "@/lib/orders/stages";
+import { activityAbout, record } from "../activity";
+import { addMeasurementRecord, inWords, listMeasurements, measurementHistory, readMeasurement, measurementRecords } from "../measurements";
 import { aboutEnquiry, aboutVisit, queue } from "../messages/queue";
-import { describe, formatDay, garmentName, isExpired, label, readQuotation, setWhatsApp, stateOf, when } from "../orders";
+import { describe, formatDay, formatRupees, garmentName, isExpired, label, listAppointments, readQuestions, owesBalance, readQuotation, setWhatsApp, stateOf, when, writeAnswer } from "../orders";
 import { pictures as cloudinary, database, users } from "../services";
 import { readPage } from "./list";
-import { record, type Staff } from "./staff";
+import type { Staff } from "./staff";
 
 const enquiries = () => database().collection("enquiries");
 const orders = () => database().collection("orders");
@@ -36,6 +39,13 @@ export const answers = (doc: DocumentSnapshot) => describe(doc).map(([title, ans
 
 type Measured = { unit: Unit; values: MeasureValues; note: string | null; at: Timestamp; by: string };
 
+/** Where the words for the customer would read oddly to staff. */
+const staffWords: Partial<Record<EnquiryStatus, string>> = { new: "New", "needs-info": "Waiting for information", quoted: "With the customer" };
+const stateForStaff = (status: EnquiryStatus, order: DocumentSnapshot | undefined) => {
+  const state = stateOf(status, order);
+  return { ...state, label: (order?.exists ? undefined : staffWords[status]) ?? state.label };
+};
+
 const row = (doc: DocumentSnapshot) => {
   const status = enquiryStatus(doc.get("status"));
   return {
@@ -48,14 +58,20 @@ const row = (doc: DocumentSnapshot) => {
     neededBy: (doc.get("delivery.neededBy") as string | undefined) ?? null,
     sentAt: when(doc.get("createdAt")),
     status,
-    label: enquiryStatuses[status].label,
+    label: staffWords[status] ?? enquiryStatuses[status].label,
+    /** Something new to read: the customer has answered our question. */
+    answered: status === "in-review" && readQuestions(doc).at(-1)?.answeredBy === "customer",
+    draft: doc.get("quotationDraft") ? { by: doc.get("quotationDraft.by") as string, at: when(doc.get("quotationDraft.at")) } : null,
   };
 };
 export type EnquiryRow = ReturnType<typeof row>;
 
 export const enquiryViews = {
   todo: { label: "To answer", statuses: ["new", "in-review", "changes-requested"] },
-  waiting: { label: "Waiting for the customer", statuses: ["quoted"] },
+  new: { label: "New", statuses: ["new"] },
+  review: { label: "In review", statuses: ["in-review", "changes-requested"] },
+  info: { label: "Waiting for information", statuses: ["needs-info"] },
+  waiting: { label: "Waiting for approval", statuses: ["quoted"] },
   approved: { label: "Approved", statuses: ["approved"] },
   finished: { label: "Declined and closed", statuses: ["declined", "closed"] },
 } as const satisfies Record<string, { label: string; statuses: EnquiryStatus[] }>;
@@ -78,8 +94,21 @@ export async function searchEnquiries(typed: string) {
   return found.docs.map(row).sort((a, b) => (b.sentAt ?? "").localeCompare(a.sentAt ?? ""));
 }
 
-export async function listQuotations(after?: string) {
-  const { docs, more } = await readPage(enquiries(), enquiries().where("status", "in", ["quoted", "changes-requested", "approved", "declined"]), after);
+export const quotationViews = {
+  all: { label: "All sent", statuses: ["quoted", "changes-requested", "approved", "declined"] },
+  waiting: { label: "With the customer", statuses: ["quoted"] },
+  changes: { label: "Changes requested", statuses: ["changes-requested"] },
+  approved: { label: "Approved", statuses: ["approved"] },
+  declined: { label: "Declined", statuses: ["declined"] },
+} as const satisfies Record<string, { label: string; statuses: EnquiryStatus[] }>;
+export type QuotationViewName = keyof typeof quotationViews;
+
+const drafts = () => enquiries().orderBy("quotationDraft.at", "desc");
+/** Quotations somebody has begun and not sent, the latest first. */
+export const listDrafts = async () => (await drafts().limit(100).get()).docs.map(row);
+
+export async function listQuotations(view: QuotationViewName, after?: string) {
+  const { docs, more } = await readPage(enquiries(), enquiries().where("status", "in", quotationViews[view].statuses), after);
   const refs = docs.map((doc) => doc.ref.collection("quotations").doc(String(doc.get("quotationId") || "none")));
   const quotes = refs.length ? await database().getAll(...refs) : [];
   const rows = docs.flatMap((doc, i) => {
@@ -105,13 +134,21 @@ export async function listMeasuredAtHome(after?: string) {
   return { rows: docs.map((doc) => ({ ...row(doc), measuredAt: when(doc.get("measured.at")) })), more };
 }
 
+/** Every time somebody was measured, newest first, with whose figures they are. */
+export async function listMeasurementRecords(after?: string) {
+  const { docs, more } = await readPage(measurementRecords(), measurementRecords(), after);
+  const from = docs.length ? await database().getAll(...docs.map((doc) => enquiries().doc(doc.get("enquiryId") as string))) : [];
+  return { rows: docs.map((doc, i) => ({ ...readMeasurement(doc), name: (from[i]?.get("customer.name") as string | undefined) ?? "" })), more };
+}
+
 export async function getEnquiryForStaff(id: string) {
   if (!goodId(id)) return null;
   const doc = await enquiries().doc(id).get();
   if (!doc.exists) return null;
-  const [quotes, order, visit, history, sameNumber] = await Promise.all([
+  const [quotes, order, visit, history, sameNumber, activity] = await Promise.all([
     doc.ref.collection("quotations").get(), orders().doc(id).get(), appointments().doc(id).get(), measurementHistory(id),
     enquiries().where("customer.phone", "==", doc.get("customer.phone")).limit(20).get(),
+    activityAbout([id]),
   ]);
   const measured = (doc.get("measured") as Measured | undefined) ?? null;
   const garment = doc.get("garment.type") as string;
@@ -122,12 +159,16 @@ export async function getEnquiryForStaff(id: string) {
     choices: { garment, fabric: doc.get("fabric.source") as string, occasion: doc.get("occasion.type") as string },
     customer: doc.get("customer") as Contact,
     hasAccount: Boolean(doc.get("customerUid")),
-    state: stateOf(status, order),
+    state: stateForStaff(status, order),
     details: answers(doc),
     pictures: ((doc.get("pictures") as unknown[] | undefined) ?? []).length,
     whatsapp: doc.get("consent.whatsapp") === true,
     note: (doc.get("staffNote") as string | null | undefined) ?? "",
+    questions: readQuestions(doc),
+    step: order.exists ? orderStep(orderState(order.get("stage")), owesBalance(order)) : enquiryStep(status),
+    activity,
     quotationId: (doc.get("quotationId") as string | undefined) ?? null,
+    draft: readDraft(doc),
     quotations: quotes.docs
       .flatMap((q) => {
         const quotation = readQuotation(q);
@@ -164,6 +205,12 @@ export async function pictureLinkForStaff(id: string, index: number) {
     : null;
 }
 
+type Draft = Omit<ActionData<"quotation.draft">, "enquiry" | "seen"> & { by: string; at: Timestamp };
+const readDraft = (doc: DocumentSnapshot) => {
+  const draft = doc.get("quotationDraft") as Draft | undefined;
+  return draft ? { ...draft, at: draft.at.toDate().toISOString() } : null;
+};
+
 export async function setEnquiryStatus(staff: Staff, { enquiry, to }: ActionData<"enquiry.status">) {
   const ref = enquiries().doc(enquiry);
   return database().runTransaction(async (t) => {
@@ -171,19 +218,45 @@ export async function setEnquiryStatus(staff: Staff, { enquiry, to }: ActionData
     if (!doc.exists) return "not-found";
     const now = enquiryStatus(doc.get("status"));
     if (now === to) return "saved";
-    const allowed = to === "closed" ? now !== "approved" : now === "new" || now === "closed" || now === "declined";
+    const allowed = to === "closed" ? now !== "approved" : ["new", "needs-info", "closed", "declined"].includes(now);
     if (!allowed) return "changed";
     if (now === "quoted") t.update(ref.collection("quotations").doc(doc.get("quotationId") as string), { status: "replaced" });
-    t.update(ref, { status: to, updatedAt: Timestamp.now() });
-    record(t, staff, `${to === "closed" ? "Closed" : now === "new" ? "Started reviewing" : "Opened again"} ${doc.get("reference")}`);
+    t.update(ref, { status: to, updatedAt: Timestamp.now(), ...(to === "closed" && { quotationDraft: FieldValue.delete() }) });
+    const did = to === "closed" ? "Closed" : now === "new" ? "Started reviewing" : now === "needs-info" ? "Went on without an answer for" : "Opened again";
+    record(t, staff, `${did} ${doc.get("reference")}`, enquiry);
     return "saved";
+  });
+}
+
+/** Asks the customer for something that is missing. One question is open at a time. */
+export async function askCustomer(staff: Staff, { enquiry, question }: ActionData<"enquiry.ask">) {
+  return database().runTransaction(async (t) => {
+    const doc = await t.get(enquiries().doc(enquiry));
+    if (!doc.exists) return "not-found";
+    if (!["new", "in-review", "changes-requested"].includes(enquiryStatus(doc.get("status")))) return "changed";
+    const now = Timestamp.now();
+    t.update(doc.ref, {
+      status: "needs-info", updatedAt: now,
+      questions: FieldValue.arrayUnion({ id: randomUUID(), text: question, askedAt: now, askedBy: staff.name, answer: null, answeredAt: null, answeredBy: null }),
+    });
+    record(t, staff, `Asked the customer a question about ${doc.get("reference")}`, enquiry);
+    queue(t, "info-needed", aboutEnquiry(doc));
+    return "saved";
+  });
+}
+
+/** For an answer that came by phone or WhatsApp. It stays marked as written down by staff. */
+export async function answerForCustomer(staff: Staff, { enquiry, question, answer }: ActionData<"enquiry.answer">) {
+  return database().runTransaction(async (t) => {
+    const doc = await t.get(enquiries().doc(enquiry));
+    return doc.exists ? writeAnswer(t, doc, question, answer, staff) : "not-found";
   });
 }
 
 /** For a customer who tells staff, or replies STOP. Staff can only turn updates off, never on. */
 export async function stopWhatsApp(staff: Staff, { enquiry }: ActionData<"enquiry.no-whatsapp">) {
   const done = await setWhatsApp(enquiry, false, (doc, t) => {
-    record(t, staff, `Stopped WhatsApp updates for ${doc.get("reference")}`);
+    record(t, staff, `Stopped WhatsApp updates for ${doc.get("reference")}`, enquiry);
     return true;
   });
   return done ? "saved" : "not-found";
@@ -194,7 +267,7 @@ export async function saveEnquiryNote(staff: Staff, { enquiry, note }: ActionDat
     const doc = await t.get(enquiries().doc(enquiry));
     if (!doc.exists) return "not-found";
     t.update(doc.ref, { staffNote: note });
-    record(t, staff, `Changed the staff note on ${doc.get("reference")}`);
+    record(t, staff, `Changed the staff note on ${doc.get("reference")}`, enquiry);
     return "saved";
   });
 }
@@ -209,7 +282,35 @@ export async function saveMeasurements(staff: Staff, { enquiry, unit, values, no
       garment: doc.get("garment"), unit, values, note, source: "afsaira", by: { uid: staff.uid, name: staff.name },
     });
     t.update(doc.ref, { measured: { unit, values, note, at: Timestamp.now(), by: staff.name }, updatedAt: Timestamp.now() });
-    record(t, staff, `Saved measurements for ${doc.get("reference")}`);
+    record(t, staff, `Saved measurements for ${doc.get("reference")}`, enquiry);
+    return "saved";
+  });
+}
+
+/**
+ * Keeps an unfinished quotation. Only staff see it. `seen` is the draft on the
+ * screen, so that nobody writes over a colleague's without knowing.
+ */
+export async function saveDraft(staff: Staff, { enquiry, seen, ...draft }: ActionData<"quotation.draft">) {
+  return database().runTransaction(async (t) => {
+    const doc = await t.get(enquiries().doc(enquiry));
+    if (!doc.exists) return "not-found";
+    const status = enquiryStatus(doc.get("status"));
+    if (status === "approved" || status === "closed" || (readDraft(doc)?.at ?? null) !== seen) return "changed";
+    const now = Timestamp.now();
+    t.update(doc.ref, { quotationDraft: { ...draft, by: staff.name, at: now }, updatedAt: now, ...(status === "new" && { status: "in-review" }) });
+    record(t, staff, `Saved a quotation draft for ${doc.get("reference")}`, enquiry);
+    return "saved";
+  });
+}
+
+export async function dropDraft(staff: Staff, { enquiry }: ActionData<"quotation.discard">) {
+  return database().runTransaction(async (t) => {
+    const doc = await t.get(enquiries().doc(enquiry));
+    if (!doc.exists) return "not-found";
+    if (!doc.get("quotationDraft")) return "saved";
+    t.update(doc.ref, { quotationDraft: FieldValue.delete(), updatedAt: Timestamp.now() });
+    record(t, staff, `Deleted the quotation draft for ${doc.get("reference")}`, enquiry);
     return "saved";
   });
 }
@@ -232,8 +333,8 @@ export async function sendQuotation(staff: Staff, data: ActionData<"quotation.se
     const quotation = ref.collection("quotations").doc(`q${number}`);
     const { items, total, advance, expectedBy, validUntil, message } = data;
     t.create(quotation, { number, status: "sent", items, total, advance, expectedBy, validUntil, message, response: null, sentAt: Timestamp.now(), sentBy: staff.name });
-    t.update(ref, { status: "quoted", quotationId: quotation.id, updatedAt: Timestamp.now() });
-    record(t, staff, `Sent quotation ${number} for ${doc.get("reference")}`);
+    t.update(ref, { status: "quoted", quotationId: quotation.id, quotationDraft: FieldValue.delete(), updatedAt: Timestamp.now() });
+    record(t, staff, `Sent quotation ${number} for ${doc.get("reference")}: ${formatRupees(total)}`, data.enquiry);
     queue(t, "quotation-ready", aboutEnquiry(doc), { date: formatDay(validUntil) });
     return "saved";
   });
@@ -308,7 +409,7 @@ export async function confirmAppointment(staff: Staff, { appointment, date, time
     const linked = doc.get("enquiryId") ? await t.get(enquiries().doc(doc.get("enquiryId") as string)) : undefined;
     t.update(doc.ref, { status: "confirmed", confirmed: { date, time: clock(time), place }, updatedAt: Timestamp.now() });
     queue(t, "visit-confirmed", aboutVisit(doc, linked), { date: formatDay(date), time: clock(time), place });
-    record(t, staff, `Confirmed an appointment on ${date}${doc.get("reference") ? ` for ${doc.get("reference")}` : ""}`);
+    record(t, staff, `Confirmed an appointment on ${formatDay(date)}${doc.get("reference") ? ` for ${doc.get("reference")}` : ""}`, linked?.id);
     return "saved";
   });
 }
@@ -324,7 +425,7 @@ export async function finishAppointment(staff: Staff, { appointment, to }: Actio
     t.update(doc.ref, { status: to, ...(to === "cancelled" && { cancelledBy: "staff" }), updatedAt: Timestamp.now() });
     const day = doc.get("confirmed.date") as string | undefined;
     if (to === "cancelled") queue(t, "visit-cancelled", aboutVisit(doc, linked), { date: day ? formatDay(day) : null });
-    record(t, staff, `${to === "completed" ? "Marked an appointment as done" : "Cancelled an appointment"}${doc.get("reference") ? ` for ${doc.get("reference")}` : ""}`);
+    record(t, staff, `${to === "completed" ? "Marked an appointment as done" : "Cancelled an appointment"}${doc.get("reference") ? ` for ${doc.get("reference")}` : ""}`, linked?.id);
     return "saved";
   });
 }
@@ -340,11 +441,34 @@ export async function listAccounts(after?: string) {
   };
 }
 
+/** By mobile number or email, among accounts and guests. */
+export async function searchCustomers(typed: string) {
+  const phone = indianMobile(typed);
+  const email = /^\S+@\S+\.\S+$/.test(typed) ? typed.toLowerCase() : null;
+  if (!phone && !email) return [];
+  const accounts = database().collection("customers");
+  const [docs, guests] = await Promise.all([
+    phone
+      ? accounts.where("phone", "==", `+91${phone}`).limit(20).get().then((found) => found.docs)
+      : users().getUserByEmail(email as string).then(async (user) => [await accounts.doc(user.uid).get()], () => []),
+    enquiries().where(phone ? "customer.phone" : "customer.email", "==", phone ? `+91${phone}` : email).limit(50).get(),
+  ]);
+  const own = docs.filter((doc) => doc.exists);
+  const known = own.length ? (await users().getUsers(own.map((doc) => ({ uid: doc.id })))).users : [];
+  return [
+    ...own.map((doc) => ({ id: doc.id, name: (doc.get("name") as string) || "No name", phone: (doc.get("phone") as string | null) ?? null, email: known.find((user) => user.uid === doc.id)?.email ?? "", since: when(doc.get("createdAt")) })),
+    ...onePerNumber(guests.docs.filter((doc) => !doc.get("customerUid")).sort((a, b) => (when(b.get("createdAt")) ?? "").localeCompare(when(a.get("createdAt")) ?? ""))),
+  ];
+}
+
 /** People who sent an enquiry without an account, one row for each mobile number. */
 export async function listGuests() {
-  const found = await enquiries().where("customerUid", "==", null).orderBy("createdAt", "desc").limit(200).get();
+  return onePerNumber((await enquiries().where("customerUid", "==", null).orderBy("createdAt", "desc").limit(200).get()).docs);
+}
+
+function onePerNumber(docs: DocumentSnapshot[]) {
   const guests = new Map<string, { id: string; name: string; phone: string; email: string; since: string | null }>();
-  for (const doc of found.docs) {
+  for (const doc of docs) {
     const { name, phone, email } = doc.get("customer") as Contact;
     if (!guests.has(phone)) guests.set(phone, { id: `guest-${doc.id}`, name, phone, email: email ?? "", since: when(doc.get("createdAt")) });
   }
@@ -373,21 +497,29 @@ export async function getCustomerForStaff(id: string) {
     theirs = enquiries().where("customerUid", "==", id);
   }
   const found = await theirs.limit(100).get();
-  const orderDocs = found.empty ? [] : await database().getAll(...found.docs.map((doc) => orders().doc(doc.id)));
+  const ids = found.docs.map((doc) => doc.id);
+  const [orderDocs, measurements, visits, activity] = await Promise.all([
+    ids.length ? database().getAll(...ids.map((each) => orders().doc(each))) : [],
+    // A guest's figures stay with their enquiries, where the lines above lead
+    guest ? [] : listMeasurements(id), guest ? [] : listAppointments(id), activityAbout(ids),
+  ]);
   return {
     ...person,
     guest,
+    measurements: measurements.map((m) => ({ id: m.id, name: m.name, wearer: m.wearer, enquiryId: m.enquiryId, by: m.byUs ? "AFSAIRA" : "the customer", at: m.at, note: m.note, words: inWords(m.values, m.unit) })),
+    visits,
+    activity: activity.slice(0, 40),
     enquiries: found.docs
-      .map((doc, i) => ({ ...row(doc), label: stateOf(enquiryStatus(doc.get("status")), orderDocs[i]).label, hasOrder: Boolean(orderDocs[i]?.exists) }))
+      .map((doc, i) => ({ ...row(doc), label: stateForStaff(enquiryStatus(doc.get("status")), orderDocs[i]).label, hasOrder: Boolean(orderDocs[i]?.exists) }))
       .sort((a, b) => (b.sentAt ?? "").localeCompare(a.sentAt ?? "")),
   };
 }
 
 export async function countRequests() {
   const count = async (statuses: EnquiryStatus[]) => (await enquiries().where("status", "in", statuses).count().get()).data().count;
-  const [fresh, changes, waiting, visits] = await Promise.all([
-    count(["new", "in-review"]), count(["changes-requested"]), count(["quoted"]), listOpenVisits(),
+  const [fresh, review, changes, info, waiting, begun, visits] = await Promise.all([
+    count(["new"]), count(["in-review"]), count(["changes-requested"]), count(["needs-info"]), count(["quoted"]), drafts().count().get(), listOpenVisits(),
   ]);
   const today = todayInIndia();
-  return { fresh, changes, waiting, visitsToConfirm: visits.requested.length, nextVisits: visits.confirmed.filter((v) => (v.confirmed?.date ?? "") >= today).slice(0, 4) };
+  return { fresh, review, changes, info, waiting, drafts: begun.data().count, visitsToConfirm: visits.requested.length, nextVisits: visits.confirmed.filter((v) => (v.confirmed?.date ?? "") >= today).slice(0, 4) };
 }

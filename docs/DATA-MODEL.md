@@ -2,7 +2,7 @@
 
 Everything AFSAIRA stores is in Cloud Firestore, except passwords (Firebase Authentication keeps those, and we never see them) and picture files (Cloudinary).
 
-**State of the connection.** The website has been tested only against Firebase's local emulators and a stand-in for Cloudinary. No real Firebase project has been connected or tested yet. Until one is, the form and the accounts stay closed and say so. The README explains how to connect one under "Go live", and `npm run live-settings` checks it for real.
+**State of the connection.** The website has been tested only against Firebase's local emulators and a stand-in for Cloudinary. A real Firebase project has been set up for testing: its key, database, rules, indexes and sign-in answered `npm run live-settings`. No registration, enquiry or picture has been confirmed there yet. Until everything is connected, the form and the accounts stay closed and say so. The README explains how to connect one under "Go live", and `npm run live-settings` checks it for real.
 
 ## Who can reach it
 
@@ -59,18 +59,18 @@ Written by the owner in the admin area, and for the first owner by `npm run make
 
 ### `activity/{auto}`
 
-What staff changed. Added to, never edited: `at` (time), `uid`, `name`, `text`.
+The history. Written in the same step as each change by staff, a customer's answer, an online payment or news from the courier. Added to, never edited: `at` (time), `uid` (null when it was not staff), `name` (`Customer`, `Razorpay` or `Shiprocket` when it was not staff), `text`, `about` (the id an enquiry and its order share, or null).
 
 ## Enquiries
 
 ### `enquiries/{id}`
 
-The id is a UUID made in the browser, so that a repeat after a lost connection is recognised. Written by the form, then changed only by staff and by the customer's answer to a quotation.
+The id is a UUID made in the browser, so that a repeat after a lost connection is recognised. Written by the form, then changed only by staff and by the customer's answers to a question or a quotation.
 
 | Field | Type | Meaning |
 |---|---|---|
 | `reference` | text | `AF-` and seven characters, for people |
-| `status` | text | `new`, `in-review`, `quoted`, `changes-requested`, `approved`, `declined`, `closed` |
+| `status` | text | `new`, `in-review`, `needs-info`, `quoted`, `changes-requested`, `approved`, `declined`, `closed` |
 | `source` | text | `website` |
 | `customerUid` | text or null | |
 | `customer` | map | `name, phone, email` as given for this enquiry |
@@ -84,7 +84,9 @@ The id is a UUID made in the browser, so that a repeat after a lost connection i
 | `delivery` | map | `region, line1, line2, city, state, pincode, neededBy, budgetInRupees` |
 | `instructions` | text or null | |
 | `consent` | map | `privacy, enquiryNotOrder, guardian, pictures, whatsapp, policy` |
+| `questions` | list | What staff asked: `id, text, askedAt, askedBy, answer, answeredAt, answeredBy` (`customer`, or the member of staff who wrote the answer down). Only the last one can be open |
 | `quotationId` | text | The current quotation |
+| `quotationDraft` | map | An unfinished quotation, exactly as typed: `items, advance, expectedBy, validUntil, message, by, at`. Never shown to the customer, and gone once a quotation is sent |
 | `staffNote` | text | Never shown to the customer |
 | `createdAt`, `updatedAt` | time | |
 
@@ -140,7 +142,7 @@ Made only when the signed-in customer approves a quotation that is still valid. 
 | Field | Type | Meaning |
 |---|---|---|
 | `reference`, `customerUid`, `quotationId` | text | |
-| `stage` | text | `awaiting-advance`, `confirmed`, `cutting`, `stitching`, `finishing`, `ready`, `dispatched`, `delivered`, or `cancelled` |
+| `stage` | text | `awaiting-advance`, `confirmed`, `cutting`, `stitching`, `finishing`, `quality-check`, `ready`, `dispatched`, `delivered`, or `cancelled` |
 | `history` | list | `stage, at` |
 | `garment`, `items`, `total`, `advance` | | Copied from what was approved, so a later change cannot alter the agreement |
 | `paid` | number | Always changed together with a payment |
@@ -150,6 +152,8 @@ Made only when the signed-in customer approves a quotation that is still valid. 
 | `whatsapp` | true or false | Whether they want updates there |
 | `delivery` | map | `method, courier, tracking` |
 | `parcel`, `pastParcels` | map, list | Shiprocket booking, step by step |
+| `quality` | list | Every quality check: `passed, checks, note, backTo, by, at`. Staff only |
+| `balanceReleased` | map | Lets an outfit leave before the balance is paid: `reason, by, at`. Staff only |
 | `cancelled`, `advanceWaivedBy`, `staffNote` | | Staff only |
 | `checkout` | map | An online payment that is open now: `id, amount` |
 | `createdAt`, `updatedAt` | time | |

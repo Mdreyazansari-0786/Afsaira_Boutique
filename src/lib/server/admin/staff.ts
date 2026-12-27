@@ -1,10 +1,10 @@
 import "server-only";
-import { Timestamp, type Transaction } from "firebase-admin/firestore";
+import { Timestamp } from "firebase-admin/firestore";
 import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
 import { areaIds, type Area } from "@/lib/admin/areas";
 import type { ActionData } from "@/lib/admin/shapes";
-import { when } from "../orders";
+import { record } from "../activity";
 import { database, users } from "../services";
 import { getCustomer } from "../session";
 
@@ -50,11 +50,6 @@ export async function requireStaff(path: string, need?: Need) {
   return staff;
 }
 
-/** Notes who changed what, in the same step as the change itself. */
-export function record(t: Transaction, staff: Staff, text: string) {
-  t.create(database().collection("activity").doc(), { at: Timestamp.now(), uid: staff.uid, name: staff.name, text });
-}
-
 export async function listStaff() {
   const found = await collection().get();
   return found.docs
@@ -66,11 +61,6 @@ export async function listStaff() {
       areas: readAreas(doc.get("areas")),
     }))
     .sort((a, b) => a.role.localeCompare(b.role) || a.name.localeCompare(b.name));
-}
-
-export async function listActivity() {
-  const found = await database().collection("activity").orderBy("at", "desc").limit(60).get();
-  return found.docs.map((doc) => ({ id: doc.id, at: when(doc.get("at")), name: doc.get("name") as string, text: doc.get("text") as string }));
 }
 
 /** Gives an existing, confirmed account access, or changes what it may do. No passwords are handled here. */

@@ -74,14 +74,20 @@ export async function deleteMeasurements(uid: string, id: string) {
   });
 }
 
+/** One record in words, for staff. */
+export function readMeasurement(doc: DocumentSnapshot) {
+  const { garment, unit, values, note, source, by, enquiryId, reference, createdAt } = doc.data() as MeasurementRecord;
+  return {
+    id: doc.id, enquiryId, reference, garmentType: garment.type, garment: garment.other || garmentLabel(garment.type), wearer: garment.wearer as keyof typeof wearers,
+    words: inWords(values, unit), note, byUs: source === "afsaira", by: by?.name ?? "the customer", at: createdAt.toDate().toISOString(),
+  };
+}
+
 /** Every figure AFSAIRA wrote down for an enquiry, newest first. For staff. */
 export async function measurementHistory(enquiryId: string) {
   const found = await measurementRecords().where("enquiryId", "==", enquiryId).limit(50).get();
   return found.docs
     .filter((doc) => doc.get("source") === "afsaira")
     .sort((a, b) => time(b) - time(a))
-    .map((doc) => {
-      const { unit, values, note, by, createdAt } = doc.data() as MeasurementRecord;
-      return { id: doc.id, words: inWords(values, unit), note, by: by?.name ?? "", at: createdAt.toDate().toISOString() };
-    });
+    .map(readMeasurement);
 }

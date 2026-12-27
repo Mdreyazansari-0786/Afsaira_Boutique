@@ -20,7 +20,7 @@ export default async function EnquiriesPage({ searchParams }: PageProps<"/admin/
         {rows.map((e) => (
           <Row
             key={e.id} garment={e.garmentType} href={`/admin/enquiries/${e.id}`} title={`${e.garment} for ${e.name}`}
-            meta={[e.reference, e.city, e.sentAt && `sent ${formatDay(e.sentAt)}`]} state={e.label} extra={e.neededBy && `Needed by ${formatDay(e.neededBy)}`}
+            meta={[e.reference, e.city, e.sentAt && `sent ${formatDay(e.sentAt)}`]} state={e.label} urgent={e.answered && "They answered your question"} extra={e.draft ? "Draft saved" : e.neededBy && `Needed by ${formatDay(e.neededBy)}`}
           />
         ))}
       </Rows>

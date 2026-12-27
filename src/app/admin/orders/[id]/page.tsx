@@ -5,11 +5,12 @@ import { Notice } from "@/components/ui/notice";
 import { ActionButton } from "@/components/admin/action-button";
 import { ActionForm } from "@/components/admin/action-form";
 import { CourierPanel } from "@/components/admin/courier-panel";
-import { AdminPage, Call, Facts, Fold, Measured, Panel, ReferencePictures, WhatsApp } from "@/components/admin/ui";
+import { QualityForm } from "@/components/admin/quality-form";
+import { AdminPage, Call, Facts, Fold, Measured, Panel, RecordHistory, ReferencePictures, WhatsApp, WorkflowLine } from "@/components/admin/ui";
 import { StageFlow } from "@/components/three-d/stage-flow";
 import { site } from "@/config/site";
 import { todayInIndia } from "@/lib/enquiry/schema";
-import { deliveryMethods, isStage, orderStages, paymentMethods, stageIds } from "@/lib/orders/stages";
+import { deliveryMethods, isStage, orderStages, orderWords, paymentMethods, qualityChecks, stageIds } from "@/lib/orders/stages";
 import { getOrderForStaff } from "@/lib/server/admin/orders";
 import { may, requireStaff } from "@/lib/server/admin/staff";
 import { formatDay, formatRupees } from "@/lib/server/orders";
@@ -26,7 +27,8 @@ export default async function OrderPage({ params }: PageProps<"/admin/orders/[id
   const makes = may(staff, "orders");
   const money = may(staff, "money");
   const at = isStage(stage) ? stageIds.indexOf(stage) : -1;
-  const next = at >= 0 && at < 4 ? stageIds[at + 1] : undefined;
+  // The quality check is passed with its own list, and sending needs the delivery details
+  const next = at >= 0 && at < stageIds.indexOf("quality-check") ? stageIds[at + 1] : undefined;
   const back = at > 0 ? stageIds[at - 1] : undefined;
   const left = order.total - order.paid;
   const first = contact.name.split(/\s+/)[0];
@@ -58,10 +60,11 @@ export default async function OrderPage({ params }: PageProps<"/admin/orders/[id
             <WhatsApp phone={contact.phone} message={`Hello ${first}, your AFSAIRA order ${order.reference} is now at: ${order.label}. See its progress: ${site.url}/track-order`} />
             {may(staff, "enquiries") && <Link href={`/admin/enquiries/${id}`} className="stitch-link font-medium" data-on="">Open the enquiry</Link>}
           </div>
+          <WorkflowLine step={order.step} />
         </>
       }
     >
-      <section className="mt-6">
+      <section className="mt-10">
         <h2 className="sr-only">Progress</h2>
         <StageFlow steps={order.steps.map((s) => ({ ...s, date: s.at && formatDay(s.at) }))} current={isStage(stage) ? stage : null} />
         {makes && (
@@ -73,10 +76,28 @@ export default async function OrderPage({ params }: PageProps<"/admin/orders/[id
             {stage === "awaiting-advance" && <p>Work can start once the advance of {formatRupees(order.advance)} has been recorded.</p>}
           </div>
         )}
-        {makes && stage === "ready" && (
+        {makes && stage === "quality-check" && (
+          <div id="quality" className="mt-9 scroll-mt-24">
+            <h3 className="admin-heading mb-4">Check the outfit</h3>
+            <QualityForm order={id} />
+          </div>
+        )}
+        {stage === "ready" && order.owes && (
+          <div className="mt-6 max-w-2xl">
+            <Notice>{formatRupees(left)} is still left to pay. The outfit can leave once that has arrived{money ? " and is recorded below under Payments" : ""}.</Notice>
+            {money && (
+              <div className="mt-4">
+                <Fold label="Let it leave before it is paid">
+                  <ActionForm action="order.release" fixed={{ order: id }} submit="Let it leave" fields={[{ name: "reason", label: "Why?", hint: "For example, they pay when they collect it. Only staff see this, and the money stays due.", wide: true, maxLength: 300 }]} />
+                </Fold>
+              </div>
+            )}
+          </div>
+        )}
+        {makes && stage === "ready" && !order.owes && (
           <div className="mt-6">
             <h3 className="mb-4 font-medium">Send it</h3>
-            {left > 0 && <Notice className="mb-5">{formatRupees(left)} is still left to pay.</Notice>}
+            {left > 0 && <Notice className="mb-5">{formatRupees(left)} is still left to pay. It may leave anyway: {order.released}</Notice>}
             {byShiprocket || held ? (
               <>
                 <CourierPanel order={id} total={order.total} parcel={parcel} ready />
@@ -106,7 +127,7 @@ export default async function OrderPage({ params }: PageProps<"/admin/orders/[id
           </ul>
           {money && (
             <div className="mt-6">
-              <Fold label="Record a payment" open={stage === "awaiting-advance"}>
+              <Fold label="Record a payment" open={stage === "awaiting-advance" || (stage === "ready" && order.owes)}>
                 <p className="text-muted mb-5">Only money that has really arrived or been given back. {paymentsMode() !== "off" && " Payments through the website appear here by themselves."}</p>
                 <ActionForm
                   action="payment.add" fixed={{ order: id }} withId again submit="Record it" done="Recorded."
@@ -143,6 +164,20 @@ export default async function OrderPage({ params }: PageProps<"/admin/orders/[id
           )}
         </Panel>
 
+        {order.quality.length > 0 && (
+          <Panel title="Quality checks">
+            <ul className="grid gap-4">
+              {order.quality.map((q, i) => (
+                <li key={i}>
+                  <p className="font-medium">{q.passed ? "Passed" : `Sent back to ${orderWords(q.backTo ?? "finishing").label}`}</p>
+                  {q.note && <p className="break-words whitespace-pre-line">{q.note}</p>}
+                  <p className="text-muted caption">{q.by}{q.at && `, ${formatDay(q.at)}`}{q.checks.length > 0 && `. Found right: ${q.checks.map((c) => qualityChecks[c]).join("; ").toLowerCase()}`}</p>
+                </li>
+              ))}
+            </ul>
+          </Panel>
+        )}
+
         {makes && order.make && (
           <Panel title="What to make">
             <Facts rows={order.make.details} />
@@ -155,6 +190,8 @@ export default async function OrderPage({ params }: PageProps<"/admin/orders/[id
         <Panel title="Staff note">
           <ActionForm action="order.note" fixed={{ order: id }} submit="Save note" fields={[{ name: "note", label: "Only staff see this", rows: 5, start: order.note, maxLength: 2000 }]} />
         </Panel>
+
+        <Panel title="History"><RecordHistory entries={order.activity} began={order.sentAt} /></Panel>
 
         {makes && stage !== "cancelled" && stage !== "dispatched" && stage !== "delivered" && (
           <Panel title="Cancel">

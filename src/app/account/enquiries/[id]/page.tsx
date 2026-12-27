@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
 import { PayPanel } from "@/components/account/pay-panel";
+import { QuestionPanel } from "@/components/account/question-panel";
 import { QuotationPanel } from "@/components/account/quotation-panel";
 import { UpdatesChoice } from "@/components/account/updates-choice";
 import { PhotoStack } from "@/components/three-d/photo-stack";
@@ -94,6 +95,8 @@ export default async function EnquiryPage({ params }: PageProps<"/account/enquir
   const enquiry = await getEnquiry(customer.uid, id);
   if (!enquiry) notFound();
   const { order, choices, state } = enquiry;
+  const question = enquiry.questions.find((q) => q.open);
+  const answered = enquiry.questions.filter((q) => q.answer);
   const paying = paymentsMode();
   const due = order?.due;
   const dueWords = due && formatRupees(due.amount);
@@ -113,6 +116,8 @@ export default async function EnquiryPage({ params }: PageProps<"/account/enquir
         </div>
         <PhotoStack photos={photos as React.ComponentProps<typeof PhotoStack>["photos"]} sizes="(min-width: 64rem) 28vw, 80vw" className="mx-auto w-full max-w-xs lg:col-span-5 lg:max-w-sm" />
       </header>
+
+      {question && <QuestionPanel key={question.id} enquiry={id} question={question} />}
 
       {order && (
         <section className="mt-20 lg:mt-28">
@@ -140,6 +145,9 @@ export default async function EnquiryPage({ params }: PageProps<"/account/enquir
             {order.stage === "awaiting-advance" && (
               <><dt className="text-muted">Advance</dt><dd>{formatRupees(order.advance)}{paying === "off" && ". We contact you to arrange it."}</dd></>
             )}
+            {order.owesBalance && paying === "off" && (
+              <><dt className="text-muted">Next</dt><dd>We send your outfit once the rest is paid. We contact you to arrange it.</dd></>
+            )}
             {order.parcel && (
               <><dt className="text-muted">Parcel</dt><dd>{order.parcel.status}. <a href={order.parcel.link} target="_blank" rel="noreferrer" className="stitch-link font-medium" data-on="">Track it with the courier<span className="sr-only"> (opens in a new tab)</span></a></dd></>
             )}
@@ -150,7 +158,7 @@ export default async function EnquiryPage({ params }: PageProps<"/account/enquir
             <PayPanel
               order={id} amount={due?.amount ?? null} test={paying === "test"}
               title={due?.part === "advance" ? "Pay the advance" : "Pay what is left"} button={`Pay ${dueWords ?? ""}`}
-              text={due?.part === "advance" ? `We start work once your advance of ${dueWords} has arrived.` : `${dueWords} is left to pay. You can pay it now or when your outfit is ready.`}
+              text={due?.part === "advance" ? `We start work once your advance of ${dueWords} has arrived.` : order.owesBalance ? `Your outfit is ready. We send it once the ${dueWords} that is left has arrived.` : `${dueWords} is left to pay. You can pay it now or when your outfit is ready.`}
             />
           )}
         </section>
@@ -177,6 +185,19 @@ export default async function EnquiryPage({ params }: PageProps<"/account/enquir
             </div>
           ))}
         </dl>
+        {answered.length > 0 && (
+          <>
+            <h3 className="display-3 mt-12">What we asked</h3>
+            <dl className="mt-5 grid max-w-3xl gap-5">
+              {answered.map((q) => (
+                <div key={q.id}>
+                  <dt className="text-muted break-words whitespace-pre-line">{q.text}</dt>
+                  <dd className="mt-1 break-words whitespace-pre-line">{q.answer}</dd>
+                </div>
+              ))}
+            </dl>
+          </>
+        )}
         {enquiry.pictures > 0 && (
           <>
             <h3 className="display-3 mt-12">Your pictures</h3>

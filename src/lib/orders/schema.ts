@@ -72,6 +72,10 @@ export const answerShape = z.discriminatedUnion("answer", [
 ]);
 export type Answer = z.infer<typeof answerShape>;
 
+/** The customer's answer to something we asked about an enquiry. */
+export const replyShape = z.strictObject({ enquiry: id, question: id, answer: text(1000, 1, "Write your answer.") });
+export type Reply = z.infer<typeof replyShape>;
+
 export const profileShape = z.strictObject({
   name: text(80, 2, "Enter your name."),
   phone: z.union([z.literal("").transform(() => null), mobile]),

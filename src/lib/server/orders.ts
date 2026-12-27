@@ -4,12 +4,13 @@ import { privacy, terms } from "@/content/policies";
 import { measures, type MeasureId } from "@/lib/enquiry/measurements";
 import { dayTimes, fabrics, fits, garmentLabel, methods, occasions, regions, units, wearers } from "@/lib/enquiry/options";
 import { todayInIndia, type Enquiry } from "@/lib/enquiry/schema";
-import { quotationShape, type Address, type Answer, type Quotation } from "@/lib/orders/schema";
+import { quotationShape, type Address, type Answer, type Quotation, type Reply } from "@/lib/orders/schema";
 import {
   appointmentPurposes, appointmentStatuses, deliveryMethods, enquiryStatus, enquiryStatuses, isStage, orderState, orderWords, stageIds,
   type EnquiryStatus, type OrderStage, type OrderState,
 } from "@/lib/orders/stages";
 import { parcelStatuses, trackingPage } from "@/lib/orders/parcels";
+import { record, theCustomer } from "./activity";
 import { measurementRecords } from "./measurements";
 import { aboutEnquiry, aboutVisit, queue } from "./messages/queue";
 import { pictures as cloudinary, database } from "./services";
@@ -38,7 +39,36 @@ export function stateOf(status: EnquiryStatus, order: DocumentSnapshot | undefin
     const stage = orderState(order.get("stage"));
     return { ...orderWords(stage), stage, needsAnswer: false };
   }
-  return { ...enquiryStatuses[status], stage: null, needsAnswer: status === "quoted" };
+  return { ...enquiryStatuses[status], stage: null, needsAnswer: status === "quoted" || status === "needs-info" };
+}
+
+type Question = { id: string; text: string; askedAt: Timestamp; askedBy: string; answer: string | null; answeredAt: Timestamp | null; answeredBy: string | null };
+/** What we asked the customer, oldest first. `answeredBy` is "customer", or the member of staff who wrote it down. */
+export const readQuestions = (doc: DocumentSnapshot) =>
+  ((doc.get("questions") as Question[] | undefined) ?? []).map((q) => ({ ...q, askedAt: when(q.askedAt), answeredAt: when(q.answeredAt) }));
+
+/** Saves the answer to the question that is open now. Sent twice, it counts once. */
+export function writeAnswer(t: Transaction, doc: DocumentSnapshot, id: string, answer: string, staff: { uid: string; name: string } | null) {
+  const questions = (doc.get("questions") as Question[] | undefined) ?? [];
+  const asked = questions.find((q) => q.id === id);
+  if (!asked) return "not-found";
+  if (asked.answer === answer) return "saved";
+  if (doc.get("status") !== "needs-info" || asked !== questions.at(-1)) return "changed";
+  const now = Timestamp.now();
+  t.update(doc.ref, { status: "in-review", updatedAt: now, questions: questions.map((q) => (q.id === id ? { ...q, answer, answeredAt: now, answeredBy: staff?.name ?? "customer" } : q)) });
+  record(t, staff ?? theCustomer, `${staff ? "Wrote down the customer's answer" : "Answered our question"} about ${doc.get("reference")}`, doc.id);
+  return "saved";
+}
+
+export async function answerQuestion(customer: Customer, { enquiry, question, answer }: Reply) {
+  return database().runTransaction(async (t) => {
+    const doc = await t.get(enquiries().doc(enquiry));
+    if (!doc.exists || doc.get("customerUid") !== customer.uid) return "not-found";
+    const fresh = doc.get("status") === "needs-info";
+    const result = writeAnswer(t, doc, question, answer, null);
+    if (result === "saved" && fresh) queue(t, "staff-info", aboutEnquiry(doc));
+    return result;
+  });
 }
 
 export async function listEnquiries(uid: string) {
@@ -129,6 +159,10 @@ export function moveTo(doc: DocumentSnapshot, stage: OrderState) {
   return { stage, history: kept.some((h) => h.stage === stage) ? kept : [...kept, { stage, at: now }], updatedAt: now };
 }
 
+/** The balance is paid before an outfit leaves, unless someone with money access has let it go. */
+export const owesBalance = (order: DocumentSnapshot) =>
+  ((order.get("paid") as number | undefined) ?? 0) < (order.get("total") as number) && !order.get("balanceReleased");
+
 /** What the customer can pay now: the rest of the advance first, then the rest of the price. */
 export function dueNow(order: DocumentSnapshot) {
   const stage = orderState(order.get("stage"));
@@ -188,6 +222,8 @@ export async function getEnquiry(uid: string, id: string) {
     /** Where they asked for it to be sent, to start the address with when they approve. */
     deliverTo: deliverTo(doc),
     pictures: ((doc.get("pictures") as unknown[] | undefined) ?? []).length,
+    /** Without the name of whoever asked or wrote it down. */
+    questions: readQuestions(doc).map(({ id: key, text, answer, askedAt }, i, all) => ({ id: key, text, answer, askedAt, open: status === "needs-info" && i === all.length - 1 })),
     quotations,
     order: order.exists
       ? {
@@ -198,6 +234,7 @@ export async function getEnquiry(uid: string, id: string) {
           address: order.get("address") as Address,
           delivery: (order.get("delivery") as Delivery | undefined) ?? null,
           due: dueNow(order),
+          owesBalance: orderState(order.get("stage")) === "ready" && owesBalance(order),
           parcel: parcelFor(order),
         }
       : null,
@@ -252,7 +289,9 @@ export async function answerQuotation(customer: Customer, answer: Answer): Promi
       status: outcome,
       response: { note: answer.answer === "approve" ? null : answer.note || null, at: now, by: customer.uid },
     });
-    t.update(enquiryRef, { status: outcome, updatedAt: now });
+    t.update(enquiryRef, { status: outcome, updatedAt: now, ...(answer.answer === "approve" && { quotationDraft: FieldValue.delete() }) });
+    const did = { approve: `Approved quotation ${quotation.number}, ${formatRupees(quotation.total)},`, changes: `Asked for changes to quotation ${quotation.number}`, decline: `Declined quotation ${quotation.number}` }[answer.answer];
+    record(t, theCustomer, `${did} for ${enquiry.get("reference")}`, enquiry.id);
 
     queue(t, "staff-answer", aboutEnquiry(enquiry), { answer: { approve: "approved", changes: "sent back with changes", decline: "declined" }[answer.answer] });
     if (answer.answer === "approve") {
@@ -314,14 +353,16 @@ export async function trackOrder(reference: string, phone: string) {
   const doc = await findByReference(reference, phone);
   if (!doc) return null;
   const order = await orders().doc(doc.id).get();
-  const { label, text, needsAnswer } = stateOf(enquiryStatus(doc.get("status")), order);
+  const status = enquiryStatus(doc.get("status"));
+  const { label, text, needsAnswer } = stateOf(status, order);
   return {
     reference,
     garment: garmentLabel(doc.get("garment.type")),
     garmentType: doc.get("garment.type") as string,
     label,
     text,
-    needsAnswer,
+    /** What to sign in for. The question itself may be personal, so it is not shown here. */
+    needsAnswer: needsAnswer ? (status === "needs-info" ? ("question" as const) : ("quotation" as const)) : null,
     order: order.exists ? orderProgress(order) : null,
   };
 }

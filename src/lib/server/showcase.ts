@@ -7,7 +7,8 @@ import type { GarmentId } from "@/content/garments";
 import type { ActionData } from "@/lib/admin/shapes";
 import type { z } from "zod";
 import type { showcaseUpload } from "@/lib/admin/shapes";
-import { record, type Staff } from "./admin/staff";
+import { record } from "./activity";
+import type { Staff } from "./admin/staff";
 import { removeWebsitePicture, storeWebsitePicture } from "./pictures";
 import { database, firebaseIsSetUp } from "./services";
 

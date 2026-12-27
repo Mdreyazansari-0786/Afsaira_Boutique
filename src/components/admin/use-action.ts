@@ -10,6 +10,8 @@ const messages: Record<string, string> = {
   "not-found": "This no longer exists. Go back to the list.",
   "not-allowed": "Your access does not include this. Ask the owner.",
   "advance-first": "Record the advance first. Work starts after that.",
+  "quality-first": "The outfit has to pass the quality check first.",
+  "balance-first": "The balance is still to be paid. Record the payment first, or ask someone with money access to let the outfit go.",
   "too-much": "This is more than what is left to pay.",
   "refund-too-much": "This is more than has been received.",
   "online-payment": "Razorpay recorded this payment, so it cannot be crossed out here. To give money back, make the refund in Razorpay. It then appears here by itself.",

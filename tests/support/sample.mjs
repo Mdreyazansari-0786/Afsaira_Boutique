@@ -52,7 +52,7 @@ export async function addQuotation(enquiry, id, change = {}) {
 }
 
 export async function addOrder(id, { customerUid, reference, stage = "stitching", garment = "suit", ...rest }) {
-  const stages = ["confirmed", "cutting", "stitching", "finishing", "ready", "dispatched", "delivered"];
+  const stages = ["confirmed", "cutting", "stitching", "finishing", "quality-check", "ready", "dispatched", "delivered"];
   const reached = stages.slice(0, stages.indexOf(stage) + 1);
   await db.collection("orders").doc(id).set({
     reference, customerUid, stage, quotationId: "q1", total: 21000, advance: 8000, paid: 8000, expectedBy: inDays(12),
@@ -62,6 +62,9 @@ export async function addOrder(id, { customerUid, reference, stage = "stitching"
     createdAt: ago(20), updatedAt: ago(3), ...rest,
   });
 }
+
+/** What staff send when an outfit passes the quality check. */
+export const passes = (order) => ({ order, result: "pass", checks: { measurements: true, design: true, seams: true, finish: true }, note: "", backTo: "" });
 
 export const addStaff = (uid, { role = "staff", areas = [], name = "Sample Staff", email = "staff@example.com" } = {}) =>
   db.collection("staff").doc(uid).set({ name, email, role, areas, addedBy: "sample", updatedAt: FieldValue.serverTimestamp() });

@@ -6,7 +6,7 @@ import { TextLink } from "@/components/ui/text-link";
 import { ActionButton } from "@/components/admin/action-button";
 import { ActionForm } from "@/components/admin/action-form";
 import { QuotationEditor } from "@/components/admin/quotation-editor";
-import { AdminPage, Call, Facts, Fold, Measured, Panel, ReferencePictures, WhatsApp } from "@/components/admin/ui";
+import { AdminPage, Call, Facts, Fold, Measured, Panel, RecordHistory, ReferencePictures, WhatsApp, WorkflowLine } from "@/components/admin/ui";
 import { PhotoStack, type StackPhoto } from "@/components/three-d/photo-stack";
 import { site } from "@/config/site";
 import { garmentPhotos } from "@/content/garment-photos";
@@ -49,7 +49,7 @@ export default async function EnquiryPage({ params }: PageProps<"/admin/enquirie
   const staff = await requireStaff(`/admin/enquiries/${id}`, "enquiries");
   const [enquiry, usual] = await Promise.all([getEnquiryForStaff(id), usualTerms()]);
   if (!enquiry) notFound();
-  const { customer, status, choices, quotations, measured, toMeasure } = enquiry;
+  const { customer, status, choices, quotations, measured, toMeasure, draft, questions } = enquiry;
   const [latest, ...earlier] = quotations;
   const pick = <T extends object>(set: T, key: string, or: keyof T) => set[(Object.hasOwn(set, key) ? key : or) as keyof T] as StackPhoto;
   const photos = [pick(garmentPhotos, choices.garment, "other"), pick(fabricPhotos, choices.fabric, "consult"), pick(occasionPhotos, choices.occasion, "other")].map((p) => ({ ...p, alt: "" }));
@@ -57,15 +57,18 @@ export default async function EnquiryPage({ params }: PageProps<"/admin/enquirie
   const seeIt = enquiry.hasAccount
     ? `Sign in to see it: ${site.url}/account/enquiries/${id}`
     : `To see it, create an account at ${site.url}/register and add your enquiry with the reference ${enquiry.reference} and this mobile number.`;
-  const message =
-    status === "quoted"
+  const open = status === "needs-info" ? questions.at(-1) : undefined;
+  const canAsk = status === "new" || status === "in-review" || status === "changes-requested";
+  const message = open
+    ? `Hello ${firstName}, this is AFSAIRA. We have a question about your enquiry ${enquiry.reference}: ${open.text}`
+    : status === "quoted"
       ? `Hello ${firstName}, your AFSAIRA quotation for ${enquiry.garment} (${enquiry.reference}) is ready. ${seeIt}`
       : `Hello ${firstName}, this is AFSAIRA about your enquiry ${enquiry.reference}.`;
   const canQuote = status !== "approved" && status !== "closed";
   const editor = (
     <QuotationEditor
-      key={enquiry.quotationId ?? "first"} enquiry={id} replaces={enquiry.quotationId} today={todayInIndia()} advancePercent={usual.advancePercent}
-      start={{ items: latest?.items ?? [], advance: latest ? String(latest.advance) : "", expectedBy: "", validUntil: inDays(usual.validDays), message: "" }}
+      key={enquiry.quotationId ?? "first"} seen={draft?.at ?? null} enquiry={id} replaces={enquiry.quotationId} today={todayInIndia()} advancePercent={usual.advancePercent}
+      start={draft ?? { items: latest?.items ?? [], advance: latest ? String(latest.advance) : "", expectedBy: "", validUntil: inDays(usual.validDays), message: "" }}
     />
   );
 
@@ -83,19 +86,57 @@ export default async function EnquiryPage({ params }: PageProps<"/admin/enquirie
             <WhatsApp phone={customer.phone} message={message} />
             {canQuote && <ActionButton action="enquiry.status" data={{ enquiry: id, to: "closed" }} label="Close this enquiry" look="quiet" sure="The customer sees that it is closed, and any open quotation stops being valid." />}
           </div>
+          <WorkflowLine step={enquiry.step} />
         </>
       }
       aside={<PhotoStack photos={photos} sizes="16rem" className="mr-8 w-48 max-lg:hidden" />}
     >
       <div className="mt-12 grid gap-x-14 gap-y-14 xl:grid-cols-[1.6fr_1fr]">
         <div className="grid min-w-0 content-start gap-14">
+          {(canAsk || questions.length > 0) && (
+            <Panel title="More information">
+              {questions.length === 0 && <p>If something is missing, ask {firstName} before you work out the price.</p>}
+              <ul className="grid gap-5">
+                {questions.map((q) => (
+                  <li key={q.id}>
+                    <p className="font-medium break-words whitespace-pre-line">{q.text}</p>
+                    {q.answer ? <blockquote className="note my-2 break-words whitespace-pre-line">{q.answer}</blockquote> : <p className="mt-1">{q.id === open?.id ? "No answer yet." : "Not answered."}</p>}
+                    <p className="text-muted caption">Asked by {q.askedBy}{q.askedAt && `, ${formatDay(q.askedAt)}`}{q.answeredAt && `. ${q.answeredBy === "customer" ? "Answered" : `Answer written down by ${q.answeredBy}`}, ${formatDay(q.answeredAt)}`}</p>
+                  </li>
+                ))}
+              </ul>
+              {open && !enquiry.hasAccount && <Notice className="mt-5">{firstName} has no account, so they cannot read the question on the website. Send it with the WhatsApp message above.</Notice>}
+              <div className="mt-5">
+                {open && (
+                  <>
+                    <Fold label="Write down their answer">
+                      <ActionForm action="enquiry.answer" fixed={{ enquiry: id, question: open.id }} submit="Save the answer" fields={[{ name: "answer", label: "What they told you", hint: "By phone or on WhatsApp. It is marked as written down by you.", rows: 3, maxLength: 1000 }]} />
+                    </Fold>
+                    <ActionButton action="enquiry.status" data={{ enquiry: id, to: "in-review" }} label="Go on without an answer" look="quiet" />
+                  </>
+                )}
+                {canAsk && (
+                  <Fold label={questions.length ? "Ask something else" : "Ask the customer"}>
+                    <ActionForm action="enquiry.ask" fixed={{ enquiry: id }} submit="Send the question" fields={[{ name: "question", label: "Your question", hint: "The customer sees it in their account and answers it there.", rows: 3, maxLength: 1000 }]} />
+                  </Fold>
+                )}
+              </div>
+            </Panel>
+          )}
+
           <Panel title="Quotation">
             {latest && <Quotation quotation={latest} />}
             {earlier.length > 0 && <Fold label={`Earlier quotations (${earlier.length})`}><div className="grid gap-4">{earlier.map((q) => <Quotation key={q.id} quotation={q} />)}</div></Fold>}
             {!enquiry.hasAccount && canQuote && (
               <Notice className="my-6">{firstName} has no account yet, so they cannot see or approve a quotation. The WhatsApp message above tells them how once you have sent it.</Notice>
             )}
-            {canQuote && (latest && status !== "changes-requested" ? <div className="mt-6"><Fold label="Write a new quotation">{editor}</Fold></div> : <div className={latest ? "mt-8" : ""}>{editor}</div>)}
+            {canQuote && draft && (
+              <div className="mt-6 flex flex-wrap items-center gap-x-6">
+                <p>Draft saved by {draft.by}, {formatDay(draft.at)}. The customer does not see it.</p>
+                <ActionButton action="quotation.discard" data={{ enquiry: id }} label="Delete the draft" look="quiet" sure="What was typed is gone for good." />
+              </div>
+            )}
+            {canQuote && (latest && latest.status !== "changes-requested" ? <div className="mt-6"><Fold label="Write a new quotation" open={Boolean(draft)}>{editor}</Fold></div> : <div className={latest || draft ? "mt-8" : ""}>{editor}</div>)}
           </Panel>
 
           <Panel title="Measurements">
@@ -147,6 +188,7 @@ export default async function EnquiryPage({ params }: PageProps<"/admin/enquirie
           <Panel title="Staff note">
             <ActionForm action="enquiry.note" fixed={{ enquiry: id }} submit="Save note" fields={[{ name: "note", label: "Only staff see this", rows: 5, start: enquiry.note, maxLength: 2000 }]} />
           </Panel>
+          <Panel title="History"><RecordHistory entries={enquiry.activity} began={enquiry.sentAt} /></Panel>
         </div>
       </div>
     </AdminPage>

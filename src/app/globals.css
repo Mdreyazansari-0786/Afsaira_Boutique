@@ -830,6 +830,32 @@
   cursor: pointer;
 }
 
+/* What happened to a record: knots along one thread */
+.history > li {
+  position: relative;
+  padding: 0 0 1.125rem 1.5rem;
+}
+
+.history > li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.45rem;
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.history > li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: 0.25rem;
+  top: 1.35rem;
+  bottom: -0.15rem;
+  border-left: 2px dashed var(--line);
+}
+
 /* Production board: columns stand at a slight angle, like rails in a workroom */
 .board {
   /* Holds its hidden labels, which would otherwise widen the page */
@@ -845,6 +871,14 @@
 
 .board > section {
   scroll-snap-align: start;
+}
+
+/* All six stages side by side */
+@media (min-width: 80rem) {
+  .board {
+    grid-auto-columns: minmax(10rem, 1fr);
+    gap: 1rem;
+  }
 }
 
 .board-rail {

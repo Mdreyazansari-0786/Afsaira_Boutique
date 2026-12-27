@@ -56,7 +56,7 @@ async function Enquiries({ uid }: { uid: string }) {
     <>
       {enquiries.length > 0 && (
         <p className="mt-5 lead">
-          {waiting === 0 ? "Nothing needs your answer right now." : waiting === 1 ? "One quotation is waiting for your answer." : `${waiting} quotations are waiting for your answer.`}
+          {waiting === 0 ? "Nothing needs your answer right now." : waiting === 1 ? "One enquiry is waiting for your answer." : `${waiting} enquiries are waiting for your answer.`}
         </p>
       )}
 

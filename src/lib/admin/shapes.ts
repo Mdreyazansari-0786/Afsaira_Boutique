@@ -4,7 +4,7 @@ import { occasions as galleryOccasions } from "@/content/gallery-occasions";
 import { measures, type MeasureId } from "@/lib/enquiry/measurements";
 import { units } from "@/lib/enquiry/options";
 import { checkDate, todayInIndia } from "@/lib/enquiry/schema";
-import { deliveryMethods, paymentMethods, stageIds, type OrderStage } from "@/lib/orders/stages";
+import { deliveryMethods, paymentMethods, qualityChecks, reworkStages, stageIds, type OrderStage, type QualityCheck } from "@/lib/orders/stages";
 import { areaIds, type Area } from "./areas";
 
 /** Everything staff can send. Forms send plain text; it is checked and converted here, on the server. */
@@ -61,6 +61,8 @@ const kind = z.enum(["gallery", "products"]);
 
 export const actionShapes = {
   "enquiry.status": z.strictObject({ enquiry: id, to: z.enum(["in-review", "closed"]) }),
+  "enquiry.ask": z.strictObject({ enquiry: id, question: text(1000, 5, "Write your question.") }),
+  "enquiry.answer": z.strictObject({ enquiry: id, question: id, answer: text(1000, 1, "Write down what they said.") }),
   "enquiry.note": z.strictObject({ enquiry: id, note: optionalText(2000) }),
   "enquiry.no-whatsapp": z.strictObject({ enquiry: id }),
   "enquiry.measure": z
@@ -79,6 +81,18 @@ export const actionShapes = {
       if (!Object.values(value.values).some((v) => v.trim())) ctx.addIssue({ code: "custom", path: ["form"], message: "Enter at least one measurement." });
       return { ...value, values };
     }),
+  /** Kept exactly as typed. It is checked when it is sent. */
+  "quotation.draft": z.strictObject({
+    enquiry: id,
+    /** When the draft on the screen was saved, if there was one. */
+    seen: z.string().max(30).nullable(),
+    items: z.array(z.strictObject({ label: z.string().max(120), amount: z.string().max(20) })).min(1).max(20),
+    advance: z.string().max(20),
+    expectedBy: z.string().max(10),
+    validUntil: z.string().max(10),
+    message: z.string().max(1000),
+  }),
+  "quotation.discard": z.strictObject({ enquiry: id }),
   "quotation.send": z
     .strictObject({
       enquiry: id,
@@ -112,6 +126,23 @@ export const actionShapes = {
     from: z.string().max(30),
     to: z.enum(stageIds as [OrderStage]),
   }),
+  "order.quality": z
+    .strictObject({
+      order: id,
+      result: z.enum(["pass", "again"]),
+      checks: z.strictObject(Object.fromEntries(Object.keys(qualityChecks).map((key) => [key, z.boolean()])) as Record<QualityCheck, z.ZodBoolean>),
+      note: optionalText(500),
+      backTo: z.union([z.literal("").transform(() => null), z.enum(reworkStages)]),
+    })
+    .superRefine((value, ctx) => {
+      if (value.result === "pass") {
+        for (const [key, right] of Object.entries(value.checks)) if (!right) ctx.addIssue({ code: "custom", path: ["checks", key], message: "Tick this once it is right." });
+        return;
+      }
+      if (!value.note) ctx.addIssue({ code: "custom", path: ["note"], message: "Say what has to be done again." });
+      if (!value.backTo) ctx.addIssue({ code: "custom", path: ["backTo"], message: "Choose one." });
+    }),
+  "order.release": z.strictObject({ order: id, reason: text(300, 3, "Say why, for your own records.") }),
   "order.dispatch": z
     .strictObject({ order: id, method: keys(deliveryMethods), courier: optionalText(60), tracking: optionalText(60) })
     .refine((value) => value.method !== "courier" || value.courier, { path: ["courier"], message: "Enter the courier's name." }),

@@ -32,14 +32,14 @@ export function StageFlow({ steps, current }: { steps: Step[]; current: OrderSta
           })}
         </div>
       </div>
-      <ol className="mt-10 grid gap-x-3 sm:grid-cols-7">
+      <ol className="mt-10 grid gap-x-3 sm:grid-cols-8">
         {steps.map(({ id, done, date }) => (
           <li
             key={id}
             aria-current={current === id ? "step" : undefined}
             className={`flex gap-3 border-t-3 py-3 sm:block sm:pr-2 ${done ? "border-accent" : "border-line text-muted"}`}
           >
-            <span className="flex min-w-32 items-center gap-1.5 font-medium">
+            <span className="flex min-w-32 items-center sm:min-w-0 gap-1.5 font-medium">
               {orderStages[id].label}
               {done && <CheckIcon className="size-4 shrink-0" />}
               <span className="sr-only">{done ? "(reached)" : "(not yet)"}</span>

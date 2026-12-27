@@ -10,7 +10,9 @@ import { useAction } from "./use-action";
 type Line = { key: number; label: string; amount: string };
 type Props = {
   enquiry: string; replaces: string | null; today: string;
-  start: { items: { label: string; amount: number }[]; advance: string; expectedBy: string; validUntil: string; message: string };
+  /** When the draft on the screen was saved, if there is one. */
+  seen: string | null;
+  start: { items: { label: string; amount: string | number }[]; advance: string; expectedBy: string; validUntil: string; message: string };
   advancePercent: number | null;
 };
 
@@ -18,7 +20,7 @@ const read = (amount: string) => Number(amount.replace(/[\s,₹]/g, "")) || 0;
 const words = (amount: number) => `₹${amount.toLocaleString("en-IN")}`;
 
 /** Writes a quotation line by line, on the same kind of tag the customer sees. */
-export function QuotationEditor({ enquiry, replaces, today, start, advancePercent }: Props) {
+export function QuotationEditor({ enquiry, replaces, seen, today, start, advancePercent }: Props) {
   const prefix = useId();
   const form = useRef<HTMLFormElement>(null);
   const counter = useRef(start.items.length);
@@ -26,7 +28,12 @@ export function QuotationEditor({ enquiry, replaces, today, start, advancePercen
     start.items.length ? start.items.map((item, key) => ({ key, label: item.label, amount: String(item.amount) })) : [{ key: 0, label: "", amount: "" }],
   );
   const [rest, setRest] = useState({ advance: start.advance, expectedBy: start.expectedBy, validUntil: start.validUntil, message: start.message });
-  const { run, busy, errors, clear } = useAction("quotation.send");
+  const { run, busy: sending, errors: refused, clear: forget } = useAction("quotation.send");
+  const draft = useAction("quotation.draft");
+  const busy = sending || draft.busy;
+  const errors = { ...draft.errors, ...refused };
+  const clear = () => { forget(); draft.clear(); };
+  const items = lines.map(({ label, amount }) => ({ label, amount }));
 
   const total = lines.reduce((sum, line) => sum + read(line.amount), 0);
   const usual = advancePercent === null ? null : Math.round((total * advancePercent) / 100);
@@ -49,7 +56,7 @@ export function QuotationEditor({ enquiry, replaces, today, start, advancePercen
       onSubmit={async (event) => {
         event.preventDefault();
         if (busy) return;
-        const items = lines.map(({ label, amount }) => ({ label, amount }));
+        draft.clear();
         if (!(await run({ enquiry, replaces, items, ...rest }))) focusFirstError(form.current);
       }}
     >
@@ -87,7 +94,11 @@ export function QuotationEditor({ enquiry, replaces, today, start, advancePercen
         <Field {...field("message")} label="Message to the customer" optional rows={4} maxLength={1000} className="col-span-full" />
       </div>
       <div>
-        <Button type="submit" busy={busy}>{busy ? "Sending…" : replaces ? "Send this new quotation" : "Send this quotation"}</Button>
+        <div className="flex flex-wrap items-center gap-x-7 gap-y-2">
+          <Button type="submit" busy={busy}>{sending ? "Sending…" : replaces ? "Send this new quotation" : "Send this quotation"}</Button>
+          <TextButton disabled={busy} onClick={() => { forget(); void draft.run({ enquiry, seen, items, ...rest }); }}>{draft.busy ? "Saving…" : "Save as a draft"}</TextButton>
+          <p role="status" className="empty:hidden">{draft.saved && !busy ? "Draft saved. The customer does not see it." : ""}</p>
+        </div>
         <div role="alert"><Problem name={`${prefix}form`} message={errors.form ?? errors.items} /></div>
       </div>
     </form>

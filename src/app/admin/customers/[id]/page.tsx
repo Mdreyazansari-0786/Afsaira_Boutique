@@ -1,17 +1,19 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { AdminPage, Call, Empty, Facts, Panel, Row, Rows, WhatsApp } from "@/components/admin/ui";
+import { AdminPage, Call, Empty, Facts, Fold, History, Measured, Panel, Row, Rows, WhatsApp } from "@/components/admin/ui";
 import { getCustomerForStaff } from "@/lib/server/admin/enquiries";
-import { requireStaff } from "@/lib/server/admin/staff";
+import { may, requireStaff } from "@/lib/server/admin/staff";
+import { wearers } from "@/lib/enquiry/options";
 import { formatDay } from "@/lib/server/orders";
 
 export const metadata: Metadata = { title: "Customer" };
 
 export default async function CustomerPage({ params }: PageProps<"/admin/customers/[id]">) {
   const { id } = await params;
-  await requireStaff(`/admin/customers/${id}`, "enquiries");
+  const staff = await requireStaff(`/admin/customers/${id}`, "enquiries");
   const customer = await getCustomerForStaff(id);
   if (!customer) notFound();
+  const orders = may(staff, ["orders", "money"]);
   return (
     <AdminPage title={customer.name} lead={<p className="text-muted">{customer.guest ? "No account yet" : "Has an account"}</p>}>
       <div className="mt-8 max-w-2xl">
@@ -21,9 +23,26 @@ export default async function CustomerPage({ params }: PageProps<"/admin/custome
       <Panel title="Enquiries and orders" className="mt-12">
         {customer.enquiries.length === 0 && <Empty>None yet.</Empty>}
         <Rows>
-          {customer.enquiries.map((e) => <Row key={e.id} garment={e.garmentType} href={`/admin/enquiries/${e.id}`} title={e.garment} meta={[e.reference, e.sentAt && formatDay(e.sentAt)]} state={e.label} />)}
+          {customer.enquiries.map((e) => <Row key={e.id} garment={e.garmentType} href={e.hasOrder && orders ? `/admin/orders/${e.id}` : `/admin/enquiries/${e.id}`} title={e.garment} meta={[e.reference, e.sentAt && formatDay(e.sentAt)]} state={e.label} />)}
         </Rows>
       </Panel>
+      <div className="mt-14 grid gap-x-14 gap-y-14 xl:grid-cols-2">
+        {!customer.guest && (
+          <Panel title="Measurements">
+            {customer.measurements.length === 0 && <p className="text-muted">No figures saved yet.</p>}
+            {customer.measurements.map((m) => <Fold key={m.id} label={`${m.name}, ${wearers[m.wearer].toLowerCase()}`}><Measured measured={m} /></Fold>)}
+          </Panel>
+        )}
+        {!customer.guest && (
+          <Panel title="Appointments">
+            {customer.visits.length === 0 && <p className="text-muted">None yet.</p>}
+            <ul className="grid gap-3">
+              {customer.visits.map((v) => <li key={v.id}>{v.purpose}, {formatDay(v.date)}<span className="text-muted caption block">{[v.status, v.time, v.place].filter(Boolean).join(", ")}</span></li>)}
+            </ul>
+          </Panel>
+        )}
+        {customer.activity.length > 0 && <Panel title="History"><History entries={customer.activity} links /></Panel>}
+      </div>
     </AdminPage>
   );
 }

@@ -3,11 +3,12 @@
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import { randomUUID } from "node:crypto";
+import { readFile } from "node:fs/promises";
 import { after, before, test } from "node:test";
 import { promisify } from "node:util";
 import { newReference, visit } from "./support/client.mjs";
 import { cloudinaryUrl, startCloudinary } from "./support/cloudinary.mjs";
-import { addEnquiry, addOrder, addQuotation, addStaff, addUser, auth, db, inDays } from "./support/sample.mjs";
+import { addEnquiry, addOrder, addQuotation, addStaff, addUser, auth, db, inDays, passes } from "./support/sample.mjs";
 import { startSite } from "./support/site.mjs";
 
 const PORT = 3177;
@@ -97,9 +98,9 @@ test("the overview shows only what someone may open", async () => {
   await enquiry();
   const website = await page(staff.website, "/admin");
   assert.equal(website.status, 200);
-  assert.ok(!/to answer|Next appointments|Due within/.test(website.text));
+  assert.ok(!/Before the order|The order<|Next appointments|Due within/.test(website.text));
   assert.ok(!website.text.includes('href="/admin/payments"') && website.text.includes('href="/admin/gallery"'));
-  assert.match((await page(staff.enquiries, "/admin")).text, /to answer/);
+  assert.match((await page(staff.enquiries, "/admin")).text, /Before the order/);
 });
 
 test("changes need the right person, this website and a known action", async () => {
@@ -119,6 +120,37 @@ test("changes need the right person, this website and a known action", async () 
   assert.equal((await get(`enquiries/${id}`)).staffNote, undefined);
   ok(await act(staff.enquiries, "enquiry.note", note));
   assert.equal((await get(`enquiries/${id}`)).staffNote, "x");
+});
+
+/** Every change, and the areas that may make it. Owners may make all of them. */
+const allowed = {
+  "enquiry.status": ["enquiries"], "enquiry.ask": ["enquiries"], "enquiry.answer": ["enquiries"], "enquiry.note": ["enquiries"], "enquiry.no-whatsapp": ["enquiries"], "enquiry.measure": ["enquiries"],
+  "quotation.draft": ["enquiries"], "quotation.discard": ["enquiries"], "quotation.send": ["enquiries"], "quotation.usual": [],
+  "appointment.confirm": ["enquiries"], "appointment.finish": ["enquiries"],
+  "order.stage": ["orders"], "order.quality": ["orders"], "order.release": ["money"], "order.dispatch": ["orders"], "order.date": ["orders"], "order.note": ["orders", "money"], "order.cancel": ["orders"], "order.waive": ["money"],
+  "payment.add": ["money"], "payment.void": ["money"],
+  "parcel.quote": ["orders"], "parcel.book": ["orders"], "parcel.pickup": ["orders"], "parcel.check": ["orders"], "parcel.cancel": ["orders"],
+  "message.retry": ["enquiries", "orders"], "message.drop": ["enquiries", "orders"],
+  "gallery.edit": ["website"], "products.edit": ["website"], "showcase.publish": ["website"], "showcase.first": ["website"], "showcase.remove": ["website"],
+  "staff.add": [], "staff.remove": [],
+};
+
+test("every single change is refused to everyone who may not make it", async () => {
+  // A change added to the code without a line above fails here
+  const route = await readFile(new URL("../src/app/api/admin/actions/route.ts", import.meta.url), "utf8");
+  assert.deepEqual([...route.matchAll(/^  "([\w.-]+)": \{ need/gm)].map((m) => m[1]).sort(), Object.keys(allowed).sort());
+  const customer = await person();
+  await Promise.all(
+    Object.entries(allowed).map(async ([action, areas]) => {
+      no(await act(null, action, {}), 401, "signed-out");
+      no(await act(customer, action, {}), 404, "not-found");
+      for (const [area, who] of Object.entries(staff)) {
+        const result = await act(who, action, {});
+        // An empty change from the right person gets as far as the check of its contents
+        assert.deepEqual([result.status, result.code], areas.includes(area) ? [422, "invalid"] : [403, "not-allowed"], `${area} ${action}`);
+      }
+    }),
+  );
 });
 
 test("access ends at once when it is taken away, and unconfirmed emails never get in", async () => {
@@ -293,7 +325,7 @@ test("payments stay within the total, and refunds within what was paid", async (
 
 test("orders move step by step, and a stale screen changes nothing", async () => {
   const customer = await person();
-  const { id, reference } = await order({ stage: "stitching", customerUid: customer.uid });
+  const { id, reference } = await order({ stage: "stitching", customerUid: customer.uid, paid: 21000 });
   await db.doc(`enquiries/${id}`).update({ customerUid: customer.uid });
   const move = (from, to) => act(staff.orders, "order.stage", { order: id, from, to });
   no(await move("cutting", "finishing"), 409, "changed");
@@ -303,7 +335,10 @@ test("orders move step by step, and a stale screen changes nothing", async () =>
   ok(await move("stitching", "finishing"));
   ok(await move("finishing", "cutting"));
   assert.deepEqual((await get(`orders/${id}`)).history.map((h) => h.stage), ["confirmed", "cutting"]);
-  ok(await move("cutting", "ready"));
+  no(await move("cutting", "ready"), 409, "quality-first");
+  ok(await move("cutting", "quality-check"));
+  no(await move("quality-check", "ready"), 409, "quality-first");
+  ok(await act(staff.orders, "order.quality", passes(id)));
   assert.ok((await act(staff.orders, "order.dispatch", { order: id, method: "courier", courier: "", tracking: "" })).errors.courier);
   ok(await act(staff.orders, "order.dispatch", { order: id, method: "courier", courier: "Test Courier", tracking: "TRACK-99" }));
   const seen = (await page(customer, `/account/enquiries/${id}`)).text;
@@ -326,6 +361,139 @@ test("a cancelled order keeps its records, takes refunds only, and can be opened
   ok(await act(owner, "order.stage", { order: id, from: "cancelled", to: "confirmed" }));
   // The advance was given back, so it is needed again
   assert.equal((await get(`orders/${id}`)).stage, "awaiting-advance");
+});
+
+const texts = async (id) => (await db.collection("activity").where("about", "==", id).get()).docs.map((d) => d.data()).sort((a, b) => a.at.toMillis() - b.at.toMillis()).map((a) => `${a.name}: ${a.text}`);
+const answer = (who, body) => call("POST", "/api/account/answer", body, { cookie: who?.cookie });
+
+test("staff ask for more information, and only the customer or staff can answer", async () => {
+  const customer = await person();
+  const { id, reference } = await enquiry({ customerUid: customer.uid });
+  assert.ok((await act(staff.enquiries, "enquiry.ask", { enquiry: id, question: "" })).errors.question);
+  ok(await act(staff.enquiries, "enquiry.ask", { enquiry: id, question: "Which colour is your dupatta?" }));
+  let saved = await get(`enquiries/${id}`);
+  assert.equal(saved.status, "needs-info");
+  const [question] = saved.questions;
+  no(await act(staff.enquiries, "enquiry.ask", { enquiry: id, question: "And another one?" }), 409, "changed");
+  assert.match((await page(customer, `/account/enquiries/${id}`)).text, /Which colour is your dupatta\?/);
+  // Whoever tracks it with the mobile number learns that there is a question, not what it is
+  const tracked = await call("POST", "/api/track", { reference, phone: "9876543210" });
+  assert.ok(tracked.text.includes('"needsAnswer":"question"') && !tracked.text.includes("dupatta"));
+
+  const reply = { enquiry: id, question: question.id, answer: "Bottle green" };
+  no(await answer(null, reply), 401, "signed-out");
+  no(await answer(await person(), reply), 404, "not-found");
+  no(await answer(customer, { ...reply, question: "other" }), 404, "not-found");
+  assert.equal((await answer(customer, { ...reply, answer: " " })).status, 422);
+  for (const result of await Promise.all([1, 2, 3].map(() => answer(customer, reply)))) ok(result);
+  saved = await get(`enquiries/${id}`);
+  assert.deepEqual([saved.status, saved.questions.length, saved.questions[0].answer, saved.questions[0].answeredBy], ["in-review", 1, "Bottle green", "customer"]);
+  no(await answer(customer, { ...reply, answer: "Red" }), 409, "changed");
+  assert.match((await page(staff.enquiries, "/admin/enquiries?view=review")).text, /They answered your question/);
+
+  // By phone: written down by staff and marked so. Or never answered.
+  ok(await act(staff.enquiries, "enquiry.ask", { enquiry: id, question: "Do you want pockets?" }));
+  ok(await act(staff.enquiries, "enquiry.answer", { enquiry: id, question: (await get(`enquiries/${id}`)).questions[1].id, answer: "Yes, two" }));
+  assert.equal((await get(`enquiries/${id}`)).questions[1].answeredBy, "Staff enquiries");
+  ok(await act(staff.enquiries, "enquiry.ask", { enquiry: id, question: "Anything else?" }));
+  ok(await act(staff.enquiries, "enquiry.status", { enquiry: id, to: "in-review" }));
+  assert.equal((await get(`enquiries/${id}`)).status, "in-review");
+  assert.deepEqual((await texts(id)).filter((line) => line.startsWith("Customer")), [`Customer: Answered our question about ${reference}`]);
+  assert.ok(!(await page(customer, `/account/enquiries/${id}`)).text.includes("Staff enquiries"), "no names of staff");
+});
+
+test("a quotation draft stays with staff until it is sent", async () => {
+  const customer = await person();
+  const { id } = await enquiry({ customerUid: customer.uid });
+  const draft = { enquiry: id, seen: null, items: [{ label: "SECRET-DRAFT", amount: "9,5" }], advance: "", expectedBy: "", validUntil: "", message: "" };
+  ok(await act(staff.enquiries, "quotation.draft", draft));
+  const saved = await get(`enquiries/${id}`);
+  assert.deepEqual([saved.status, saved.quotationDraft.items[0].amount], ["in-review", "9,5"]);
+  no(await act(owner, "quotation.draft", draft), 409, "changed");
+  assert.ok(!(await page(customer, `/account/enquiries/${id}`)).text.includes("SECRET-DRAFT"));
+  assert.ok((await page(staff.enquiries, `/admin/enquiries/${id}`)).text.includes("SECRET-DRAFT"));
+  assert.ok((await page(staff.enquiries, "/admin/quotations?view=drafts")).text.includes(id));
+  ok(await act(owner, "quotation.draft", { ...draft, seen: saved.quotationDraft.at.toDate().toISOString() }));
+  ok(await act(staff.enquiries, "quotation.send", quote(id)));
+  assert.equal((await get(`enquiries/${id}`)).quotationDraft, undefined);
+  ok(await act(staff.enquiries, "quotation.draft", draft));
+  ok(await act(staff.enquiries, "quotation.discard", { enquiry: id }));
+  assert.equal((await get(`enquiries/${id}`)).quotationDraft, undefined);
+});
+
+test("from the first message to the door, every step in order and every step noted", async () => {
+  const customer = await person();
+  const { id, reference } = await enquiry({ customerUid: customer.uid });
+  ok(await act(staff.enquiries, "enquiry.status", { enquiry: id, to: "in-review" }));
+  ok(await act(staff.enquiries, "quotation.send", quote(id)));
+  // Staff cannot approve for the customer: there is no order until they do
+  no(await act(owner, "order.stage", { order: id, from: "awaiting-advance", to: "confirmed" }), 404, "not-found");
+  const address = { name: "Asha Sample", phone: "9876543210", line1: "12 Sample Street", line2: "", city: "Delhi", state: "Delhi", pincode: "110001" };
+  ok(await call("POST", "/api/account/quotation", { answer: "approve", enquiry: id, quotation: "q1", total: 15000, address, agreed: true }, { cookie: customer.cookie }));
+  no(await act(staff.orders, "order.stage", { order: id, from: "awaiting-advance", to: "cutting" }), 409, "advance-first");
+  ok(await act(staff.money, "payment.add", pay(id, 5000)));
+  const move = (from, to) => act(staff.orders, "order.stage", { order: id, from, to });
+  for (const [from, to] of [["confirmed", "cutting"], ["cutting", "stitching"], ["stitching", "finishing"], ["finishing", "quality-check"]]) ok(await move(from, to));
+
+  const again = { ...passes(id), result: "again", checks: { ...passes(id).checks, seams: false } };
+  const missing = await act(staff.orders, "order.quality", again);
+  assert.ok(missing.errors.note && missing.errors.backTo);
+  assert.ok((await act(staff.orders, "order.quality", { ...again, result: "pass" })).errors["checks.seams"], "it cannot pass with a point open");
+  no(await act(staff.orders, "order.dispatch", { order: id, method: "hand", courier: "", tracking: "" }), 409, "changed");
+  ok(await act(staff.orders, "order.quality", { ...again, note: "The hem is loose", backTo: "stitching" }));
+  assert.equal((await get(`orders/${id}`)).stage, "stitching");
+  ok(await move("stitching", "quality-check"));
+  ok(await act(staff.orders, "order.quality", passes(id)));
+  no(await act(staff.orders, "order.quality", passes(id)), 409, "changed");
+
+  // The balance comes before the door
+  const send = () => act(staff.orders, "order.dispatch", { order: id, method: "hand", courier: "", tracking: "" });
+  no(await send(), 409, "balance-first");
+  assert.match((await page(customer, `/account/enquiries/${id}`)).text, /once the rest is paid/);
+  no(await act(staff.orders, "order.release", { order: id, reason: "Trusted" }), 403, "not-allowed");
+  ok(await act(staff.money, "payment.add", pay(id, 10000)));
+  ok(await send());
+  ok(await move("dispatched", "delivered"));
+
+  const order = await get(`orders/${id}`);
+  assert.deepEqual([order.stage, order.paid, order.quality.map((q) => q.passed)], ["delivered", 15000, [false, true]]);
+  assert.deepEqual(await texts(id), [
+    `Staff enquiries: Started reviewing ${reference}`,
+    `Staff enquiries: Sent quotation 1 for ${reference}: ₹15,000`,
+    `Customer: Approved quotation 1, ₹15,000, for ${reference}`,
+    `Staff money: Recorded a payment of ₹5,000 for ${reference}`,
+    `Staff orders: Moved ${reference} from Confirmed to Cutting`,
+    `Staff orders: Moved ${reference} from Cutting to Stitching`,
+    `Staff orders: Moved ${reference} from Stitching to Finishing`,
+    `Staff orders: Moved ${reference} from Finishing to Quality check`,
+    `Staff orders: Sent ${reference} back to Stitching: The hem is loose`,
+    `Staff orders: Moved ${reference} from Stitching to Quality check`,
+    `Staff orders: Passed ${reference} in the quality check`,
+    `Staff money: Recorded a payment of ₹10,000 for ${reference}`,
+    `Staff orders: Sent ${reference}: delivered by afsaira`,
+    `Staff orders: Moved ${reference} from On its way to Delivered`,
+  ]);
+  assert.match((await page(staff.money, `/admin/orders/${id}`)).text, /The hem is loose/);
+  assert.ok(!(await page(customer, `/account/enquiries/${id}`)).text.includes("hem is loose"));
+});
+
+test("only money staff can let an outfit leave unpaid, with a reason, and it stays due", async () => {
+  const { id } = await order({ stage: "ready", paid: 8000 });
+  assert.ok((await act(staff.money, "order.release", { order: id, reason: "" })).errors.reason);
+  ok(await act(staff.money, "order.release", { order: id, reason: "Pays when they collect it" }));
+  ok(await act(staff.orders, "order.dispatch", { order: id, method: "pickup", courier: "", tracking: "" }));
+  assert.ok((await page(staff.money, "/admin/payments")).text.includes(`/admin/orders/${id}`));
+  no(await act(staff.money, "order.release", { order: id, reason: "Again" }), 409, "changed");
+});
+
+test("customers are found by mobile number or email", async () => {
+  const phone = `+9197${String(Date.now()).slice(-8)}`;
+  const { id } = await enquiry({ phone });
+  const customer = await person({ name: "Findable Person" });
+  const search = async (q) => (await page(staff.enquiries, `/admin/customers?q=${encodeURIComponent(q)}`)).text;
+  assert.ok((await search(phone.slice(3))).includes(`guest-${id}`));
+  assert.ok((await search(customer.email.toUpperCase())).includes(`/admin/customers/${customer.uid}`));
+  assert.match(await search("nobody@example.com"), /Nobody found/);
 });
 
 test("appointments are confirmed with a day, time and place", async () => {

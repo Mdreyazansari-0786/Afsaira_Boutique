@@ -5,9 +5,10 @@ import type { ActionData } from "@/lib/admin/shapes";
 import { parcelStatuses, trackingPage } from "@/lib/orders/parcels";
 import type { Address } from "@/lib/orders/schema";
 import { orderState } from "@/lib/orders/stages";
-import { record, type Staff } from "./admin/staff";
+import { courier as shiprocket, record } from "./activity";
+import type { Staff } from "./admin/staff";
 import { aboutOrder, queue } from "./messages/queue";
-import { formatRupees, garmentName, moveTo, when } from "./orders";
+import { formatRupees, garmentName, moveTo, owesBalance, when } from "./orders";
 import { logFailure } from "./request";
 import { courierService, database, users } from "./services";
 import {
@@ -85,7 +86,7 @@ export async function quoteParcel(staff: Staff, { order, ewaybill, ...size }: Ac
         attempt: (latest?.attempt ?? 1) + (latest && (latest.shipment || latest.state !== "quoted") ? 1 : 0),
       } satisfies Parcel,
     });
-    record(t, staff, `Asked for courier prices for ${now.get("reference")}`);
+    record(t, staff, `Asked for courier prices for ${now.get("reference")}`, order);
     return failed ? "courier" : "saved";
   });
 }
@@ -98,12 +99,13 @@ export async function bookParcel(staff: Staff, { order, courier: chosen, rate }:
     const p = parcelOf(doc);
     if (p?.state === "booked") return "saved";
     if (!p || orderState(doc.get("stage")) !== "ready" || p.state === "cancelled") return "changed";
+    if (owesBalance(doc)) return "balance-first";
     if (stateNow(p) === "booking") return "busy";
     // Staff agreed to this price. A price that has changed or grown old is asked for again.
     const courier = p.options.find((o) => o.id === chosen && o.rate === rate);
     if (!courier || p.quotedAt.toMillis() < Date.now() - 2 * HOUR) return "old-price";
     t.update(ref, { "parcel.state": "booking", "parcel.courier": courier, "parcel.problem": null, "parcel.lockedUntil": Timestamp.fromMillis(Date.now() + 2 * 60_000) });
-    record(t, staff, `Booked ${courier.name} for ${doc.get("reference")} at ${formatRupees(courier.rate)}`);
+    record(t, staff, `Booked ${courier.name} for ${doc.get("reference")} at ${formatRupees(courier.rate)}`, order);
     return { doc, parcel: { ...p, courier } };
   });
   if (typeof claim === "string") return claim;
@@ -188,7 +190,7 @@ export async function cancelParcel(staff: Staff, { order }: ActionData<"parcel.c
   }
   await database().runTransaction(async (t) => {
     t.update(ref, { "parcel.state": "cancelled", "parcel.awb": FieldValue.delete(), "parcel.checkAt": FieldValue.delete(), "parcel.problem": null, "parcel.status": FieldValue.delete(), pastParcels: FieldValue.arrayUnion(p.awb) });
-    record(t, staff, `Cancelled the courier for ${doc.get("reference")}`);
+    record(t, staff, `Cancelled the courier for ${doc.get("reference")}`, order);
   });
   return "saved";
 }
@@ -227,11 +229,14 @@ export async function parcelNews(awb: string, status: number, at: string | null)
     };
     if (moves === "delivered" && (stage === "ready" || stage === "dispatched")) {
       t.update(ref, { ...news, ...moveTo(doc, "delivered"), delivery });
+      record(t, shiprocket, `Reported ${doc.get("reference")} as delivered`, doc.id);
       queue(t, "order-delivered", aboutOrder(doc));
     } else if (moves === "sent" && stage === "ready") {
       t.update(ref, { ...news, ...moveTo(doc, "dispatched"), delivery });
+      record(t, shiprocket, `Collected ${doc.get("reference")}`, doc.id);
       queue(t, "order-sent", aboutOrder(doc), words);
     } else t.update(ref, news);
+    if (meaning.problem) record(t, shiprocket, `Reported a problem with ${doc.get("reference")}: ${meaning.label.toLowerCase()}`, doc.id);
     if (meaning.problem) queue(t, "staff-parcel", aboutOrder(doc), { ...words, problem: meaning.label.toLowerCase() });
     return true;
   });

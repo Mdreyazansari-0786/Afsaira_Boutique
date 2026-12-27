@@ -104,15 +104,24 @@ It uses the same accounts as customers. Step 6 under [Go live](#go-live) gives t
 | Access | Opens |
 |---|---|
 | Enquiries | Enquiries, quotations, measurements, appointments, customers |
-| Orders | Orders, production, delivery, and what the workroom needs to make each outfit |
-| Money | Payments, reports, starting an order without its advance |
+| Orders | Orders, production, quality check, delivery, and what the workroom needs to make each outfit |
+| Money | Payments, reports, starting an order without its advance, letting an outfit leave before its balance |
 | Website | Gallery and catalogue |
 | Owner | Everything, plus staff access and the usual quotation terms |
 
-Staff enter their password again after 12 hours, and lose access the moment an owner takes it away. Every change is listed under Staff > Recent changes. Ask staff to use long passwords of their own; a second sign-in step is not built yet.
+Staff enter their password again after 12 hours, and lose access the moment an owner takes it away. Every change is listed under Staff > Recent changes, and in the history of its enquiry or order. Ask staff to use long passwords of their own; a second sign-in step is not built yet.
+
+Every enquiry and order stands at one step, and the overview counts how many are at each:
+
+New enquiry → Review and quotation → More information (if needed) → Customer approval → Advance payment → Production → Quality check → Balance payment → Dispatch → On its way → Delivered
+
+The names of the steps are in `src/lib/admin/workflow.ts`. The website keeps to the order: an outfit is ready only after all four points of the quality check, and leaves only once the balance is recorded.
 
 Good to know:
 
+- A question to a customer appears in their account, where they answer it. An answer by phone or WhatsApp can be written down for them, and is marked so.
+- A quotation can be saved as a draft. The customer sees nothing until it is sent.
+- If someone pays on delivery, a person with Money access lets the outfit leave with a reason. The amount stays due under Payments.
 - Only a customer can approve a quotation. Staff cannot do it for them.
 - Work starts once the advance has been recorded, unless someone with Money access allows it earlier.
 - Payments you record are notes of money you have really received. Online payments and refunds appear by themselves and cannot be crossed out. A wrong entry of your own is crossed out with a reason, never deleted.
@@ -247,6 +256,6 @@ The four policies have not been reviewed by a lawyer. Text in `[[double brackets
 
 ## Status
 
-Built: foundation and homepage (Phase 1); About, collections, gallery, contact and draft policies (Phase 2); 3D design, custom stitching form and enquiry storage (Phase 3); customer accounts, quotation approval, order tracking and appointment requests (Phase 4); admin area (Phase 5); online payment, automatic messages, courier booking and launch preparation (Phase 6). Since then: the design system, the new homepage with the campaign photograph, the redesigned customer pages, and the ten-step booking form with a measurement list for each garment and picture uploads that show their progress. Then the backend was completed: measurement records with their history, permission for each upload, protection against repeated enquiries, and the documented data model.
+Built: foundation and homepage (Phase 1); About, collections, gallery, contact and draft policies (Phase 2); 3D design, custom stitching form and enquiry storage (Phase 3); customer accounts, quotation approval, order tracking and appointment requests (Phase 4); admin area (Phase 5); online payment, automatic messages, courier booking and launch preparation (Phase 6). Since then: the design system, the new homepage with the campaign photograph, the redesigned customer pages, and the ten-step booking form with a measurement list for each garment and picture uploads that show their progress. Then the backend was completed: measurement records with their history, permission for each upload, protection against repeated enquiries, and the documented data model. Then the admin area was completed: the whole workflow from enquiry to delivery with questions, quotation drafts, a quality check, the balance before dispatch, and a history on every record.
 
 Not ready for customers yet. **Firebase is not configured:** no real project has been connected, and sign-in and the database have been tested only with local emulators. Payments, messages and couriers have been tested only against stand-ins, never with real accounts. Follow "Go live" above, and test each service with its real account, before opening it.

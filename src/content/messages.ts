@@ -43,6 +43,12 @@ export const customerMessages = {
     button: "Follow your enquiry", photo: fabricStack,
     whatsapp: { name: "afsaira_enquiry_received", words: `Hello {{1}}, thank you for your enquiry. AFSAIRA has received it under the reference {{2}} and will reply with a quotation. ${stop}`, values: (v) => [v.name, v.reference] },
   },
+  "info-needed": {
+    subject: (v) => `A question about ${v.reference}`,
+    text: (v) => [`To work out the design and the price of ${outfit(v)}, we need one more thing from you.`, "You can read our question and answer it in your account. If you have no account, please contact us."],
+    button: "Answer our question", photo: measuring,
+    whatsapp: { name: "afsaira_info_needed", words: `Hello {{1}}, AFSAIRA has a question about your enquiry {{2}}. Please sign in to your account on our website to answer it, or reply here. ${stop}`, values: (v) => [v.name, v.reference] },
+  },
   "quotation-ready": {
     subject: (v) => `Your quotation for ${v.reference} is ready`,
     text: (v) => [`We have worked out the design and the price of ${outfit(v)}.`, v.date && `The price is held until ${v.date}. You can approve it, ask for changes or decline it.`, "Nothing is made until you approve."],
@@ -81,7 +87,7 @@ export const customerMessages = {
   },
   "order-ready": {
     subject: (v) => `Your order ${v.reference} is finished`,
-    text: (v) => [`We have finished and checked ${outfit(v)}.`, v.left ? `${v.left} is left to pay.` : null, "We tell you when it leaves us."],
+    text: (v) => [`We have finished and checked ${outfit(v)}.`, v.left ? `${v.left} is left to pay. We send the outfit once it has arrived.` : null, "We tell you when it leaves us."],
     button: "Open your order", photo: dressForm,
     whatsapp: { name: "afsaira_order_ready", words: `Hello {{1}}, your AFSAIRA order {{2}} is finished and checked. We tell you when it leaves us. ${stop}`, values: (v) => [v.name, v.reference] },
   },
@@ -123,6 +129,7 @@ type StaffMessage = { subject: (v: Vars) => string; text: (v: Vars) => (string |
 export const staffMessages = {
   "staff-enquiry": { subject: (v) => `New enquiry ${v.reference}`, text: (v) => [`Someone would like a ${v.garment.toLowerCase()}.`] },
   "staff-answer": { subject: (v) => `${v.reference}: quotation ${v.answer}`, text: (v) => [`The customer ${v.answer === "approved" ? "approved the quotation" : v.answer === "declined" ? "declined the quotation" : "asked for changes to the quotation"}.`] },
+  "staff-info": { subject: (v) => `${v.reference}: the customer answered`, text: () => ["The customer has answered your question. You can go on with the quotation."] },
   "staff-payment": { subject: (v) => `${v.reference}: ${v.amount} paid online`, text: (v) => [`${v.amount} has arrived through Razorpay.`, v.problem ?? (v.left ? `${v.left} is left to pay.` : "Nothing is left to pay.")] },
   "staff-visit": { subject: () => "New appointment request", text: (v) => [`Someone asked for an appointment${v.purpose ? `: ${v.purpose.toLowerCase()}` : ""}${v.date ? `, on ${v.date}` : ""}.`] },
   "staff-visit-off": { subject: () => "A customer cancelled an appointment", text: (v) => [v.date ? `The appointment on ${v.date} was cancelled by the customer.` : "An appointment request was cancelled by the customer."] },
@@ -137,9 +144,9 @@ export const isStaffEvent = (event: string): event is StaffEvent => Object.hasOw
 
 /** Short names for the staff's list of messages. */
 export const messageNames: Record<MessageEvent, string> = {
-  "enquiry-received": "Enquiry received", "quotation-ready": "Quotation ready", "advance-needed": "Advance needed", "order-confirmed": "Order confirmed",
+  "enquiry-received": "Enquiry received", "info-needed": "Question asked", "quotation-ready": "Quotation ready", "advance-needed": "Advance needed", "order-confirmed": "Order confirmed",
   "payment-received": "Payment received", "refund-made": "Refund made", "date-changed": "New date", "order-ready": "Outfit finished", "order-sent": "On its way",
   "order-delivered": "Delivered", "order-cancelled": "Order cancelled", "visit-confirmed": "Appointment confirmed", "visit-cancelled": "Appointment cancelled",
-  "staff-enquiry": "Alert: new enquiry", "staff-answer": "Alert: quotation answered", "staff-payment": "Alert: paid online", "staff-visit": "Alert: appointment request",
+  "staff-enquiry": "Alert: new enquiry", "staff-answer": "Alert: quotation answered", "staff-info": "Alert: question answered", "staff-payment": "Alert: paid online", "staff-visit": "Alert: appointment request",
   "staff-visit-off": "Alert: appointment cancelled", "staff-parcel": "Alert: parcel problem", "staff-reply": "Alert: WhatsApp reply",
 };

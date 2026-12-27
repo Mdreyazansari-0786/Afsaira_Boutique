@@ -30,7 +30,7 @@ export function Tracker({ photos }: { photos: [StackPhoto, StackPhoto, StackPhot
         {crumbs}
         <h1 ref={(heading) => heading?.focus()} tabIndex={-1} className="display-2 mt-8 outline-none lg:mt-12">{found.garment}: {found.label}</h1>
         <p className="mt-4 max-w-[52ch] lead">{found.text}</p>
-        {found.needsAnswer && <p className="mt-3"><Link href="/account" className="stitch-link font-medium" data-on="">Sign in to see the quotation and answer it</Link></p>}
+        {found.needsAnswer && <p className="mt-3"><Link href="/account" className="stitch-link font-medium" data-on="">{found.needsAnswer === "question" ? "Sign in to read our question and answer it" : "Sign in to see the quotation and answer it"}</Link></p>}
         <p className="text-muted mt-3">{found.reference}{order && order.stage !== "delivered" && order.stage !== "cancelled" && `, ready by about ${day(order.expectedBy)}`}</p>
         {order ? (
           <div className="mt-10"><StageFlow steps={order.steps.map((s) => ({ ...s, date: s.at && day(s.at) }))} current={isStage(order.stage) ? order.stage : null} /></div>

@@ -5,6 +5,7 @@
 export const enquiryStatuses = {
   new: { label: "Received", text: "We have your enquiry and will read it soon." },
   "in-review": { label: "Being reviewed", text: "We are working out the design and the price." },
+  "needs-info": { label: "We have a question", text: "Please answer it, so that we can work out the design and the price." },
   quoted: { label: "Quotation ready", text: "Please look at the quotation and tell us what you think." },
   "changes-requested": { label: "Changes requested", text: "We are preparing a new quotation with your changes." },
   approved: { label: "Approved", text: "You approved the quotation." },
@@ -19,12 +20,24 @@ export const orderStages = {
   cutting: { label: "Cutting", text: "We cut the fabric to your measurements." },
   stitching: { label: "Stitching", text: "The pieces are being sewn together." },
   finishing: { label: "Finishing", text: "Handwork, hems and pressing." },
+  "quality-check": { label: "Quality check", text: "We check the measurements, the seams and the finish." },
   ready: { label: "Ready", text: "Your outfit is finished and checked." },
   dispatched: { label: "On its way", text: "Your outfit has left us." },
   delivered: { label: "Delivered", text: "Your outfit has reached you." },
 } as const;
 export type OrderStage = keyof typeof orderStages;
 export const stageIds = Object.keys(orderStages) as OrderStage[];
+
+/** What somebody looks at before an outfit may leave. All of it has to be right. */
+export const qualityChecks = {
+  measurements: "Every measurement matches the list",
+  design: "It matches the approved design and quotation",
+  seams: "Seams, hooks and zips are firm",
+  finish: "Pressed, with no loose threads, marks or stains",
+} as const;
+export type QualityCheck = keyof typeof qualityChecks;
+/** Where an outfit can go back to when something is not right. */
+export const reworkStages = ["cutting", "stitching", "finishing"] as const satisfies OrderStage[];
 
 /** Outside the normal run of stages. */
 export const orderPauses = {

@@ -2,6 +2,7 @@ import "server-only";
 import { FieldValue, Timestamp } from "firebase-admin/firestore";
 import { site } from "@/config/site";
 import { orderState } from "@/lib/orders/stages";
+import { razorpay as theirSide, record as note } from "./activity";
 import { aboutOrder, queue } from "./messages/queue";
 import { dueNow, formatDay, formatRupees, moveTo } from "./orders";
 import { capture, createRazorpayOrder, paymentsFor, readPayment, type RazorpayPayment, type RazorpayRefund } from "./razorpay";
@@ -69,6 +70,7 @@ async function record(payment: RazorpayPayment, orderId: string): Promise<Paymen
       ...(doc.get("checkout.id") === payment.order_id && { checkout: FieldValue.delete() }),
     });
     const words = { amount: formatRupees(amount), left: after < total ? formatRupees(total - after) : null, date: formatDay(doc.get("expectedBy") as string) };
+    note(t, theirSide, `Received ${formatRupees(amount)} for ${doc.get("reference")}${test ? " (test payment)" : ""}`, orderId);
     if (stage !== "cancelled") queue(t, starts ? "order-confirmed" : "payment-received", aboutOrder(doc), words);
     queue(t, "staff-payment", aboutOrder(doc), { ...words, problem: odd });
     return "received";
@@ -91,6 +93,7 @@ export async function recordRefund(refund: RazorpayRefund, payment: RazorpayPaym
       note: razorpayMode() === "test" ? "Test refund. No real money moved." : null, by: "Razorpay", byUid: null, voided: null, refundOf: payment.id, createdAt: Timestamp.now(),
     });
     t.update(doc.ref, { paid: Math.max(0, rupees(((doc.get("paid") as number) - amount) * 100)), updatedAt: Timestamp.now() });
+    note(t, theirSide, `Refunded ${formatRupees(amount)} for ${doc.get("reference")}`, doc.id);
     queue(t, "refund-made", aboutOrder(doc), { amount: formatRupees(amount) });
   });
 }
