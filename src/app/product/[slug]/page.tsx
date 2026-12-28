@@ -49,7 +49,7 @@ export default async function ProductPage({ params }: PageProps<"/product/[slug]
   const facts = ([["Fabric", product.fabric], ["Care", product.care]] as const).filter(([, text]) => text);
   return (
     <>
-      <div className="wrap pt-24"><Breadcrumbs trail={[{ label: "Shop", href: "/shop" }, ...(category ? [{ label: categories[category].name, href: `/shop/${category}` }] : []), { label: product.name, href: `/product/${slug}` }]} /></div>
+      <div className="wrap pt-24"><Breadcrumbs trail={[{ label: "Ready to Wear", href: "/shop" }, ...(category ? [{ label: categories[category].name, href: `/shop/${category}` }] : []), { label: product.name, href: `/product/${slug}` }]} /></div>
       <ProductView
         product={product}
         head={<><h1 className="product-name">{product.name}</h1><p className="text-muted lead mt-4 max-w-[40ch]">{product.text}</p></>}

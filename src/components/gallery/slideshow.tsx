@@ -7,7 +7,6 @@ import { ArrowIcon, PauseIcon, PlayIcon } from "@/components/ui/icons";
 import { Photo } from "@/components/ui/photo";
 import type { GalleryItem } from "@/content/gallery";
 import { galleryCategories, garmentFor } from "@/content/gallery-occasions";
-import { useCalm } from "@/lib/calm";
 import { away, useTurning } from "@/lib/turning";
 
 export const bookingWith = (item: GalleryItem) =>
@@ -17,17 +16,17 @@ type Props = { items: GalleryItem[]; rotate: boolean; seconds: number; label: st
 
 /**
  * The designs stand in a half circle in 3D, with the chosen one in front, and the
- * circle turns by itself (src/lib/turning.ts). A button stops it for good.
+ * circle turns by itself and never waits (src/lib/turning.ts). People who use a
+ * keyboard find a button that stops it; it shows itself to them only.
  * `first` is for a page that opens with it: its picture is fetched before others.
  */
 export function Slideshow({ items, rotate, seconds, label, first }: Props) {
-  const calm = useCalm();
   const [running, setRunning] = useState<boolean | null>(null);
   /** Said aloud only after somebody chose a picture, never while it goes on by itself. */
   const [told, setTold] = useState(false);
   const count = items.length;
-  const wanted = running ?? (rotate && !calm);
-  const { box, at, setAt, step, playing, bind, swipe } = useTurning<HTMLDivElement>({ count, seconds, on: wanted });
+  const wanted = running ?? rotate;
+  const { box, at, setAt, step, playing, swipe } = useTurning<HTMLDivElement>({ count, seconds, on: wanted });
   const item = items[at];
   if (!item) return null;
   const byHand = (by: number) => {
@@ -36,7 +35,7 @@ export function Slideshow({ items, rotate, seconds, label, first }: Props) {
   };
 
   return (
-    <div ref={box} {...bind} role="group" aria-roledescription="slideshow" aria-label={label} className="show" data-playing={playing || undefined}>
+    <div ref={box} role="group" aria-roledescription="slideshow" aria-label={label} className="show" data-playing={playing || undefined}>
       <div {...swipe} className="show-stage">
         {items.map((picture, i) => {
           const o = away(i, at, count);
@@ -44,7 +43,7 @@ export function Slideshow({ items, rotate, seconds, label, first }: Props) {
           // Two on each side are seen; the third is fetched, so that it is there when its turn comes
           return far <= 3 && (
             <div
-              key={picture.id} className="show-card" data-hold={o === 0 || undefined} data-far={far > 2 || undefined} aria-hidden={o !== 0}
+              key={picture.id} className="show-card" data-front={o === 0 || undefined} data-far={far > 2 || undefined} aria-hidden={o !== 0}
               onClick={o === 0 ? undefined : () => { setTold(true); setAt(i); }}
               style={{ "--o": o, "--far": far, zIndex: 5 - far } as React.CSSProperties}
             >
@@ -54,14 +53,14 @@ export function Slideshow({ items, rotate, seconds, label, first }: Props) {
         })}
       </div>
 
-      <div className="wrap show-words" data-hold>
+      <div className="wrap show-words">
         <div className="show-said">
           <p className="text-muted caption tabular-nums">{at + 1} / {count}<span className="mx-3" aria-hidden="true">·</span>{galleryCategories[item.occasion]}</p>
           <p key={item.id} aria-live={told ? "polite" : "off"} className="show-caption display-3">{item.caption}</p>
         </div>
         <div className="flex items-center gap-2">
           <IconButton framed label="Previous design" onClick={() => byHand(-1)}><ArrowIcon className="size-5 rotate-180" /></IconButton>
-          <IconButton framed label={wanted ? "Stop the slideshow" : "Start the slideshow"} onClick={() => setRunning(!wanted)}>{wanted ? <PauseIcon /> : <PlayIcon />}</IconButton>
+          <IconButton framed className={wanted ? "keys-only" : ""} label={wanted ? "Stop the slideshow" : "Start the slideshow"} onClick={() => setRunning(!wanted)}>{wanted ? <PauseIcon /> : <PlayIcon />}</IconButton>
           <IconButton framed label="Next design" onClick={() => byHand(1)}><ArrowIcon /></IconButton>
         </div>
         <ButtonLink href={bookingWith(item)} className="show-book">Have this made for you</ButtonLink>

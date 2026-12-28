@@ -204,6 +204,8 @@ export function BookingForm({ open, accounts, updates, customer, store, areas, o
   const slide = (sign: number) => `translateX(${sign * 48}px)`;
   const lead = isVisitType(draft.visit) ? visitPhotos[draft.visit] : asidePhotos[0];
   const chosen = garmentPhotos[draft.garment as GarmentChoice];
+  /** What was chosen in front, and never the same photograph twice. */
+  const stack = [chosen ?? lead, lead, asidePhotos[1], asidePhotos[0], asidePhotos[2]].filter((photo, i, all) => all.findIndex((other) => other.image === photo.image) === i);
 
   return (
     <div ref={top} className="grid scroll-mt-28 gap-x-16 gap-y-12 lg:grid-cols-12 xl:gap-x-24">
@@ -275,7 +277,7 @@ export function BookingForm({ open, accounts, updates, customer, store, areas, o
 
       <aside aria-label="Your appointment so far" className="hidden lg:col-span-5 lg:block xl:col-span-4">
         <div className="sticky top-32">
-          <PhotoStack photos={[chosen ?? lead, chosen ? lead : asidePhotos[1], asidePhotos[2]]} sizes="28vw" className="w-full max-w-sm" />
+          <PhotoStack photos={stack} sizes="28vw" className="w-full max-w-sm" />
           {step < LAST && <Summary draft={draft} />}
         </div>
       </aside>

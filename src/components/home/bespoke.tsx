@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowIcon } from "@/components/ui/icons";
+import { Steps } from "@/components/ui/steps";
 import { bespoke } from "@/content/home";
 import type { StackPhoto } from "@/components/three-d/photo-stack";
 import { visitTypes, type VisitType } from "@/lib/booking/slots";
@@ -35,14 +36,7 @@ export function Bespoke() {
             </li>
           ))}
         </ul>
-        <ol className="mt-12 grid gap-x-column gap-y-9 sm:grid-cols-3">
-          {bespoke.steps.map((step, i) => (
-            <li key={step.title} data-reveal className="border-gold border-t pt-5">
-              <h3 className="font-serif text-3xl"><span className="text-muted mr-3 italic">{i + 1}</span>{step.title}</h3>
-              <p className="text-muted mt-2 max-w-[36ch]">{step.text}</p>
-            </li>
-          ))}
-        </ol>
+        <Steps steps={bespoke.steps} />
       </div>
     </section>
   );

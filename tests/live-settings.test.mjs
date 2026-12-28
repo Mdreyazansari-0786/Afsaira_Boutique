@@ -43,3 +43,25 @@ test("another file is refused and nothing is written", () => {
   assert.match(run().stderr, /Start with the key file/);
   assert.throws(() => readFileSync(join(cwd, ".env.live")));
 });
+
+test("opening switches everything on, for this computer too", () => {
+  const cwd = place();
+  const run = (...args) => spawnSync(process.execPath, [script, ...args, "--offline"], { cwd, encoding: "utf8" });
+  const read = (file) => parseEnv(readFileSync(join(cwd, file), "utf8"));
+  assert.match(run("--open").stderr, /Start with the key file/);
+  writeFileSync(join(cwd, "key.json"), JSON.stringify(key));
+  run("key.json");
+  assert.throws(() => read(".env.local"));
+  writeFileSync(join(cwd, ".env.live"), `${readFileSync(join(cwd, ".env.live"), "utf8")}NEXT_PUBLIC_SITE_URL=https://shop.example\n`);
+  writeFileSync(join(cwd, ".env.local"), "MINE=kept\nENQUIRIES_OPEN=false\n");
+  const said = run("--open").stdout;
+  assert.ok(!said.includes("PRIVATE KEY") && !said.includes(privateKey.slice(40, 90)));
+  for (const file of [".env.live", ".env.local"]) {
+    assert.equal(read(file).ENQUIRIES_OPEN, "true");
+    assert.equal(read(file).ACCOUNTS_OPEN, "true");
+    assert.equal(read(file).FIREBASE_PRIVATE_KEY.replace(/\\n/g, "\n"), privateKey);
+  }
+  assert.equal(read(".env.local").MINE, "kept");
+  assert.equal(read(".env.local").NEXT_PUBLIC_SITE_URL, undefined);
+  assert.equal(read(".env.local").SITE_INDEXABLE, undefined);
+});

@@ -15,6 +15,7 @@
     "test:backend": "npx -y firebase-tools@15 emulators:exec --only auth,firestore --project demo-afsaira \"node --test tests/*.test.mjs\"",
     "demo": "npx -y firebase-tools@15 emulators:exec --only auth,firestore --project demo-afsaira \"node tests/support/demo.mjs\"",
     "live-settings": "node scripts/live-settings.mjs",
+    "open-website": "node scripts/live-settings.mjs --open",
     "make-owner": "node --env-file-if-exists=.env.local --env-file-if-exists=.env.live scripts/make-owner.mjs"
   },
   "dependencies": {

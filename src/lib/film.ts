@@ -28,6 +28,9 @@ function subscribe(onChange: () => void) {
 /** Whether films are running. One choice counts for every film on the website. */
 export const useFilms = () => useSyncExternalStore(subscribe, current, () => false);
 
+/** Whether the visitor stopped them. Pictures that only change places go on unless they did. */
+export const useStopped = () => useSyncExternalStore(subscribe, () => choice === false, () => false);
+
 export function setFilms(running: boolean) {
   choice = running;
   listeners.forEach((listener) => listener());

@@ -12,12 +12,12 @@ Never put a key in the code, a chat, an email or a screenshot.
 
 No payment card is needed for this. Use invented names and numbers only.
 
-- [ ] Run the website on your own computer with `npm run dev`. For real sign-in, copy the settings from `.env.live` into `.env.local`.
+- [ ] Run the website on your own computer with `npm run dev`. `npm run open-website`, further down, connects it to your real accounts.
 - [ ] Firebase on the free Spark plan and Cloudinary on its free plan.
 - [ ] `npm run live-settings` answers OK on every line, including the Web API key and Cloudinary.
 - [ ] Create one account and confirm its email.
 - [ ] `npm run make-owner -- THAT-EMAIL`, sign in, and open `/admin`.
-- [ ] Set `ENQUIRIES_OPEN=true` on your computer only, send one booking with a picture, and find it in `/admin`.
+- [ ] Run `npm run open-website`, start `npm run dev` again, send one booking with a picture, and find it in `/admin`.
 - [ ] Delete the test enquiry and account in `/admin` afterwards.
 
 Vercel's free Hobby plan cannot run this project as it is: it refuses a scheduled job that runs every 10 minutes, and it is only for non-commercial use.

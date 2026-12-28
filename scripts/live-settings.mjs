@@ -1,8 +1,10 @@
 // Prepares the settings of the live website, and checks that the accounts answer.
 //   npm run live-settings -- "path/to/the-key-file-from-firebase.json"
 //   npm run live-settings                       (checks them again)
+//   npm run open-website                        (checks, then opens bookings, accounts and the shop)
 // Everything is kept in .env.live on this computer, which Git ignores. Nothing
 // secret is printed. Paste the file's contents into your host's settings.
+// Opening also writes .env.local, so that "npm run dev" uses the same accounts.
 import { randomBytes } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -10,7 +12,9 @@ import { fileURLToPath } from "node:url";
 import { parseEnv } from "node:util";
 
 const FILE = ".env.live";
+const LOCAL = ".env.local";
 const [given, offline] = [process.argv.slice(2).find((a) => !a.startsWith("--")), process.argv.includes("--offline")];
+const opening = process.argv.includes("--open");
 const stop = (message) => {
   console.error(`\n${message}\n`);
   process.exit(1);
@@ -40,12 +44,17 @@ ACCOUNTS_OPEN=true
 ENQUIRIES_OPEN=false
 `;
 
-let text = existsSync(FILE) ? readFileSync(FILE, "utf8") : template;
-const set = (name, value) => {
+/** Changes one setting and leaves every other line as it is. */
+const withSetting = (all, name, value) => {
   const line = `${name}=${value}`;
   const found = new RegExp(`^${name}=.*$`, "m");
-  text = found.test(text) ? text.replace(found, () => line) : `${text.trimEnd()}\n${line}\n`;
+  return found.test(all) ? all.replace(found, () => line) : `${all.trimEnd()}\n${line}\n`.trimStart();
 };
+let text = existsSync(FILE) ? readFileSync(FILE, "utf8") : template;
+const set = (name, value) => {
+  text = withSetting(text, name, value);
+};
+const project = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
 if (given) {
   let key;
@@ -60,10 +69,9 @@ if (given) {
   set("FIREBASE_PROJECT_ID", key.project_id);
   set("FIREBASE_CLIENT_EMAIL", key.client_email);
   set("FIREBASE_PRIVATE_KEY", `"${key.private_key.replace(/\r?\n/g, "\\n")}"`);
-  const project = resolve(dirname(fileURLToPath(import.meta.url)), "..");
   if (resolve(given).startsWith(project)) console.log("\nThe key file is inside the project folder. Move it somewhere private, so that it is never uploaded.");
 } else if (!existsSync(FILE)) {
-  stop('Start with the key file: npm run live-settings -- "path/to/the-key-file.json"');
+  stop('Start with the key file from Firebase: npm run live-settings -- "path/to/the-key-file.json"');
 }
 if (!parseEnv(text).CRON_SECRET) set("CRON_SECRET", randomBytes(24).toString("hex"));
 writeFileSync(FILE, text, { mode: 0o600 });
@@ -71,6 +79,8 @@ writeFileSync(FILE, text, { mode: 0o600 });
 const values = parseEnv(text);
 const projectId = values.FIREBASE_PROJECT_ID;
 const results = [];
+const isOk = (...names) => names.every((name) => offline || results.some(([one, result]) => one === name && result === "ok"));
+let db;
 const check = async (name, work) => {
   try {
     results.push([name, (await work()) ?? "ok"]);
@@ -92,7 +102,8 @@ if (!offline) {
   let credential;
   if (projectId && clientEmail && privateKey) {
     credential = cert({ projectId, clientEmail, privateKey });
-    const db = getFirestore(initializeApp({ projectId, credential }));
+    const app = initializeApp({ projectId, credential });
+    db = getFirestore(app);
     db.settings({ preferRest: true });
     let reached = false;
     await check("Firebase key", async () => {
@@ -117,10 +128,29 @@ if (!offline) {
       if (reached) {
         await check("Database rules", async () => {
           // What a stranger gets. It must be a refusal.
-          const { status } = await ask(`https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents/settings/schedule`);
+          const stranger = () => ask(`https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents/settings/schedule`);
+          let { status } = await stranger();
+          if (opening && (status === 200 || status === 404)) {
+            // Customers' details must never be readable by others, so the rules go first
+            const { getSecurityRules } = await import("firebase-admin/security-rules");
+            await getSecurityRules(app).releaseFirestoreRulesetFromSource(readFileSync(resolve(project, "firestore.rules"), "utf8"));
+            for (let tries = 0; tries < 12 && status !== 403; tries++) {
+              await new Promise((done) => setTimeout(done, 5000));
+              ({ status } = await stranger());
+            }
+          }
           if (status === 200 || status === 404) return "OPEN TO EVERYONE. Publish the rules now (see README, Go live, step 2)";
           if (status !== 403) throw new Error(`answer ${status}`);
         });
+        if (opening) {
+          await check("Saving to the database", async () => {
+            const trial = db.collection("settings").doc("connection");
+            await trial.set({ at: new Date() });
+            const found = (await trial.get()).exists;
+            await trial.delete();
+            if (!found) return "a trial record was not found again";
+          });
+        }
         await check("Database indexes", async () => {
           try {
             await db.collection("messages").where("status", "==", "waiting").orderBy("nextAt").limit(1).get();
@@ -154,8 +184,45 @@ if (!offline) {
   });
 }
 
+/** The shop starts with cash on delivery, unless its settings have been saved before. */
+async function openShop() {
+  const shop = db.collection("settings").doc("shop");
+  const now = new Date();
+  if ((await shop.get()).exists) return "its settings were saved before and stay as they are. Look under Admin > Store and shop";
+  await shop.create({ values: { open: true, cod: true, codMost: null, deliveryFee: 0, freeFrom: null, everywhere: false }, by: "Set-up script", updatedAt: now });
+  await db.collection("activity").add({ at: now, uid: "script", name: "Set-up script", text: "Opened the shop with cash on delivery" });
+  return "takes orders, with cash on delivery and free delivery in Delhi NCR. Change this under Admin > Store and shop";
+}
+
+const said = [];
+if (opening) {
+  const safe = isOk("Firebase key", "Database", "Database rules", "Saving to the database");
+  const bookings = safe && isOk("Cloudinary");
+  const accounts = safe && isOk("Web API key", "Sign-in");
+  if (bookings) set("ENQUIRIES_OPEN", "true");
+  if (accounts) set("ACCOUNTS_OPEN", "true");
+  said.push(["Bookings", bookings ? "open. Each request is saved in Firestore, under enquiries and appointments" : "still closed. Finish what is marked TO DO"]);
+  said.push(["Accounts", accounts ? "open" : "still closed. Finish what is marked TO DO"]);
+  let shop = "still closed. It needs accounts";
+  if (accounts) shop = offline ? "not looked at" : await openShop().catch((error) => `could not be opened: ${String(error.message).split("\n")[0].slice(0, 200)}`);
+  said.push(["Shop", shop]);
+  if (safe) {
+    writeFileSync(FILE, text, { mode: 0o600 });
+    let local = existsSync(LOCAL) ? readFileSync(LOCAL, "utf8") : "# Written by npm run open-website. The website on this computer uses your REAL accounts. Never commit this file.\n";
+    for (const [, name, value] of text.matchAll(/^([A-Z][A-Z0-9_]*)=(.+?)\r?$/gm)) {
+      // Those two belong to the address customers use
+      if (name !== "NEXT_PUBLIC_SITE_URL" && name !== "SITE_INDEXABLE") local = withSetting(local, name, value);
+    }
+    writeFileSync(LOCAL, local, { mode: 0o600 });
+  }
+}
+
 console.log(`\nSaved in ${FILE}. It holds secrets: keep it on this computer.\n`);
 for (const [name, result] of results) console.log(`  ${result === "ok" ? "OK   " : "TO DO"}  ${name}${result === "ok" ? "" : `: ${result}`}`);
 const open = results.filter(([, result]) => result !== "ok").length;
-if (!offline) console.log(open ? `\n${open} left. Run "npm run live-settings" again when done.\n` : `\nAll good. Now paste the contents of ${FILE} into your host's environment variables.\n`);
+if (opening) {
+  console.log("");
+  for (const [name, state] of said) console.log(`  ${name}: ${state}.`);
+  console.log(`\nStop the website if it is running (Ctrl+C) and start it again: npm run dev\nFor the website your customers use, paste ${FILE} into your host's environment variables and redeploy.${open ? `\n${open} left. Run "npm run open-website" again when done.` : ""}\n`);
+} else if (!offline) console.log(open ? `\n${open} left. Run "npm run live-settings" again when done.\n` : `\nAll good. To open bookings, accounts and the shop: npm run open-website\n`);
 process.exit(open ? 1 : 0);

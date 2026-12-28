@@ -4,8 +4,12 @@ import stitching from "@/assets/film/stitching.webp";
 import bandhaniPink from "@/assets/photos/bandhani-pink.webp";
 import brideVeil from "@/assets/photos/bride-veil.webp";
 import brideWindow from "@/assets/photos/bride-window.webp";
+import cutting from "@/assets/photos/cutting.webp";
+import embroideryHands from "@/assets/photos/embroidery.webp";
 import fabricStack from "@/assets/photos/fabric-stack.webp";
 import fabricWall from "@/assets/photos/fabric-wall.webp";
+import silkPaisley from "@/assets/photos/silk-paisley.webp";
+import tapeHands from "@/assets/photos/tape-hands.webp";
 import veilRed from "@/assets/photos/veil-red.webp";
 import greyLehenga from "@/assets/products/grey-lehenga-front.webp";
 import blueSuit from "@/assets/products/blue-suit-front.webp";
@@ -51,7 +55,26 @@ export const categoryPhotos: Record<CategoryId, StackPhoto> = {
   "ethnic-wear": { image: blueSuit }, festive: { image: goldLehenga }, bridal: { image: lehengaRed }, girls: { image: bandhaniPink, position: "25% 50%" }, "new-arrivals": { image: lilacSuit },
 };
 
-export const featured = { title: "Featured pieces", text: "A small choice from the shop.", link: { label: "See the whole shop", href: "/shop" } };
+export const featured = { title: "Ready to wear", text: "Finished outfits. Choose your size, order online, and wear it.", link: { label: "Shop ready to wear", href: "/shop" } };
+
+export const ordering = {
+  title: "How to order",
+  steps: [
+    { title: "Choose your size", text: "Open a piece, pick the size and colour, and put it in your bag." },
+    { title: "Order online", text: "Sign in, tell us where to send it, and choose how you pay." },
+    { title: "Wear it", text: "We pack it and send it to you. You can follow it in your account." },
+  ],
+};
+
+/** The two ways to an outfit, side by side below the opening. The first shows pieces from the shop. */
+export const ways = {
+  title: "Two ways to wear AFSAIRA",
+  ready: { title: "Ready to wear", text: "Finished outfits. Choose your size, order online, and wear it.", link: { label: "Shop ready to wear", href: "/shop" } },
+  made: {
+    title: "Custom stitching", text: "Your fabric, your design. Meet us at the store or at home, and we stitch it for you.", link: { label: "Book custom stitching", href: "/custom-stitching" },
+    photos: [cutting, tapeHands, embroideryHands, silkPaisley],
+  },
+};
 
 export const bridal = {
   title: ["For the day", "you will remember"],

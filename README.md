@@ -22,6 +22,16 @@ This opens the whole website at http://localhost:3000 with an invented customer,
 
 Copy `.env.example` to `.env.local` to change settings. Never commit real keys.
 
+### Use your real Firebase and Cloudinary
+
+`npm run dev` knows nothing about `.env.live`, so bookings, accounts and the shop stay closed on your computer until you run this once in the project folder:
+
+```bash
+npm run open-website
+```
+
+It checks the accounts in `.env.live` (see [Go live](#go-live), step 4), publishes `firestore.rules` if strangers could read the database, saves and removes a trial record, and only then opens bookings and accounts. A shop whose settings were never saved is opened with cash on delivery and free delivery in Delhi NCR. It also writes `.env.local`, so start `npm run dev` again afterwards. From then on, what you book on your computer is saved in the real database.
+
 ## What the owner changes on the website itself
 
 No code is needed for these. Sign in and open `/admin`.
@@ -78,7 +88,7 @@ Every page is built from the same parts. To see them all, run `npm run dev` and 
 - `src/app`: pages.
 - `src/components/home`: one file per homepage section.
 - `src/components/three-d`: the turning gold logo (`emblem`), the floating photographs (`photo-stack`) and an order's progress (`stage-flow`) use CSS 3D, so they work without WebGL. `silk` is flowing cloth and `sequins` are the sequins drifting over the opening film, both in WebGL (React Three Fiber). They are fetched only when they are near the screen and the page has settled, stopped when it is out of sight and thrown away afterwards. Phones, slow devices, devices without a graphics card, and visitors who asked for less movement or data see a still picture of the silk and no sequins.
-- `src/lib/turning.ts`: pictures that go on by themselves, used by the gallery slideshow and the pieces in the opening. They wait while the mouse is on the picture in front.
+- `src/lib/turning.ts`: pictures that go on by themselves, used by the gallery slideshow and the pieces in the opening. They never wait for the mouse or a click. Only the button that keyboard users find stops them.
 - `src/components/shop/product-tile.tsx` with `.product-grid`: the one product card. Use both for every list of products, so that cards have the same size on all pages.
 - `data-tilt` on an element makes it lean towards the pointer (`src/components/motion/tilt-effects.tsx`).
 - `src/components/shop`, `src/lib/shop`: shop, bag, wishlist and checkout. The bag and the wishlist stay in the visitor's browser and hold no prices. `src/lib/server/shop.ts` prices every order itself and takes the pieces from the stock in one step, so the last one is sold once.
@@ -96,7 +106,7 @@ Every page is built from the same parts. To see them all, run `npm run dev` and 
 - `src/proxy.ts`: tells browsers which other websites our pages may use.
 - `src/lib/server/showcase.ts`: products and the gallery. Public pages are rebuilt after each change.
 - `firestore.rules`: no browser may read or write the database, staff included. Everything goes through the server. [docs/DATA-MODEL.md](docs/DATA-MODEL.md) lists every collection, its fields, and who may reach it.
-- `src/components/motion/film.tsx`: the films. A still picture shows first; the film is fetched after the page has loaded, plays only while it is on the screen, and stays a picture for visitors who prefer less movement or save data. Phones get a smaller, upright film. One pause button stops them all.
+- `src/components/motion/film.tsx`: the films. A still picture shows first; the film is fetched after the page has loaded, plays only while it is on the screen, and stays a picture for visitors who prefer less movement or save data. Phones get a smaller, upright film. While films run, the button that stops them shows itself only to people who use a keyboard.
 - **AFSAIRA's own campaign film**: upload it under Admin > Homepage. Or replace `public/videos/afsaira-fashion-campaign.mp4` (1920 × 1080), `afsaira-fashion-campaign-mobile.mp4` (720 × 1280) and their stills in `public/images`. Silent MP4 (H.264), 10 to 20 seconds, under about 7 MB and 3.5 MB. The films there now are stock and are marked "Sample film".
 - `src/styles/home.css`: the layout of the homepage, section by section.
 - `src/components/motion/scroll-effects.tsx`: every scroll effect, switched on with `data-*` attributes.
@@ -106,6 +116,8 @@ All pictures in `src/assets/photos` and `src/assets/products` are free stock pho
 ## Open the shop
 
 The shop takes orders only when all of this is true. Until then visitors can look, and the page says that nothing can be bought.
+
+Your pieces go online under Admin > Products: add a photograph, then its price, sizes and stock, and press "Put on the website".
 
 1. Accounts are open ([Go live](#go-live), steps 1 to 6), because an order belongs to an account.
 2. At least one product with a price, a size and counted stock is published under Products.
@@ -122,7 +134,7 @@ Follow steps 1 to 5 under [Go live](#go-live), then:
 
 1. Finish and publish the Privacy Policy (see below), because customers agree to it when they send the form.
 2. Fill in the store's address under Store and shop, and the times under Availability. A store visit cannot be confirmed without an address.
-3. Set `ENQUIRIES_OPEN=true` and deploy again. Send one test booking and check that it appears in `/admin`.
+3. Run `npm run open-website`, or set `ENQUIRIES_OPEN=true` yourself, and deploy again with the new settings. Send one test booking and check that it appears in `/admin`.
 
 How a booking goes: the customer chooses a visit to the store or a home appointment, a free day and time, the outfit and a design, and leaves name, mobile number and email. The time is held, but the appointment is **Pending** until staff confirm it. Staff can also propose another time, which counts once the customer accepts it. Statuses: Pending, Confirmed, Reschedule requested, Completed, Cancelled.
 
@@ -221,6 +233,12 @@ The website is now online, with the form, accounts and payments still closed and
 
    ```bash
    npm run live-settings
+   ```
+
+5. Open bookings, accounts and the shop. Before real customers come, the Privacy Policy has to be in force:
+
+   ```bash
+   npm run open-website
    ```
 
 ### 5. Give the keys to the website

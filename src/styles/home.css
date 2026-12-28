@@ -585,6 +585,116 @@
   opacity: 1;
 }
 
+/* Doors: two panels hinged at the outer edges, opening as they come into view. */
+.doors {
+  display: grid;
+  overflow: clip;
+  background: var(--color-espresso);
+  perspective: 1600px;
+}
+
+.door {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  min-height: 74svh;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.passing,
+.passing > div {
+  position: absolute;
+  inset: 0;
+}
+
+.passing {
+  z-index: -1;
+}
+
+.passing::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgb(20 12 10 / 0.94), rgb(20 12 10 / 0.74) 38%, rgb(20 12 10 / 0.1) 72%);
+}
+
+.passing > div {
+  opacity: 0;
+  transition: opacity 1200ms ease;
+}
+
+.passing > [data-on] {
+  opacity: 1;
+}
+
+.passing img {
+  object-position: 50% 12%;
+}
+
+.door:last-child .passing img {
+  object-position: 50% 62%;
+}
+
+.door-words {
+  width: 100%;
+  padding: 8rem var(--gutter) clamp(2rem, 5vw, 4.5rem);
+}
+
+.door-title {
+  font-size: clamp(2.75rem, 1rem + 4.3vw, 5.75rem);
+  line-height: 1;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .passing img {
+    transition: scale 1400ms var(--ease-out);
+  }
+
+  .door:hover .passing img {
+    scale: 1.04;
+  }
+}
+
+@media (width >= 64rem) {
+  .doors {
+    grid-template-columns: 1fr 1fr;
+    gap: 2px;
+  }
+
+  .door {
+    min-height: min(82svh, 54rem);
+  }
+
+  .door:last-child .door-words {
+    padding-left: clamp(2.5rem, 4vw, 5rem);
+  }
+}
+
+@media (width >= 64rem) and (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .door {
+      transform-origin: 0 50%;
+      animation: door linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 95%;
+    }
+
+    .door:last-child {
+      --swing: -58deg;
+      transform-origin: 100% 50%;
+    }
+  }
+}
+
+@keyframes door {
+  from {
+    transform: rotateY(var(--swing, 58deg));
+  }
+}
+
 /*
  * The slideshow. The designs stand in a half circle: --o is how far each one is
  * from the middle, and everything about its place follows from that.
@@ -620,7 +730,7 @@
   background: color-mix(in srgb, var(--page) calc(var(--far) * 26%), transparent);
 }
 
-.show-card:not([data-hold]) {
+.show-card:not([data-front]) {
   cursor: pointer;
 }
 
@@ -635,7 +745,7 @@
     transition: transform 6s var(--ease-out);
   }
 
-  .show-card[data-hold] img {
+  .show-card[data-front] img {
     transform: none;
   }
 }

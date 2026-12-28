@@ -3,6 +3,7 @@ import { Banner } from "@/components/home/banner";
 import { Bespoke } from "@/components/home/bespoke";
 import { Bridal } from "@/components/home/bridal";
 import { Craft } from "@/components/home/craft";
+import { Doors } from "@/components/home/doors";
 import { Featured } from "@/components/home/featured";
 import { Gallery } from "@/components/home/gallery";
 import { Hero } from "@/components/home/hero";
@@ -40,6 +41,7 @@ export default async function HomePage() {
       <Hero words={words} />
       <Ribbon />
       <Banner {...words.banner} />
+      <Doors />
       {words.sections.filter(({ on }) => on).map(({ id }) => {
         const Part = sections[id];
         return <Part key={id} />;

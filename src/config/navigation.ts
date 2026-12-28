@@ -6,7 +6,7 @@ export type NavLink = { label: string; href: string };
 export const stitchingLink = (garment: string, girl?: boolean) => `/custom-stitching?garment=${garment}${girl ? "&for=girl" : ""}`;
 
 export const mainNav: NavLink[] = [
-  { label: "Shop", href: "/shop" },
+  { label: "Ready to Wear", href: "/shop" },
   { label: "New In", href: "/shop/new-arrivals" },
   { label: "Bridal", href: "/shop/bridal" },
   { label: "Custom Stitching", href: "/custom-stitching" },
@@ -20,7 +20,7 @@ export const currentEntry = (pathname: string) =>
   mainNav.filter(({ href }) => pathname === href || pathname.startsWith(`${href}/`)).sort((a, b) => b.href.length - a.href.length)[0]?.href;
 
 export const shopNav: NavLink[] = [
-  { label: "The whole shop", href: "/shop" },
+  { label: "Everything", href: "/shop" },
   ...(["new-arrivals", "kurtis", "salwar-suits", "lehenga", "bridal", "girls"] as const).map((id) => ({ label: categories[id].name, href: `/shop/${id}` })),
 ];
 

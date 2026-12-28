@@ -85,8 +85,18 @@ export function Film({ src, still, sizes, first }: Props) {
     const element = video.current;
     if (!element) return;
     // A browser may refuse, for example to save battery. The still picture remains.
-    if (near && running) element.play().catch(() => {});
-    else element.pause();
+    if (!near || !running) return element.pause();
+    const play = () => {
+      if (element.paused && !document.hidden) element.play().catch(() => {});
+    };
+    play();
+    // Browsers stop films by themselves, for example in a tab that is not looked at
+    element.addEventListener("pause", play);
+    document.addEventListener("visibilitychange", play);
+    return () => {
+      element.removeEventListener("pause", play);
+      document.removeEventListener("visibilitychange", play);
+    };
   }, [near, running, wanted, file]);
 
   const common = { alt: still.alt, sizes, quality: 75 };
@@ -107,11 +117,14 @@ export function Film({ src, still, sizes, first }: Props) {
   );
 }
 
-/** Stops or starts every film on the website. */
+/**
+ * Stops or starts every film on the website. While they run it is there for the
+ * keyboard only; where they do not start by themselves, everybody sees it.
+ */
 export function FilmButton({ className = "" }: { className?: string }) {
   const running = useFilms();
   return (
-    <IconButton label={running ? "Pause the film" : "Play the film"} className={className} onClick={() => setFilms(!running)}>
+    <IconButton label={running ? "Pause the film" : "Play the film"} className={`${className} ${running ? "keys-only" : ""}`} onClick={() => setFilms(!running)}>
       {running ? <PauseIcon /> : <PlayIcon />}
     </IconButton>
   );

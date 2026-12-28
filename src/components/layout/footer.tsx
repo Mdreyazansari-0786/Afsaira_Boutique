@@ -34,7 +34,7 @@ export function Footer() {
             <Emblem width={240} alt={site.fullName} />
           </div>
         </div>
-        <LinkColumn title="Shop" links={shopNav} />
+        <LinkColumn title="Ready to Wear" links={shopNav} />
         <LinkColumn title="Explore" links={exploreNav} />
         <LinkColumn title="Policies" links={policyNav} />
         <div className="space-y-10">

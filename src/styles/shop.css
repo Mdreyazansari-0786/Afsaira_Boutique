@@ -322,6 +322,59 @@
   gap: clamp(0.75rem, 0.3rem + 1.6vw, 1.75rem);
 }
 
+/* A photograph in the places that a short choice of pieces leaves open */
+.filler {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  overflow: hidden;
+  isolation: isolate;
+  grid-column: span var(--span);
+  --span: max(1, var(--two));
+}
+
+.filler img {
+  z-index: -2;
+}
+
+.filler::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: linear-gradient(to top, rgb(20 12 10 / 0.9), rgb(20 12 10 / 0.6) 40%, transparent 85%);
+}
+
+.filler-words {
+  padding: clamp(0.875rem, 0.6rem + 0.7vw, 1.5rem);
+}
+
+@media (width < 48rem) {
+  .filler[data-two="false"] {
+    display: none;
+  }
+}
+
+@media (48rem <= width < 64rem) {
+  .filler {
+    --span: max(1, var(--three));
+  }
+
+  .filler[data-three="false"] {
+    display: none;
+  }
+}
+
+@media (width >= 64rem) {
+  .filler {
+    --span: max(1, var(--four));
+  }
+
+  .filler[data-four="false"] {
+    display: none;
+  }
+}
+
 @media (width >= 48rem) {
   .product-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
