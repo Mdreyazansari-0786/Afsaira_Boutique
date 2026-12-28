@@ -7,7 +7,7 @@ import { Journey } from "./journey";
 /** The appointment: four steps on champagne satin, and three ways to begin. */
 export function Bespoke() {
   return (
-    <section className="on-silk relative isolate">
+    <section className="on-blush relative isolate">
       <Cloth kind="satin" />
       <div className="wrap py-section">
         <div className="spread items-end">

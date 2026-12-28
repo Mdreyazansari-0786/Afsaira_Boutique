@@ -59,7 +59,7 @@ export function AdminNav({ groups, name, role }: { groups: Groups; name: string;
   );
 
   return (
-    <header className="on-aubergine border-line lg:sticky lg:border-r lg:top-0 lg:h-dvh lg:overflow-y-auto">
+    <header className="on-wine border-line lg:sticky lg:border-r lg:top-0 lg:h-dvh lg:overflow-y-auto">
       <div className="flex h-18 items-center justify-between px-5 lg:h-auto lg:px-7 lg:pt-5">
         <Link href="/admin" data-emblem aria-label="AFSAIRA admin, overview" className="flex items-center gap-3 font-serif text-xl tracking-[0.12em]">
           <span className="w-14 lg:w-22"><Emblem width={92} eager /></span>

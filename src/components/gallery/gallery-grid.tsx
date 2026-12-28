@@ -88,7 +88,7 @@ export function GalleryGrid({ items }: { items: GalleryItem[] }) {
           if (event.key === "ArrowRight") move(1);
           if (event.key === "ArrowLeft") move(-1);
         }}
-        className="on-aubergine lightbox m-0 h-dvh max-h-none w-screen max-w-none"
+        className="on-wine lightbox m-0 h-dvh max-h-none w-screen max-w-none"
       >
         {current && (
           <div className="flex h-full flex-col">

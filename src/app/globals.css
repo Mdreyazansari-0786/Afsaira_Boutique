@@ -47,7 +47,7 @@
   }
 
   ::selection {
-    background: var(--color-aubergine);
+    background: var(--color-wine);
     color: var(--color-ivory);
   }
 }

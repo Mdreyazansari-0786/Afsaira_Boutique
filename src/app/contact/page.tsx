@@ -32,7 +32,7 @@ export default function ContactPage() {
         </div>
       </SplitPage>
 
-      <Section tone="silk" className="grid items-center gap-x-column gap-y-12 lg:grid-cols-12">
+      <Section tone="blush" className="grid items-center gap-x-column gap-y-12 lg:grid-cols-12">
         <div className="lg:col-span-5">
           <PhotoFrame photo={contact.tellPhoto.image} alt={contact.tellPhoto.alt} position={contact.tellPhoto.position} sizes="(min-width: 64rem) 38vw, 100vw" turn="left" />
         </div>

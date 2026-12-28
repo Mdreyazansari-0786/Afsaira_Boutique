@@ -48,7 +48,7 @@ Missing contact details show as "To be added" until they are filled in. So do yo
 
 Every page is built from the same parts. To see them all, run `npm run dev` and open <http://localhost:3000/design-system>. That page does not exist on the live website.
 
-- **Colours**: `src/styles/tokens.css` holds the brand colours and what each is used for in the Light Beige theme (the default), the Dark theme and the aubergine and silk bands. The balance is about 65% ivory and silk, 25% aubergine and charcoal, 10% gold and rose. Gold is for lines and large ornament, never for small text on a light background. `src/config/palette.ts` repeats the brand colours for emails and the payment window.
+- **Colours**: `src/styles/tokens.css` holds the brand colours and what each is used for in the Light Blush theme (the default), the Dark theme and the wine and blush bands. The balance is about 65% ivory and blush, 25% wine and garnet, 10% gold and rose. Gold is for lines and large ornament, never for small text on a light background. `src/config/palette.ts` repeats the brand colours for emails and the payment window.
 - **Type**: Cormorant Garamond for headings (`display-1`, `display-2`, `display-3`), Manrope for everything else (`lead`, `caption`).
 - **Space**: `py-section`, `py-band`, `pt-page`, `mt-head` and `gap-x-column` grow smoothly from phone to wide screen. `wrap` sets the edges of the page.
 - **Parts**, in `src/components/ui`: `Button`, `ButtonLink`, `TextLink`, `TextButton`, `IconButton`, `Badge`, `Notice`, `Section`, `SectionHeading`, `PageHeading`, `PhotoFrame`, `PhotoCard`, `FramedCard`, `EmptyState`, `Waiting`, `Field`, `SelectField`, `Checkbox` and `ChoiceCard`. Their look is in `src/styles/components.css`.

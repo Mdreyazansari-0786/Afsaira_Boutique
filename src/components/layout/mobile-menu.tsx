@@ -58,7 +58,7 @@ export function MobileMenu({ isCurrent }: { isCurrent: (href: string) => boolean
         onClose={() => setOpen(false)}
         className="menu m-0 h-dvh max-h-none w-screen max-w-none overflow-hidden bg-transparent backdrop:bg-transparent"
       >
-        <div className="menu-panel on-aubergine flex h-full flex-col overflow-y-auto">
+        <div className="menu-panel on-wine flex h-full flex-col overflow-y-auto">
           <div className="wrap flex h-18 shrink-0 items-center justify-between">
             <Wordmark onClick={() => setOpen(false)} />
             <IconButton label="Close menu" onClick={() => setOpen(false)} className="-mr-2.5">

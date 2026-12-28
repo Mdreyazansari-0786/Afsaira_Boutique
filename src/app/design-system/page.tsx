@@ -16,7 +16,7 @@ import { TextButton, TextLink } from "@/components/ui/text-link";
 
 export const metadata: Metadata = { title: "Design system", robots: { index: false } };
 
-const brand = [["Midnight Aubergine", "bg-aubergine"], ["Porcelain Ivory", "bg-ivory"], ["Antique Gold", "bg-gold"], ["Dusty Rose", "bg-rose"], ["Champagne Silk", "bg-silk"], ["Warm Charcoal", "bg-charcoal"], ["White", "bg-white"]];
+const brand = [["Royal Wine", "bg-wine"], ["Petal Ivory", "bg-ivory"], ["Antique Gold", "bg-gold"], ["Soft Rose", "bg-rose"], ["Blush", "bg-blush"], ["Garnet Brown", "bg-garnet"], ["White", "bg-white"]];
 const roles = [
   ["Page", "bg-page"], ["Surface", "bg-surface"], ["Ink", "bg-ink"], ["Muted text", "bg-muted"],
   ["Accent", "bg-accent"], ["On accent", "bg-on-accent"], ["Line", "bg-line"], ["Problem", "bg-problem"],
@@ -65,7 +65,7 @@ export default function DesignSystemPage() {
         </div>
       </Section>
 
-      <Section tone="aubergine" space="band">
+      <Section tone="wine" space="band">
         <SectionHeading title="Buttons and links" />
         <div className="mt-head flex flex-wrap items-center gap-x-7 gap-y-5">
           <ButtonLink href="/custom-stitching">Main step</ButtonLink>
@@ -95,7 +95,7 @@ export default function DesignSystemPage() {
         <FormSample />
       </Section>
 
-      <Section tone="silk" space="band">
+      <Section tone="blush" space="band">
         <SectionHeading title="Space" />
         <ul className="mt-head grid gap-6">
           {spaces.map(([name, width]) => (

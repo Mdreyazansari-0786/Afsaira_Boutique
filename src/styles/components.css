@@ -76,7 +76,7 @@
 
   @media (hover: hover) and (pointer: fine) {
     .btn:not(:disabled):hover {
-      color: var(--color-aubergine);
+      color: var(--color-wine);
     }
 
     .btn:not(:disabled):hover::before {
@@ -167,7 +167,7 @@
   .badge-solid {
     padding: 0.625rem 1rem;
     border: 0;
-    background: var(--color-aubergine);
+    background: var(--color-wine);
     color: var(--color-ivory);
     font-size: 1.0625rem;
     font-weight: 500;

@@ -4,18 +4,18 @@
  * contain colours of their own. The same brand colours, for places that CSS cannot
  * reach (emails, the payment window), are in src/config/palette.ts.
  *
- * The balance: about 65% ivory and silk, 25% aubergine and charcoal, 10% gold and rose.
+ * The balance: about 65% ivory and blush, 25% wine and garnet, 10% gold and rose.
  */
 
-/* 1. Brand colours: Midnight Aubergine, Porcelain Ivory, Antique Gold, Dusty Rose,
-   Champagne Silk, Warm Charcoal */
+/* 1. Brand colours: Royal Wine, Petal Ivory, Antique Gold, Soft Rose,
+   Blush, Garnet Brown */
 @theme {
-  --color-aubergine: #241820;
-  --color-ivory: #f9f5ef;
+  --color-wine: #45121f;
+  --color-ivory: #fcf6f3;
   --color-gold: #b89a65;
-  --color-rose: #d9c2bf;
-  --color-silk: #eee5da;
-  --color-charcoal: #32282d;
+  --color-rose: #e6c8c3;
+  --color-blush: #f3e1dc;
+  --color-garnet: #3a2126;
   --color-white: #ffffff;
 
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
@@ -50,18 +50,18 @@
 :root {
   color-scheme: light;
   --page: var(--color-ivory);
-  --ink: var(--color-charcoal);
-  --muted: #6a5b61;
-  --accent: var(--color-aubergine);
+  --ink: var(--color-garnet);
+  --muted: #74555a;
+  --accent: var(--color-wine);
   --on-accent: var(--color-ivory);
-  --line: #dccfc3;
+  --line: #e6d3cd;
   --field: var(--color-white);
-  --field-line: #8c7b7f;
-  --problem: #a11d2b;
+  --field-line: #957479;
+  --problem: #b3141f;
 
-  /* Shadows are plum, never grey */
-  --shadow: rgb(36 24 32 / 0.38);
-  --shadow-soft: rgb(36 24 32 / 0.18);
+  /* Shadows are wine, never grey */
+  --shadow: rgb(69 18 31 / 0.38);
+  --shadow-soft: rgb(69 18 31 / 0.18);
   --shadow-lift: 0 1.5rem 3rem -1.25rem var(--shadow);
   /* Light passing over the emblem, and over a photograph */
   --gleam: rgb(255 246 214 / 0.85);
@@ -86,57 +86,57 @@
 /* 4. Dark: the lights go down in the same house */
 [data-theme="dark"] {
   color-scheme: dark;
-  --page: var(--color-aubergine);
+  --page: #260a12;
   --ink: var(--color-ivory);
-  --muted: #cfbcbb;
-  --accent: #c9ad7a;
-  --on-accent: var(--color-aubergine);
-  --line: #4a3841;
-  --field: #2f212a;
-  --field-line: #957f88;
+  --muted: #dcbfbc;
+  --accent: #d4b982;
+  --on-accent: #260a12;
+  --line: #55242f;
+  --field: #34111b;
+  --field-line: #a27b81;
   --problem: #ffaea6;
-  --shadow: rgb(10 6 9 / 0.6);
-  --shadow-soft: rgb(10 6 9 / 0.4);
+  --shadow: rgb(10 2 5 / 0.6);
+  --shadow-soft: rgb(10 2 5 / 0.4);
   --weave: 0.07;
 }
 
-/* 5. Bands. Aubergine is the house's evening room, silk its fitting room. */
-@utility on-aubergine {
-  --page: var(--color-aubergine);
+/* 5. Bands. Wine is the house's evening room, blush its fitting room. */
+@utility on-wine {
+  --page: var(--color-wine);
   --ink: var(--color-ivory);
   --muted: var(--color-rose);
-  --accent: #c9ad7a;
-  --on-accent: var(--color-aubergine);
-  --line: #4a3841;
+  --accent: #d4b982;
+  --on-accent: var(--color-wine);
+  --line: #6a3340;
   background-color: var(--page);
   color: var(--ink);
 
   [data-theme="dark"] & {
-    --page: #1a1117;
-    --line: #40303a;
+    --page: #3b101b;
+    --line: #63303c;
   }
 }
 
-@utility on-silk {
-  --page: var(--color-silk);
-  --line: #d3c3b4;
+@utility on-blush {
+  --page: var(--color-blush);
+  --line: #dcc0b9;
   background-color: var(--page);
   color: var(--ink);
 
   [data-theme="dark"] & {
-    --page: #2f212a;
-    --line: #57434d;
+    --page: #34111b;
+    --line: #5f2c38;
   }
 }
 
 /* Over film and dark photographs: colours only, the picture is the background */
 @utility on-photo {
-  --page: #150d12;
+  --page: #22080f;
   --ink: var(--color-ivory);
-  --muted: #e2d0cd;
+  --muted: #ecd5d0;
   --accent: var(--color-ivory);
-  --on-accent: var(--color-aubergine);
-  --line: #4a3841;
+  --on-accent: var(--color-wine);
+  --line: #6a3340;
   color: var(--ink);
 }
 

@@ -11,7 +11,7 @@ import { CraftThread } from "./craft-thread";
  */
 export function Craft() {
   return (
-    <section data-dark className="on-aubergine relative">
+    <section data-dark className="on-wine relative">
       <div className="relative isolate overflow-hidden">
         <Cloth kind="silk" />
         <div className="wrap spread items-end py-section">

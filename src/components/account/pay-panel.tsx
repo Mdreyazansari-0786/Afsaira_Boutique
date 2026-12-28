@@ -80,7 +80,7 @@ export function PayPanel({ order, amount, title, text, button, test, checking }:
       let answered = false;
       new Razorpay({
         key: checkout.key, order_id: checkout.order, amount: checkout.amount, currency: "INR", name: checkout.name, description: checkout.description, image: checkout.image,
-        prefill: checkout.prefill, theme: { color: palette.aubergine }, modal: { confirm_close: true, ondismiss: () => !answered && void ask({ order }) },
+        prefill: checkout.prefill, theme: { color: palette.wine }, modal: { confirm_close: true, ondismiss: () => !answered && void ask({ order }) },
         handler: (answer: Answer) => {
           answered = true;
           void ask({ checkout: answer.razorpay_order_id, payment: answer.razorpay_payment_id, signature: answer.razorpay_signature });

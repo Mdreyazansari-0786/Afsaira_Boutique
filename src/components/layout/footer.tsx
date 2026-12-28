@@ -26,7 +26,7 @@ function LinkColumn({ title, links }: { title: string; links: NavLink[] }) {
 
 export function Footer() {
   return (
-    <footer data-dark className="site-foot on-aubergine relative isolate overflow-hidden">
+    <footer data-dark className="site-foot on-wine relative isolate overflow-hidden">
       <Cloth kind="silk" />
       <div className="wrap grid gap-x-column gap-y-14 pt-section pb-band md:grid-cols-2 lg:grid-cols-[1.1fr_1fr_1fr_1.3fr]">
         <div>

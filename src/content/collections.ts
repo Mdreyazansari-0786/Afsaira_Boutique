@@ -31,7 +31,7 @@ export type CollectionSection = {
   text: string;
   /** "cards" shows a photograph for each garment, "list" their names beside one large photograph. */
   layout: "cards" | "list";
-  tone?: "page" | "silk" | "aubergine";
+  tone?: "page" | "blush" | "wine";
   /** The large photograph of the chapter. */
   feature: Picture;
   garments: GarmentId[];
@@ -82,7 +82,7 @@ export const womenCollection: Collection = {
       title: "Festive Collection",
       text: "Colour and embroidery for the days you dress up. Bring a picture and we will work from it.",
       layout: "cards",
-      tone: "silk",
+      tone: "blush",
       feature: { image: lehengaTwirl, alt: "Woman turning in a red and gold lehenga on a tree-lined path", position: "50% 75%" },
       garments: ["lehenga", "suit", "salwar-suit", "gown"],
       photos: {
@@ -97,7 +97,7 @@ export const womenCollection: Collection = {
       title: "Bridal & Occasion Wear",
       text: "For the wedding and every day around it. Tell us your date first, so we can plan the work backwards from it.",
       layout: "list",
-      tone: "aubergine",
+      tone: "wine",
       feature: { image: heroLehenga, alt: "Bride in a red velvet blouse and lehenga with a gold dupatta", position: "50% 30%" },
       garments: ["lehenga", "blouse", "gown"],
       photos: {
@@ -136,7 +136,7 @@ export const girlsCollection: Collection = {
       title: "For every day",
       text: "Simple shapes in the fabric you choose.",
       layout: "list",
-      tone: "silk",
+      tone: "blush",
       feature: { image: fabricStack, alt: "Stack of folded printed fabrics", caption: "Fabric idea: printed cotton" },
       garments: ["kurti", "suit", "palazzo"],
       photos: {
