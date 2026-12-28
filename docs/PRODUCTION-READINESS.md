@@ -62,14 +62,14 @@ The website's own code passed its checks. What is missing lies mostly outside th
 
 | Page | Performance | Accessibility | Best practices | Main content visible | Layout shift |
 |---|---|---|---|---|---|
-| Home | 92 to 94 | 100 | 100 | 0.9 to 1.0 s | 0 |
-| Shop | 86 | 100 | 100 | 3.7 s | 0 |
+| Home | 85 | 100 | 100 | 3.5 s | 0 |
+| Shop | 82 to 87 | 100 | 100 | 3.4 to 4.2 s | 0 |
 | Product | 82 to 87 | 100 | 100 | 3.6 to 4.1 s | 0 |
 | Custom stitching | 92 to 93 | 100 | 100 | 2.8 to 3.1 s | 0 |
-| Gallery | 90 to 94 | 100 | 100 | 2.9 to 3.2 s | 0 |
+| Gallery | 76 to 80 | 100 | 100 | 4.7 to 5.3 s | 0 |
 | About | 84 | 100 | 100 | 3.6 s | 0 |
 
-These seconds are calculated. With the connection and processor really slowed down, the main content stood after 3.3 seconds on Home, 2.5 on Shop (before a last improvement) and About, and 2.3 on a product, with scores from 69 to 87. Google calls 2.5 seconds good. On a desktop, Home and Shop score 99. This computer has no graphics card, so the 3D silk was not part of these figures and has not been seen on a real one. The search score is lower only because search engines are kept out for now. Measure again on the real address, on a real phone.
+These seconds are calculated. With the connection and processor really slowed down, the main content stood after 3.3 seconds on Home, 2.5 on Shop (before a last improvement) and About, and 2.3 on a product, with scores from 69 to 87 (measured before the homepage and gallery got their new moving parts). Google calls 2.5 seconds good. On a desktop, Home scores 95. This computer has no graphics card, so the 3D silk and sequins were not part of these figures and have not been seen on a real one. The search score is lower only because search engines are kept out for now. Measure again on the real address, on a real phone.
 
 **Runs.**
 

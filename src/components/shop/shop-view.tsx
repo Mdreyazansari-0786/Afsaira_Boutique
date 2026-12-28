@@ -75,9 +75,9 @@ function Body({ products, category, choices, change }: Props & { choices: Choice
       </p>
 
       {shown.length > 0 ? (
-        <ul className="shop-grid">
+        <ul className="product-grid product-grid-enter mt-6">
           {shown.map((product, i) => (
-            <li key={product.id}><ProductTile product={product} level="h2" eager={i < 2} sizes="(min-width: 64rem) 30vw, 47vw" style={{ "--i": i % 6 } as React.CSSProperties} /></li>
+            <li key={product.id} style={{ "--i": Math.min(i, 8) } as React.CSSProperties}><ProductTile product={product} level="h2" eager={i < 2} /></li>
           ))}
         </ul>
       ) : (

@@ -6,6 +6,7 @@ import { Craft } from "@/components/home/craft";
 import { Featured } from "@/components/home/featured";
 import { Gallery } from "@/components/home/gallery";
 import { Hero } from "@/components/home/hero";
+import { Ribbon } from "@/components/home/ribbon";
 import { Runway } from "@/components/home/runway";
 import { Testimonials } from "@/components/home/testimonials";
 import { StructuredData } from "@/components/ui/structured-data";
@@ -37,6 +38,7 @@ export default async function HomePage() {
   return (
     <>
       <Hero words={words} />
+      <Ribbon />
       <Banner {...words.banner} />
       {words.sections.filter(({ on }) => on).map(({ id }) => {
         const Part = sections[id];

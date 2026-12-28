@@ -13,9 +13,8 @@ export function Price({ product, className = "" }: { product: Product; className
   );
 }
 
-/** Says something only where it matters: that a piece is a sample, sold out, on sale or new. */
+/** Says something only where it matters: that a piece is sold out, on sale or new. */
 export function Mark({ product }: { product: Product }) {
-  const state = availability(product);
-  const word = state === "sample" || state === "sold-out" ? availabilityWords[state] : product.salePrice !== null ? "Sale" : product.isNew ? "New" : null;
+  const word = availability(product) === "sold-out" ? availabilityWords["sold-out"] : product.salePrice !== null ? "Sale" : product.isNew ? "New" : null;
   return word && <span className="mark">{word}</span>;
 }

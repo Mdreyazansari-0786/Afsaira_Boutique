@@ -6,11 +6,18 @@
 
 /* One piece */
 .tile {
-  position: relative;
-  display: block;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: var(--card);
+  box-shadow: 0 0 0 1px var(--line);
+  transform-style: preserve-3d;
+  transition: transform 350ms var(--ease-out), box-shadow 350ms ease;
 }
 
 .tile-photo {
+  position: relative;
+  aspect-ratio: 3 / 4;
   overflow: hidden;
   background: var(--studio);
 }
@@ -25,39 +32,155 @@
   transform: scale(1.05);
 }
 
+/* A gold thread is drawn around the photograph */
+.tile-photo::after {
+  content: "";
+  position: absolute;
+  inset: 0.625rem;
+  border: 1px solid var(--color-champagne);
+  clip-path: inset(0 100% 100% 0);
+  pointer-events: none;
+  transition: clip-path 600ms var(--ease-out);
+}
+
+.tile-look {
+  position: absolute;
+  z-index: 1;
+  inset: auto 0.625rem 0.625rem;
+  padding: 0.8rem 1rem;
+  background: var(--color-champagne);
+  color: var(--color-espresso);
+  font-size: 0.875rem;
+  font-weight: 500;
+  text-align: center;
+  opacity: 0;
+  transform: translateY(60%);
+  transition: opacity 200ms ease, transform 300ms var(--ease-out);
+}
+
+.tile-words {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: clamp(0.875rem, 0.6rem + 0.7vw, 1.25rem);
+}
+
+.tile-kind {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Two lines are kept where a name may need them, so that all cards end at the same height */
+.tile-name {
+  display: -webkit-box;
+  overflow: hidden;
+  min-height: 2.3em;
+  margin-top: 0.25rem;
+  font-size: clamp(1.25rem, 1.12rem + 0.55vw, 1.625rem);
+  line-height: 1.15;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.tile-price {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: auto;
+  padding-top: 0.75rem;
+  font-size: 0.875rem;
+}
+
+.tile-colours {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.tile-colours i {
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--line);
+}
+
+.tile-arrow {
+  margin-left: auto;
+  color: var(--accent);
+  transition: transform 300ms var(--ease-out);
+}
+
+.tile-wish {
+  position: absolute;
+  z-index: 2;
+  top: 0.75rem;
+  right: 0.75rem;
+  background: color-mix(in srgb, var(--color-ivory) 90%, transparent);
+  color: var(--color-espresso);
+  border-radius: 50%;
+}
+
+.tile-wish[aria-pressed="true"] {
+  color: var(--color-wine);
+}
+
+@media (width < 48rem) {
+  .tile-arrow {
+    display: none;
+  }
+
+  .tile-words {
+    padding: 0.75rem;
+  }
+
+  .tile-name {
+    font-size: 1.125rem;
+  }
+}
+
 @media (hover: hover) and (pointer: fine) {
+  /* The words and the heart stand in front of the photograph */
+  .tile-words {
+    transform: translateZ(26px);
+  }
+
+  .tile-wish {
+    transform: translateZ(44px);
+  }
+
+  .tile:hover {
+    --lift: -8px;
+    box-shadow: 0 0 0 1px var(--color-gold), 0 2.25rem 3rem -1.5rem var(--shadow);
+  }
+
   .tile:hover .tile-front {
-    transform: scale(1.03);
+    transform: scale(1.04);
   }
 
   .tile:hover .tile-next {
     opacity: 1;
     transform: none;
   }
+
+  .tile:hover .tile-photo::after {
+    clip-path: inset(0);
+  }
+
+  .tile:hover .tile-look {
+    opacity: 1;
+    transform: none;
+  }
+
+  .tile:hover .tile-arrow {
+    transform: translateX(5px);
+  }
 }
 
 .tile:focus-within .tile-next {
   opacity: 1;
   transform: none;
-}
-
-.tile-words {
-  padding-top: 1rem;
-  padding-right: 2.5rem;
-}
-
-.tile-name {
-  font-size: clamp(1.25rem, 1.12rem + 0.55vw, 1.625rem);
-  line-height: 1.15;
-}
-
-.tile-wish {
-  position: absolute;
-  z-index: 2;
-  right: -0.625rem;
-  bottom: 0;
-  top: auto;
-  margin-bottom: 0.125rem;
 }
 
 .mark {
@@ -192,38 +315,38 @@
   cursor: pointer;
 }
 
-.shop-grid {
+/* Every list of products uses this, so a card has one size on all pages */
+.product-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 2.75rem clamp(1rem, 0.4rem + 2.2vw, 2.5rem);
-  margin-top: 1.75rem;
+  gap: clamp(0.75rem, 0.3rem + 1.6vw, 1.75rem);
 }
 
-@media (width < 40rem) {
-  .shop-grid .tile-words {
-    padding-right: 2rem;
+@media (width >= 48rem) {
+  .product-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  /* Only full rows on the homepage */
+  .product-grid-full:not(:has(> li:nth-child(9))) > li:nth-child(n + 7) {
+    display: none;
   }
 }
 
 @media (width >= 64rem) {
-  .shop-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    row-gap: 4.5rem;
+  .product-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
-  /* The middle column hangs lower, so rows never read as a table */
-  .shop-grid > li:nth-child(3n + 2) {
-    translate: 0 3.5rem;
-  }
-
-  .shop-grid:has(> li:nth-child(2)) {
-    padding-bottom: 3.5rem;
+  .product-grid-full:not(:has(> li:nth-child(9))) > li:nth-child(n + 7) {
+    display: block;
   }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .shop-grid > li {
-    animation: piece-in 640ms var(--ease-out) backwards;
+  .product-grid-enter > li {
+    transform-origin: 50% 100%;
+    animation: piece-in 720ms var(--ease-out) backwards;
     animation-delay: calc(var(--i, 0) * 60ms);
   }
 }
@@ -231,7 +354,7 @@
 @keyframes piece-in {
   from {
     opacity: 0;
-    transform: translateY(18px);
+    transform: perspective(1000px) translateY(48px) rotateX(-22deg);
   }
 }
 

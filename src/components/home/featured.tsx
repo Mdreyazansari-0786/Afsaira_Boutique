@@ -1,31 +1,28 @@
 import { ProductTile } from "@/components/shop/product-tile";
-import { TextLink } from "@/components/ui/text-link";
+import { ButtonLink } from "@/components/ui/button";
 import { featured, sampleNote } from "@/content/home";
 import { productsForVisitors } from "@/lib/server/showcase";
 
-/** Three or six pieces that staff marked as featured: one large with two beside it, and then the other way round. */
-export async function Featured() {
+/** Pieces that staff marked as featured come first, and others fill the rows, so that no place stays empty. */
+export async function featuredProducts() {
   const all = await productsForVisitors();
-  const marked = all.filter((product) => product.featured);
-  const pieces = marked.length ? marked : all;
-  const [first, ...rest] = pieces.slice(0, pieces.length < 6 ? 3 : 6);
-  if (!first) return null;
+  const inOrder = [...all.filter((product) => product.featured), ...all.filter((product) => !product.featured)];
+  return inOrder.slice(0, inOrder.length < 8 ? Math.max(4, inOrder.length - (inOrder.length % 4)) : 8);
+}
+
+export async function Featured() {
+  const pieces = await featuredProducts();
+  if (!pieces.length) return null;
   return (
-    <section className="wrap py-section">
-      <div className="featured">
-        <div data-reveal className="featured-lead"><ProductTile product={first} sizes="(min-width: 64rem) 46vw, 92vw" shape="aspect-4/5" /></div>
-        <div className="featured-words">
-          <h2 data-lines className="display-2">{featured.title}</h2>
-          <p data-reveal className="text-muted lead mt-4 max-w-[30ch]">{featured.text}</p>
-          <TextLink href={featured.link.href} className="mt-3">{featured.link.label}</TextLink>
-        </div>
-        {rest.map((product, i) => (
-          <div key={product.id} data-reveal className={i === 4 ? "featured-last" : "featured-piece"}>
-            <ProductTile product={product} sizes={i === 4 ? "(min-width: 64rem) 46vw, 92vw" : "(min-width: 64rem) 23vw, 46vw"} shape={i === 4 ? "aspect-4/5" : undefined} />
-          </div>
-        ))}
+    <section className="wrap pb-band">
+      <div className="mb-10 flex flex-wrap items-end justify-between gap-x-column gap-y-5">
+        <h2 data-lines className="display-2">{featured.title}</h2>
+        <ButtonLink href={featured.link.href} variant="outline">{featured.link.label}</ButtonLink>
       </div>
-      {first.sample && <p className="text-muted caption mt-12">{sampleNote}</p>}
+      <ul className="product-grid product-grid-full">
+        {pieces.map((product) => <li key={product.id} data-reveal="deal"><ProductTile product={product} /></li>)}
+      </ul>
+      {pieces.some((product) => product.sample) && <p className="text-muted caption mt-8">{sampleNote}</p>}
     </section>
   );
 }

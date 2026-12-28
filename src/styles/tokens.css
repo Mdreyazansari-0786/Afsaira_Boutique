@@ -63,6 +63,8 @@
   --problem: #b3141f;
   /* The wall behind a product photograph */
   --studio: #ebe3d5;
+  /* A product card */
+  --card: #fffdf9;
 
   /* Shadows are brown, never grey */
   --shadow: rgb(33 25 22 / 0.4);
@@ -101,6 +103,7 @@
   --field-line: #94806f;
   --problem: #ffaea6;
   --studio: #2c211c;
+  --card: #251b17;
   --shadow: rgb(6 3 2 / 0.6);
   --shadow-soft: rgb(6 3 2 / 0.4);
   --weave: 0.07;

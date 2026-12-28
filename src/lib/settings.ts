@@ -103,7 +103,7 @@ export const startingSettings: Omit<Settings, "store"> = {
     banner: { on: false, text: "", label: "", href: null },
     sections: sectionIds.map((id) => ({ id, on: true })),
   },
-  gallery: { rotate: true, seconds: 5 },
+  gallery: { rotate: true, seconds: 4 },
   notifications: { off: [] },
 };
 

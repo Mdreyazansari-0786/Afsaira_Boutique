@@ -1,12 +1,11 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ButtonLink } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Badge } from "@/components/ui/badge";
 import { TextButton } from "@/components/ui/text-link";
 import { IconButton } from "@/components/ui/icon-button";
-import { ArrowIcon } from "@/components/ui/icons";
+import { ArrowIcon, PauseIcon, PlayIcon } from "@/components/ui/icons";
 import { Photo } from "@/components/ui/photo";
 import type { GalleryItem } from "@/content/gallery";
 import { galleryCategories, galleryCategoryIds, type GalleryCategory } from "@/content/gallery-occasions";
@@ -14,17 +13,29 @@ import { bookingWith } from "./slideshow";
 
 type Filter = GalleryCategory | "All";
 
+/** Which pictures are shown large: just as many as make every row of the wall full. */
+const bigOnes = (count: number) => (count < 4 ? [] : (count < 10 ? [0, 1, 2] : [0, 7, 10]).slice(0, count % 4));
+
 /** Filterable pictures. Selecting one opens it full screen, with arrow keys to move. */
 export function GalleryGrid({ items }: { items: GalleryItem[] }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [filter, setFilter] = useState<Filter>("All");
   const [index, setIndex] = useState(0);
+  const [playing, setPlaying] = useState(false);
   /** The picture that has finished loading in the viewer. */
   const [ready, setReady] = useState("");
 
   const used = galleryCategoryIds.filter((id) => items.some((item) => item.occasion === id));
   const shown = filter === "All" ? items : items.filter((item) => item.occasion === filter);
   const current = shown[index];
+
+  const big = bigOnes(shown.length);
+  // In the viewer the pictures can follow each other by themselves
+  useEffect(() => {
+    if (!playing) return;
+    const timer = window.setTimeout(() => setIndex((i) => (i + 1) % shown.length), 4000);
+    return () => window.clearTimeout(timer);
+  }, [playing, index, shown.length]);
 
   const open = (i: number) => {
     setIndex(i);
@@ -61,23 +72,12 @@ export function GalleryGrid({ items }: { items: GalleryItem[] }) {
             : <TextButton onClick={() => setFilter("All")}>Show all pictures</TextButton>}
         </EmptyState>
       )}
-      <ul className="mt-8 gap-6 sm:columns-2 lg:columns-3 lg:gap-8">
+      <ul className="mosaic">
         {shown.map((item, i) => (
-          <li key={item.id} className="mb-10 break-inside-avoid">
-            <button type="button" onClick={() => open(i)} className="group block w-full cursor-zoom-in text-left">
-              <span data-tilt="card" className="block overflow-hidden">
-                <Photo
-                  photo={item.image}
-                  alt=""
-                  loading={i < 3 ? "eager" : "lazy"}
-                  sizes="(min-width: 64rem) 31vw, (min-width: 40rem) 46vw, 92vw"
-                  className="w-full transition-transform duration-700 ease-out hoverable:group-hover:scale-[1.03]"
-                />
-              </span>
-              <span className="mt-3 flex flex-wrap items-center justify-between gap-2">
-                {item.caption}
-                {item.placeholder && <Badge>Sample</Badge>}
-              </span>
+          <li key={item.id} data-big={big.includes(i) || undefined}>
+            <button type="button" data-tilt="card" onClick={() => open(i)} className="mosaic-card">
+              <Photo photo={item.image} alt="" fill blur loading={i < 3 ? "eager" : "lazy"} sizes={big.includes(i) ? "(min-width: 64rem) 48vw, 92vw" : "(min-width: 64rem) 24vw, 46vw"} className="object-cover object-top" />
+              <span className="mosaic-words"><span className="mosaic-kind">{galleryCategories[item.occasion]}</span>{item.caption}</span>
             </button>
           </li>
         ))}
@@ -86,6 +86,7 @@ export function GalleryGrid({ items }: { items: GalleryItem[] }) {
       <dialog
         ref={dialog}
         aria-label="Picture viewer"
+        onClose={() => setPlaying(false)}
         onKeyDown={(event) => {
           if (event.key === "ArrowRight") move(1);
           if (event.key === "ArrowLeft") move(-1);
@@ -113,15 +114,13 @@ export function GalleryGrid({ items }: { items: GalleryItem[] }) {
               {ready !== current.id && <p role="status" className="bg-page caption absolute bottom-3 left-1/2 -translate-x-1/2 px-4 py-2">Loading picture…</p>}
             </div>
             <div className="wrap flex shrink-0 flex-wrap items-center justify-between gap-x-6 gap-y-3 py-6">
-              <p aria-live="polite">
-                {current.caption}
-                {current.placeholder && <span className="text-muted block caption">Sample photograph, not AFSAIRA work</span>}
-              </p>
+              <p aria-live={playing ? "off" : "polite"}>{current.caption}</p>
               <div className="flex items-center gap-3">
                 <ButtonLink href={bookingWith(current)} size="small" className="mr-2">Have this made</ButtonLink>
                 <IconButton framed label="Previous picture" onClick={() => move(-1)}>
                   <ArrowIcon className="size-5 rotate-180" />
                 </IconButton>
+                <IconButton framed label={playing ? "Stop the slideshow" : "Play as a slideshow"} onClick={() => setPlaying(!playing)}>{playing ? <PauseIcon /> : <PlayIcon />}</IconButton>
                 <IconButton framed label="Next picture" onClick={() => move(1)}>
                   <ArrowIcon />
                 </IconButton>

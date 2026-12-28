@@ -7,15 +7,16 @@ import brideWindow from "@/assets/photos/bride-window.webp";
 import fabricStack from "@/assets/photos/fabric-stack.webp";
 import fabricWall from "@/assets/photos/fabric-wall.webp";
 import veilRed from "@/assets/photos/veil-red.webp";
-import blushLehenga from "@/assets/products/blush-lehenga-front.webp";
-import coralSuit from "@/assets/products/coral-suit-front.webp";
-import emeraldPalazzo from "@/assets/products/emerald-palazzo-front.webp";
+import greyLehenga from "@/assets/products/grey-lehenga-front.webp";
+import blueSuit from "@/assets/products/blue-suit-front.webp";
+import emeraldSeated from "@/assets/products/emerald-palazzo-seated.webp";
 import goldLehenga from "@/assets/products/gold-lehenga-front.webp";
-import ivoryPants from "@/assets/products/ivory-pants-front.webp";
+import pantsSide from "@/assets/products/ivory-pants-side.webp";
 import lilacSuit from "@/assets/products/lilac-suit-front.webp";
-import plumSalwar from "@/assets/products/plum-salwar-front.webp";
-import redLehenga from "@/assets/products/red-lehenga-front.webp";
-import sageKurti from "@/assets/products/sage-kurti-front.webp";
+import tealSuit from "@/assets/products/teal-suit-front.webp";
+import redLehengaDetail from "@/assets/products/red-lehenga-detail.webp";
+import lehengaRed from "@/assets/photos/lehenga-red.webp";
+import pinkKurti from "@/assets/products/pink-kurti-front.webp";
 import type { StackPhoto } from "@/components/three-d/photo-stack";
 import type { CategoryId } from "./categories";
 
@@ -46,8 +47,8 @@ export const sampleNote = "These are sample photographs. Pictures of AFSAIRA’s
 export const runway = { title: "Find your piece", link: { label: "Shop everything", href: "/shop" } };
 /** One photograph for each category, until its own products have one. Girls' wear is shown with fabric, never with children. */
 export const categoryPhotos: Record<CategoryId, StackPhoto> = {
-  kurtis: { image: sageKurti }, pants: { image: ivoryPants }, palazzos: { image: emeraldPalazzo }, lehenga: { image: blushLehenga }, "salwar-suits": { image: plumSalwar },
-  "ethnic-wear": { image: coralSuit }, festive: { image: goldLehenga }, bridal: { image: redLehenga }, girls: { image: bandhaniPink, position: "25% 50%" }, "new-arrivals": { image: lilacSuit },
+  kurtis: { image: pinkKurti }, pants: { image: pantsSide }, palazzos: { image: emeraldSeated }, lehenga: { image: greyLehenga }, "salwar-suits": { image: tealSuit },
+  "ethnic-wear": { image: blueSuit }, festive: { image: goldLehenga }, bridal: { image: lehengaRed }, girls: { image: bandhaniPink, position: "25% 50%" }, "new-arrivals": { image: lilacSuit },
 };
 
 export const featured = { title: "Featured pieces", text: "A small choice from the shop.", link: { label: "See the whole shop", href: "/shop" } };
@@ -57,9 +58,13 @@ export const bridal = {
   text: "Lehengas, blouses and dupattas for the wedding and every day around it. Tell us your date first, and we plan the handwork backwards from it.",
   link: { label: "See bridal wear", href: "/shop/bridal" },
   second: { label: "Talk to us about yours", href: "/custom-stitching?garment=lehenga" },
-  back: { image: brideWindow, alt: "Bride in a red embroidered lehenga seated beside a dark window", position: "82% 50%" },
-  front: { image: veilRed, alt: "Bride lifting a red veil edged with silver embroidery" },
-  small: { image: brideVeil, alt: "Bride in a deep plum veil with a gold border", position: "50% 40%" },
+  cloth: redLehengaDetail,
+  /** Left, right, and the one in front. */
+  photos: [
+    { image: brideVeil, alt: "Bride in a deep plum veil with a gold border", position: "50% 40%" },
+    { image: brideWindow, alt: "Bride in a red embroidered lehenga seated beside a dark window", position: "82% 50%" },
+    { image: veilRed, alt: "Bride lifting a red veil edged with silver embroidery", position: "50% 50%" },
+  ],
 };
 
 /** The house's own story: moving silk, then three stages of the work. */

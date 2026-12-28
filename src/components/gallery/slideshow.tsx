@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { ButtonLink } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
 import { ArrowIcon, PauseIcon, PlayIcon } from "@/components/ui/icons";
@@ -8,98 +8,64 @@ import { Photo } from "@/components/ui/photo";
 import type { GalleryItem } from "@/content/gallery";
 import { galleryCategories, garmentFor } from "@/content/gallery-occasions";
 import { useCalm } from "@/lib/calm";
+import { away, useTurning } from "@/lib/turning";
 
 export const bookingWith = (item: GalleryItem) =>
   `/custom-stitching?idea=${item.id}${garmentFor[item.occasion] && `&garment=${garmentFor[item.occasion]}`}${item.occasion === "Girls" ? "&for=girl" : ""}`;
 
-type Props = { items: GalleryItem[]; rotate: boolean; seconds: number; label: string };
+type Props = { items: GalleryItem[]; rotate: boolean; seconds: number; label: string; first?: boolean };
 
 /**
- * One design at a time, melting into the next. It goes on by itself while it is
- * on the screen and nobody is pointing at it, touching it or tabbing through it;
- * a button stops it for good. Pictures are fetched one step ahead.
+ * The designs stand in a half circle in 3D, with the chosen one in front, and the
+ * circle turns by itself (src/lib/turning.ts). A button stops it for good.
+ * `first` is for a page that opens with it: its picture is fetched before others.
  */
-export function Slideshow({ items, rotate, seconds, label }: Props) {
-  const box = useRef<HTMLDivElement>(null);
+export function Slideshow({ items, rotate, seconds, label, first }: Props) {
   const calm = useCalm();
-  const [at, setAt] = useState(0);
   const [running, setRunning] = useState<boolean | null>(null);
-  const [held, setHeld] = useState(false);
-  const [seen, setSeen] = useState(false);
-  /** Said aloud only after somebody pressed a button, never while it goes on by itself. */
+  /** Said aloud only after somebody chose a picture, never while it goes on by itself. */
   const [told, setTold] = useState(false);
-  const from = useRef<{ x: number; y: number; at: number } | null>(null);
   const count = items.length;
   const wanted = running ?? (rotate && !calm);
-  const playing = wanted && !held && seen && count > 1;
-
-  const step = useCallback((by: number) => setAt((now) => (now + by + count) % count), [count]);
+  const { box, at, setAt, step, playing, bind, swipe } = useTurning<HTMLDivElement>({ count, seconds, on: wanted });
+  const item = items[at];
+  if (!item) return null;
   const byHand = (by: number) => {
     setTold(true);
     step(by);
   };
 
-  useEffect(() => {
-    const observer = new IntersectionObserver(([entry]) => setSeen(entry?.isIntersecting ?? false), { threshold: 0.35 });
-    if (box.current) observer.observe(box.current);
-    return () => observer.disconnect();
-  }, []);
-  useEffect(() => {
-    if (!playing) return;
-    const timer = window.setTimeout(() => step(1), seconds * 1000);
-    return () => window.clearTimeout(timer);
-  }, [playing, at, seconds, step]);
-
-  const item = items[at];
-  if (!item) return null;
-  const next = (at + 1) % count;
-  const near = new Set([at, next, (at - 1 + count) % count]);
-
   return (
-    <div
-      ref={box} role="group" aria-roledescription="slideshow" aria-label={label} className="show" data-playing={playing || undefined}
-      onPointerEnter={(event) => event.pointerType === "mouse" && setHeld(true)} onPointerLeave={() => setHeld(false)}
-      onFocus={() => setHeld(true)} onBlur={(event) => !event.currentTarget.contains(event.relatedTarget) && setHeld(false)}
-    >
-      <div
-        className="show-stage" data-tilt="deep"
-        onPointerDown={(event) => {
-          if (event.isPrimary) from.current = { x: event.clientX, y: event.clientY, at: event.timeStamp };
-        }}
-        onPointerUp={(event) => {
-          const start = from.current;
-          from.current = null;
-          if (!start) return;
-          const x = event.clientX - start.x;
-          const fast = Math.abs(x) / Math.max(1, event.timeStamp - start.at) > 0.3;
-          if (Math.abs(x) > Math.abs(event.clientY - start.y) && (Math.abs(x) > 60 || (fast && Math.abs(x) > 20))) byHand(x < 0 ? 1 : -1);
-        }}
-        onPointerCancel={() => { from.current = null; }}
-      >
-        <div className="show-main">
-          {items.map((picture, i) => near.has(i) && (
-            <div key={picture.id} className="show-slide" data-on={i === at || undefined} aria-hidden={i !== at}>
-              <Photo photo={picture.image} alt={i === at ? picture.caption : ""} fill draggable={false} sizes="(min-width: 64rem) 38vw, 88vw" className="object-cover object-top" />
+    <div ref={box} {...bind} role="group" aria-roledescription="slideshow" aria-label={label} className="show" data-playing={playing || undefined}>
+      <div {...swipe} className="show-stage">
+        {items.map((picture, i) => {
+          const o = away(i, at, count);
+          const far = Math.abs(o);
+          // Two on each side are seen; the third is fetched, so that it is there when its turn comes
+          return far <= 3 && (
+            <div
+              key={picture.id} className="show-card" data-hold={o === 0 || undefined} data-far={far > 2 || undefined} aria-hidden={o !== 0}
+              onClick={o === 0 ? undefined : () => { setTold(true); setAt(i); }}
+              style={{ "--o": o, "--far": far, zIndex: 5 - far } as React.CSSProperties}
+            >
+              <Photo photo={picture.image} alt={o === 0 ? picture.caption : ""} fill blur draggable={false} preload={first && i === 0} sizes="(min-width: 64rem) 27rem, 68vw" className="object-cover object-top" />
             </div>
-          ))}
-        </div>
-        <div className="show-next" aria-hidden="true">
-          {items.map((picture, i) => (i === next || i === at) && count > 1 && (
-            <div key={picture.id} className="show-slide" data-on={i === next || undefined}><Photo photo={picture.image} alt="" fill draggable={false} sizes="16vw" className="object-cover object-top" /></div>
-          ))}
-        </div>
+          );
+        })}
       </div>
 
-      <div className="show-words">
-        <p className="text-muted caption tabular-nums">{at + 1} / {count}<span className="mx-3" aria-hidden="true">·</span>{galleryCategories[item.occasion]}</p>
-        <p aria-live={told ? "polite" : "off"} className="display-3 mt-3 min-h-[2.3em] font-serif max-w-[16em]">{item.caption}{item.placeholder && <span className="text-muted caption mt-2 block font-sans">Sample photograph</span>}</p>
-        <ButtonLink href={bookingWith(item)} className="mt-6">Have this made for you</ButtonLink>
-        <div className="mt-8 flex items-center gap-2">
-          <IconButton framed label="Previous design" onClick={() => byHand(-1)}><ArrowIcon className="size-5 rotate-180" /></IconButton>
-          <IconButton framed label="Next design" onClick={() => byHand(1)}><ArrowIcon /></IconButton>
-          <IconButton label={wanted ? "Stop the slideshow" : "Start the slideshow"} onClick={() => setRunning(!wanted)}>{wanted ? <PauseIcon /> : <PlayIcon />}</IconButton>
-          <span aria-hidden="true" className="show-time"><span key={`${at}${playing}`} style={{ animationDuration: `${seconds}s` }} /></span>
+      <div className="wrap show-words" data-hold>
+        <div className="show-said">
+          <p className="text-muted caption tabular-nums">{at + 1} / {count}<span className="mx-3" aria-hidden="true">·</span>{galleryCategories[item.occasion]}</p>
+          <p key={item.id} aria-live={told ? "polite" : "off"} className="show-caption display-3">{item.caption}</p>
         </div>
+        <div className="flex items-center gap-2">
+          <IconButton framed label="Previous design" onClick={() => byHand(-1)}><ArrowIcon className="size-5 rotate-180" /></IconButton>
+          <IconButton framed label={wanted ? "Stop the slideshow" : "Start the slideshow"} onClick={() => setRunning(!wanted)}>{wanted ? <PauseIcon /> : <PlayIcon />}</IconButton>
+          <IconButton framed label="Next design" onClick={() => byHand(1)}><ArrowIcon /></IconButton>
+        </div>
+        <ButtonLink href={bookingWith(item)} className="show-book">Have this made for you</ButtonLink>
+        <span aria-hidden="true" className="show-time"><span key={`${at}${playing}`} style={{ animationDuration: `${seconds}s` }} /></span>
       </div>
     </div>
   );

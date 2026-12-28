@@ -73,6 +73,16 @@
     animation-delay: calc(var(--intro-wait, 0ms) + var(--i, 0) * 55ms);
   }
 
+  .swing-word > span {
+    animation: swing 1100ms var(--ease-out) backwards;
+    animation-delay: calc(var(--intro-wait, 0ms) + 80ms + var(--i, 0) * 32ms);
+  }
+
+  .looks {
+    animation: looks-in 1300ms var(--ease-out) backwards;
+    animation-delay: calc(var(--intro-wait, 0ms) + 500ms);
+  }
+
   .settle {
     animation: settle 700ms var(--ease-out) backwards;
     animation-delay: calc(var(--intro-wait, 0ms) + 120ms + var(--i, 0) * 70ms);
@@ -91,6 +101,20 @@
 @keyframes rise {
   from {
     transform: translateY(105%);
+  }
+}
+
+/* Seen edge-on at first, not faded: so the browser counts the headline as there from the start */
+@keyframes swing {
+  from {
+    transform: perspective(700px) translateY(0.35em) rotateX(-86deg);
+  }
+}
+
+@keyframes looks-in {
+  from {
+    opacity: 0;
+    transform: perspective(1200px) translateX(12%) rotateY(-50deg);
   }
 }
 
@@ -466,6 +490,11 @@
 
 [data-tilt="card"][data-tilting]::after {
   opacity: 1;
+}
+
+/* A whole scene: it only passes the mouse's place on to the things in it */
+[data-tilt="scene"] {
+  transform: none;
 }
 
 /* Three photographs at different depths */

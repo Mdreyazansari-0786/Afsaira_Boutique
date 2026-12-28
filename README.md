@@ -36,7 +36,7 @@ No code is needed for these. Sign in and open `/admin`.
 | Whether the shop takes orders, cash on delivery, delivery fee, where you deliver, service areas | Store and shop |
 | Which automatic messages go out | Store and shop |
 
-Products, gallery and homepage start with sample photographs. Samples say "Sample", have no price and cannot be bought. The samples in the shop disappear when the first product is published.
+Products, gallery and homepage start with sample photographs. Samples have no price and cannot be bought, and a line on the page says that they are samples. The samples in the shop disappear when the first product is published.
 
 ## Change things in the code
 
@@ -77,7 +77,9 @@ Every page is built from the same parts. To see them all, run `npm run dev` and 
 
 - `src/app`: pages.
 - `src/components/home`: one file per homepage section.
-- `src/components/three-d`: the turning gold logo (`emblem`), the floating photographs (`photo-stack`) and an order's progress (`stage-flow`) use CSS 3D, so they work without WebGL. `silk` is flowing cloth in WebGL (React Three Fiber): one scene, fetched only when it is near the screen, stopped when it is out of sight and thrown away afterwards. Phones, slow devices, devices without a graphics card, and visitors who asked for less movement or data see a still picture of it.
+- `src/components/three-d`: the turning gold logo (`emblem`), the floating photographs (`photo-stack`) and an order's progress (`stage-flow`) use CSS 3D, so they work without WebGL. `silk` is flowing cloth and `sequins` are the sequins drifting over the opening film, both in WebGL (React Three Fiber). They are fetched only when they are near the screen and the page has settled, stopped when it is out of sight and thrown away afterwards. Phones, slow devices, devices without a graphics card, and visitors who asked for less movement or data see a still picture of the silk and no sequins.
+- `src/lib/turning.ts`: pictures that go on by themselves, used by the gallery slideshow and the pieces in the opening. They wait while the mouse is on the picture in front.
+- `src/components/shop/product-tile.tsx` with `.product-grid`: the one product card. Use both for every list of products, so that cards have the same size on all pages.
 - `data-tilt` on an element makes it lean towards the pointer (`src/components/motion/tilt-effects.tsx`).
 - `src/components/shop`, `src/lib/shop`: shop, bag, wishlist and checkout. The bag and the wishlist stay in the visitor's browser and hold no prices. `src/lib/server/shop.ts` prices every order itself and takes the pieces from the stock in one step, so the last one is sold once.
 - `src/components/booking`, `src/lib/booking`, `src/lib/server/bookings.ts`: the three-step booking form, the free times, and every change to an appointment. No body measurement is asked for or accepted.

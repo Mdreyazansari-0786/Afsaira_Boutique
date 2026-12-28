@@ -68,8 +68,8 @@ export default async function ProductPage({ params }: PageProps<"/product/[slug]
       {more.length > 0 && (
         <section className="wrap py-section">
           <SectionHeading title="You may also like" />
-          <ul className="mt-head grid grid-cols-2 gap-x-4 gap-y-12 sm:gap-x-6 lg:grid-cols-4">
-            {more.map((other) => <li key={other.id} data-reveal><ProductTile product={other} sizes="(min-width: 64rem) 23vw, 47vw" /></li>)}
+          <ul className="product-grid product-grid-full mt-head">
+            {more.map((other) => <li key={other.id} data-reveal="deal"><ProductTile product={other} /></li>)}
           </ul>
         </section>
       )}

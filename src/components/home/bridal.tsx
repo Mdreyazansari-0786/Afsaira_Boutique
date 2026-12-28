@@ -3,29 +3,30 @@ import { ButtonLink } from "@/components/ui/button";
 import { TextLink } from "@/components/ui/text-link";
 import { bridal } from "@/content/home";
 
-/** The dark campaign page: three photographs at different depths, drifting apart as you scroll. */
+/** The dark campaign page: embroidery behind, and three photographs that fan out in front of it as you scroll. */
 export function Bridal() {
-  const { title, text, link, second, back, front, small } = bridal;
+  const { title, text, link, second, cloth, photos } = bridal;
   return (
     <section data-dark className="campaign on-espresso">
-      <div className="campaign-back">
-        <div data-parallax className="absolute -inset-y-[6%] inset-x-0">
-          <Image src={back.image} alt={back.alt} fill sizes="100vw" className="object-cover" style={{ objectPosition: back.position }} />
-        </div>
+      <div className="campaign-back" aria-hidden="true">
+        <div data-parallax className="absolute -inset-y-[6%] inset-x-0"><Image src={cloth} alt="" fill sizes="100vw" className="object-cover" /></div>
       </div>
       <div className="wrap campaign-body">
-        <h2 className="display-1 campaign-title">
-          <span data-lines className="block">{title[0]}</span>
-          <span data-lines className="block italic">{title[1]}</span>
-        </h2>
-        <div className="campaign-front" data-depth="-0.08"><div data-unveil className="relative aspect-3/4 overflow-hidden"><Image src={front.image} alt={front.alt} fill sizes="(min-width: 64rem) 30vw, 66vw" className="object-cover" /></div></div>
-        <div className="campaign-small" data-depth="-0.2"><div className="relative aspect-3/4 overflow-hidden"><Image src={small.image} alt={small.alt} fill sizes="(min-width: 64rem) 16vw, 36vw" className="object-cover" style={{ objectPosition: small.position }} /></div></div>
         <div className="campaign-words">
-          <p data-reveal className="lead text-muted max-w-[40ch]">{text}</p>
+          <h2 className="display-1">
+            <span data-lines className="block">{title[0]}</span>
+            <span data-lines className="text-accent block italic">{title[1]}</span>
+          </h2>
+          <p data-reveal className="lead text-muted mt-7 max-w-[42ch]">{text}</p>
           <div data-reveal className="mt-8 flex flex-wrap items-center gap-x-8 gap-y-3">
             <ButtonLink href={link.href}>{link.label}</ButtonLink>
             <TextLink href={second.href}>{second.label}</TextLink>
           </div>
+        </div>
+        <div data-tilt="deep" className="fan">
+          {photos.map(({ image, alt, position }) => (
+            <div key={image.src} className="fan-photo"><Image src={image} alt={alt} fill sizes="(min-width: 64rem) 24vw, 56vw" className="object-cover" style={{ objectPosition: position }} /></div>
+          ))}
         </div>
       </div>
     </section>

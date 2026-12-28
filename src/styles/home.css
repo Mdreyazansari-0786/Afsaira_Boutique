@@ -83,9 +83,15 @@
   background: var(--color-espresso);
 }
 
+/* A little larger than the screen, so that it can move with the mouse */
 .hero-film {
   position: absolute;
-  inset: 0;
+  inset: -2.5%;
+}
+
+.hero-film .film {
+  translate: calc((50% - var(--gx, 50%)) * 0.045) calc((50% - var(--gy, 50%)) * 0.045);
+  transition: translate 900ms var(--ease-out);
 }
 
 .hero-film :is(img, video) {
@@ -100,9 +106,118 @@
     linear-gradient(to bottom, rgb(20 12 10 / 0.55), transparent 9rem);
 }
 
+.sequins {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  mask-image: linear-gradient(to right, rgb(0 0 0 / 0.35), black 55%);
+  transition: opacity 1600ms ease;
+}
+
+.sequins[data-live] {
+  opacity: 1;
+}
+
+.hero-body {
+  position: relative;
+}
+
 .hero-copy {
   position: relative;
   padding-top: 7rem;
+}
+
+.swing {
+  display: block;
+}
+
+.swing-word {
+  display: inline-block;
+  white-space: nowrap;
+}
+
+.swing-word > span {
+  display: inline-block;
+  transform-origin: 50% 100%;
+}
+
+/* Pieces from the shop, one behind the other, in the corner of a wide screen */
+.looks {
+  display: none;
+}
+
+@media (width >= 80rem) and (height >= 40rem) {
+  .looks {
+    --w: clamp(9.5rem, 12.5vw, 14.5rem);
+    position: absolute;
+    right: calc(var(--gutter) + 2.5rem);
+    bottom: 0;
+    display: block;
+    width: var(--w);
+    translate: calc((var(--gx, 50%) - 50%) * 0.09) calc((var(--gy, 50%) - 50%) * 0.05);
+    transition: translate 700ms var(--ease-out);
+  }
+
+  .looks-stage {
+    position: relative;
+    aspect-ratio: 3 / 4;
+    perspective: 900px;
+    transform-style: preserve-3d;
+  }
+
+  .look {
+    --far: max(var(--o), -1 * var(--o));
+    position: absolute;
+    inset: 0;
+    z-index: calc(5 - var(--far));
+    overflow: hidden;
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-champagne) 75%, transparent), 0 2rem 3rem -1rem rgb(6 3 2 / 0.7);
+    transform: translateX(calc(var(--o) * 66%)) translateZ(calc(var(--far) * -190px)) rotateY(calc(var(--o) * -30deg));
+    transition: transform 1100ms var(--ease-in-out), opacity 700ms ease;
+  }
+
+  .look::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: #140c0a;
+    opacity: calc(min(var(--far), 1) * 0.5);
+    transition: opacity 900ms ease;
+  }
+
+  .look[data-far] {
+    opacity: 0;
+  }
+
+  .look-name {
+    position: relative;
+    z-index: 6;
+    display: block;
+    margin-top: 1rem;
+    font-family: var(--font-serif);
+    font-size: 1.375rem;
+    line-height: 1.15;
+    min-height: 2.3em;
+    text-align: center;
+  }
+
+  /* The link covers the picture above its name */
+  .look-name::before {
+    content: "";
+    position: absolute;
+    inset: calc(var(--w) * -4 / 3 - 1rem) 0 0;
+  }
+
+  .look-word {
+    display: block;
+    transition: opacity 500ms ease, transform 500ms var(--ease-out);
+
+    @starting-style {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
 }
 
 .hero-eyebrow {
@@ -118,11 +233,6 @@
 
 .hero-headline em {
   color: var(--color-champagne);
-}
-
-.hero-headline .rise {
-  padding-bottom: 0.08em;
-  margin-bottom: -0.08em;
 }
 
 .hero-text {
@@ -198,8 +308,8 @@
 @media (orientation: landscape) and (width >= 48rem) {
   .hero-shade {
     background:
-      linear-gradient(to right, rgb(20 12 10 / 0.86), rgb(20 12 10 / 0.6) 34%, rgb(20 12 10 / 0.08) 64%, transparent),
-      linear-gradient(to top, rgb(20 12 10 / 0.72), transparent 34%),
+      linear-gradient(to right, rgb(20 12 10 / 0.84), rgb(20 12 10 / 0.52) 34%, transparent 58%),
+      linear-gradient(to top, rgb(20 12 10 / 0.7), transparent 30%),
       linear-gradient(to bottom, rgb(20 12 10 / 0.5), transparent 9rem);
   }
 }
@@ -218,6 +328,49 @@
   }
 }
 
+/* Ribbon: the names of the categories, running on without end */
+.ribbon {
+  overflow: hidden;
+  border-block: 1px solid var(--color-gold);
+}
+
+.ribbon-run {
+  display: flex;
+  width: max-content;
+  animation: ribbon 60s linear infinite paused;
+}
+
+.ribbon[data-running] .ribbon-run {
+  animation-play-state: running;
+}
+
+.ribbon-word {
+  display: inline-flex;
+  align-items: center;
+  padding-block: clamp(0.75rem, 1.4vw, 1.25rem);
+  font-family: var(--font-serif);
+  font-size: clamp(1.5rem, 1.1rem + 1.5vw, 2.75rem);
+  font-style: italic;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+/* A sequin sewn on between two names */
+.ribbon-word::after {
+  content: "";
+  width: 0.28em;
+  height: 0.28em;
+  margin-inline: 0.9em;
+  border: 2px solid var(--color-champagne);
+  border-radius: 50%;
+}
+
+@keyframes ribbon {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
 /*
  * Runway. Panels stand at an angle at both edges of the screen and turn to face
  * you as they reach the middle. The browser drives this from the scroll position
@@ -226,8 +379,7 @@
 .runway {
   display: flex;
   gap: clamp(1rem, 2vw, 2.25rem);
-  margin-top: 1rem;
-  padding: 2.5rem calc(max(0px, (100vw - 96rem) / 2) + var(--gutter)) 3rem;
+  padding: 2rem calc(max(0px, (100vw - 96rem) / 2) + var(--gutter)) var(--space-band);
   overflow-x: auto;
   overscroll-behavior-x: contain;
   scroll-snap-type: x proximity;
@@ -290,50 +442,7 @@
   }
 }
 
-/* Featured: one large piece, the others around it at their own heights */
-.featured {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 2.75rem clamp(1rem, 0.4rem + 2.2vw, 2.5rem);
-}
-
-.featured-lead,
-.featured-last,
-.featured-words {
-  grid-column: 1 / -1;
-}
-
-.featured-words {
-  order: -1;
-}
-
-@media (width >= 64rem) {
-  .featured {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    row-gap: 4rem;
-  }
-
-  .featured-lead {
-    grid-area: 1 / 1 / 3 / 3;
-  }
-
-  .featured-words {
-    grid-area: 1 / 3 / 2 / 5;
-    align-self: end;
-    order: 0;
-    padding-left: clamp(0rem, 3vw, 4rem);
-  }
-
-  .featured-piece {
-    align-self: end;
-  }
-
-  .featured-last {
-    grid-column: 3 / 5;
-  }
-}
-
-/* Bridal: a dark page of a magazine, three photographs deep */
+/* Bridal: embroidery behind the words, and photographs that fan out beside them */
 .campaign {
   position: relative;
   isolation: isolate;
@@ -343,8 +452,7 @@
 .campaign-back {
   position: absolute;
   z-index: -1;
-  inset: 0 0 auto;
-  height: min(100svh, 62rem);
+  inset: 0;
   overflow: hidden;
 }
 
@@ -352,52 +460,97 @@
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(to top, var(--page), color-mix(in srgb, var(--page) 30%, transparent) 55%, color-mix(in srgb, var(--page) 55%, transparent));
+  background: linear-gradient(to right, var(--page) 8%, color-mix(in srgb, var(--page) 84%, transparent) 55%, color-mix(in srgb, var(--page) 62%, transparent));
 }
 
 .campaign-body {
   display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  gap: 0 clamp(1rem, 2.2vw, 2.5rem);
-  padding-block: clamp(20rem, 58svh, 34rem) var(--space-section);
+  gap: 4rem var(--space-column);
+  align-items: center;
+  padding-block: var(--space-band);
 }
 
-.campaign-title {
-  grid-column: 1 / -1;
+.fan {
+  --w: min(56vw, 21rem);
   position: relative;
-  z-index: 2;
+  display: grid;
+  justify-items: center;
+  padding-block: 1.5rem;
+  transform-style: preserve-3d;
 }
 
-.campaign-front {
-  grid-column: 1 / 9;
-  margin-top: 2.5rem;
+.fan-photo {
+  position: relative;
+  grid-area: 1 / 1;
+  width: var(--w);
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  border: 6px solid var(--color-ivory);
+  box-shadow: var(--shadow-lift);
+  transform-origin: 50% 120%;
+  transform: translate3d(var(--x), var(--y, 0px), var(--z)) rotate(var(--turn)) rotateY(var(--lean));
 }
 
-.campaign-small {
-  grid-column: 9 / -1;
-  align-self: end;
+.fan-photo:nth-child(1) {
+  --x: -34%;
+  --y: 4%;
+  --z: -60px;
+  --turn: -9deg;
+  --lean: 16deg;
 }
 
-.campaign-words {
-  grid-column: 1 / -1;
-  margin-top: 3rem;
+.fan-photo:nth-child(2) {
+  --x: 34%;
+  --y: 4%;
+  --z: -40px;
+  --turn: 9deg;
+  --lean: -16deg;
+}
+
+.fan-photo:nth-child(3) {
+  --x: 0%;
+  --z: 70px;
+  --turn: 0deg;
+  --lean: 0deg;
 }
 
 @media (width >= 64rem) {
-  .campaign-front {
-    grid-area: 2 / 2 / 4 / 6;
-    margin-top: -3.5rem;
+  .campaign-body {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    min-height: min(100svh, 60rem);
   }
 
-  .campaign-small {
-    grid-area: 2 / 10 / 3 / 12;
-    align-self: start;
-    margin-top: 1rem;
+  .campaign-words .display-1 {
+    font-size: clamp(4rem, 6.6vw, 8rem);
   }
 
-  .campaign-words {
-    grid-area: 3 / 7 / 4 / 12;
-    align-self: end;
+  .fan {
+    --w: min(23vw, 25rem);
+  }
+
+  .fan-photo:nth-child(1) {
+    --x: -46%;
+  }
+
+  .fan-photo:nth-child(2) {
+    --x: 46%;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .fan-photo {
+      animation: fan linear backwards;
+      animation-timeline: view();
+      animation-range: entry 20% contain 40%;
+    }
+  }
+}
+
+/* Gathered in one pile, then dealt out */
+@keyframes fan {
+  from {
+    transform: translate3d(0, 12%, 0) rotate(0deg) rotateY(-42deg) rotateX(24deg);
   }
 }
 
@@ -405,14 +558,6 @@
  * Silk. A photograph of cloth, and over it the moving one once it has been drawn
  * (components/three-d/silk.tsx). A veil keeps the words easy to read on both.
  */
-.silk-band {
-  position: relative;
-  isolation: isolate;
-  min-height: 100svh;
-  display: grid;
-  align-items: center;
-}
-
 .silk {
   position: absolute;
   z-index: -1;
@@ -440,64 +585,89 @@
   opacity: 1;
 }
 
-.silk-words {
-  padding-block: var(--space-section);
-}
-
-/* The slideshow of designs: the one you look at, and the next one waiting behind it */
-.show {
-  display: grid;
-  gap: 2.5rem var(--space-column);
-  align-items: end;
-}
-
+/*
+ * The slideshow. The designs stand in a half circle: --o is how far each one is
+ * from the middle, and everything about its place follows from that.
+ */
 .show-stage {
+  --w: min(66vw, 21rem, 52svh);
   position: relative;
-  transform-style: preserve-3d;
+  height: calc(var(--w) * 4 / 3 + 4.5rem);
+  perspective: 1400px;
   touch-action: pan-y;
   user-select: none;
 }
 
-.show-main {
-  position: relative;
-  aspect-ratio: 5 / 6;
+.show-card {
+  position: absolute;
+  top: 1.5rem;
+  left: calc(50% - var(--w) / 2);
+  width: var(--w);
+  aspect-ratio: 3 / 4;
   overflow: hidden;
   background: var(--studio);
   box-shadow: var(--shadow-lift);
+  transform: translateX(calc(var(--o) * 74%)) translateZ(calc(var(--far) * -170px)) rotateY(calc(var(--o) * -26deg));
+  transition: transform 1000ms var(--ease-in-out), opacity 700ms ease;
 }
 
-.show-next {
-  display: none;
-}
-
-.show-slide {
+/* The further back, the less light */
+.show-card::after {
+  content: "";
   position: absolute;
   inset: 0;
-  opacity: 0;
-  transition: opacity 1100ms ease;
+  border: 1px solid color-mix(in srgb, var(--color-champagne) 80%, transparent);
+  background: color-mix(in srgb, var(--page) calc(var(--far) * 26%), transparent);
 }
 
-.show-slide[data-on] {
-  opacity: 1;
+.show-card:not([data-hold]) {
+  cursor: pointer;
+}
+
+.show-card[data-far] {
+  opacity: 0;
+  pointer-events: none;
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .show-main .show-slide img {
-    transform: scale(1.07);
-    transition: transform 7s var(--ease-out);
+  .show-card img {
+    transform: scale(1.08);
+    transition: transform 6s var(--ease-out);
   }
 
-  .show-main .show-slide[data-on] img {
+  .show-card[data-hold] img {
     transform: none;
   }
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .show-card {
+    transition: opacity 300ms ease;
+  }
+}
+
+.show-words {
+  display: grid;
+  gap: 1.25rem;
+  justify-items: center;
+  text-align: center;
+}
+
+.show-caption {
+  min-height: 2.25em;
+  margin-top: 0.5rem;
+  font-family: var(--font-serif);
+  transition: opacity 500ms ease, transform 500ms var(--ease-out);
+
+  @starting-style {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
 .show-time {
-  display: block;
-  flex: 1;
-  max-width: 9rem;
+  width: min(100%, 14rem);
   height: 1px;
-  margin-left: 0.75rem;
   background: var(--line);
 }
 
@@ -520,168 +690,219 @@
 }
 
 @media (width >= 64rem) {
-  .show {
-    grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
-  }
-
   .show-stage {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 30%;
-    align-items: end;
-    gap: clamp(1rem, 2vw, 2rem);
+    --w: min(26rem, 25vw, 56svh);
   }
 
-  .show-main {
-    max-height: calc(100svh - 9rem);
+  .show-card {
+    transform: translateX(calc(var(--o) * 88%)) translateZ(calc(var(--far) * -150px)) rotateY(calc(var(--o) * -24deg));
+  }
+
+  .show-words {
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    text-align: left;
+  }
+
+  .show-said {
+    justify-self: start;
+  }
+
+  .show-caption {
+    min-height: 0;
+  }
+
+  .show-book {
+    justify-self: end;
+  }
+
+  .show-time {
+    grid-column: 1 / -1;
     width: 100%;
   }
+}
 
-  .show-next {
-    position: relative;
-    display: block;
-    aspect-ratio: 3 / 4;
-    overflow: hidden;
-    transform: translateZ(60px);
-    background: var(--studio);
+/* The wall of pictures on the gallery page. Large ones take four places. */
+.mosaic {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-flow: dense;
+  gap: clamp(0.5rem, 0.3rem + 0.8vw, 1rem);
+  margin-top: 1.5rem;
+}
+
+.mosaic li {
+  aspect-ratio: 3 / 4;
+}
+
+.mosaic li[data-big] {
+  grid-area: span 2 / span 2;
+}
+
+@media (width >= 64rem) {
+  .mosaic {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
+}
 
-  .show-next .show-slide[data-on] {
-    opacity: 0.72;
+.mosaic-card {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--studio);
+  cursor: zoom-in;
+}
+
+.mosaic-card img {
+  transition: transform 900ms var(--ease-out);
+}
+
+.mosaic-words {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 5rem clamp(0.75rem, 1.4vw, 1.5rem) clamp(0.75rem, 1.4vw, 1.25rem);
+  background: linear-gradient(to top, rgb(20 12 10 / 0.9), rgb(20 12 10 / 0.68) 55%, transparent);
+  color: var(--color-ivory);
+  font-family: var(--font-serif);
+  font-size: clamp(1.125rem, 1rem + 0.5vw, 1.5rem);
+  line-height: 1.15;
+  text-align: left;
+}
+
+.mosaic-kind {
+  display: block;
+  margin-bottom: 0.25rem;
+  color: var(--color-champagne);
+  font-family: var(--font-sans);
+  font-size: 0.8125rem;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .mosaic-card:hover img {
+    transform: scale(1.05);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .mosaic li {
+      animation: mosaic linear backwards;
+      animation-timeline: view();
+      animation-range: entry 0% entry 70%;
+    }
+  }
+}
+
+@keyframes mosaic {
+  from {
+    opacity: 0.3;
+    transform: perspective(1200px) rotateX(-24deg) translateY(60px);
   }
 }
 
 /*
- * Craft. Every chapter is a window: its film stands still behind the page while
- * the window moves up over it, so one stage uncovers the next. The script marks
- * a chapter with data-near just before it arrives. Without that mark, and for
- * visitors who prefer less movement, the film simply lies in its chapter.
+ * Craft. Three panels of a folding screen: their hinges are gold, and the screen
+ * opens as it comes up. On a phone the panels stand one below the other.
  */
-.chapter {
-  position: relative;
-  display: grid;
-  height: 125svh;
-  background: var(--page);
-}
-
-.chapter-film {
-  position: absolute;
-  inset: 0 0 auto;
-  height: 100svh;
-}
-
-.chapter-film::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-}
-
-/* The shade belongs to the words and travels with them, so they never cross bright cloth unprotected */
-.chapter-copy::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: 0 0 -60svh;
-  background: linear-gradient(to bottom, transparent 24svh, color-mix(in srgb, var(--page) 80%, transparent) 58svh, var(--page) 88svh);
-}
-
-.chapter-copy {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  height: 100svh;
-  padding: 0 var(--gutter) clamp(3rem, 12svh, 7rem) calc(var(--gutter) + 1.25rem);
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .chapter {
-    clip-path: inset(0);
-  }
-
-  .chapter[data-near] .chapter-film {
-    position: fixed;
-    height: 100lvh;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .chapter {
-    height: 100svh;
-  }
-}
-
-@media (orientation: landscape) {
-  .chapter-film {
-    left: 44%;
-  }
-
-  .chapter-film::after {
-    background: linear-gradient(to right, var(--page), transparent 22%);
-  }
-
-  .chapter-copy::before {
-    display: none;
-  }
-
-  .chapter-copy {
-    width: 44%;
-    justify-content: center;
-    padding-block: 5rem;
-    padding-left: calc(max(0px, (100vw - 96rem) / 2) + var(--gutter) + 2.5rem);
-    padding-right: 1.5rem;
-  }
-
-  .chapter-copy .display-2 {
-    font-size: clamp(2.25rem, 1rem + 4vw, 5.5rem);
-  }
-}
-
-.craft-thread {
-  position: absolute;
-  z-index: 2;
-  inset-block: 0;
-  left: calc(max(0px, (100% - 96rem) / 2) + var(--gutter));
-  width: 1px;
-  background: color-mix(in srgb, var(--ink) 22%, transparent);
-  pointer-events: none;
-}
-
-.craft-thread span {
-  position: absolute;
-  inset: 0 -0.5px;
-  background: var(--color-gold);
-  transform-origin: top;
-}
-
-/* Testimonials: one great quotation mark, and room */
-.quotes {
+.craft {
   position: relative;
   isolation: isolate;
-  padding-top: clamp(5rem, 13vw, 11rem);
+  overflow: clip;
 }
 
-.quote-mark {
-  position: absolute;
-  z-index: -1;
-  top: -0.08em;
-  left: -0.05em;
-  font-size: clamp(16rem, 38vw, 36rem);
-  line-height: 0.8;
-  color: var(--color-rose);
-}
-
-[data-theme="dark"] .quote-mark {
-  color: var(--line);
+.craft-words {
+  display: grid;
+  gap: 2rem var(--space-column);
+  align-items: end;
+  padding-block: var(--space-band) 3.5rem;
 }
 
 @media (width >= 64rem) {
-  .quotes {
-    margin-left: 25%;
+  .craft-words {
+    grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
   }
 
-  .quote-mark {
-    left: -0.42em;
+  .craft-words .display-1 {
+    font-size: clamp(4rem, 6.2vw, 7.5rem);
+  }
+}
+
+.screen {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.screen-panel {
+  position: relative;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  background: var(--studio);
+}
+
+.screen-words {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 6rem clamp(1.25rem, 2vw, 2rem) clamp(1.25rem, 2vw, 2rem);
+  background: linear-gradient(to top, color-mix(in srgb, var(--page) 96%, transparent), color-mix(in srgb, var(--page) 78%, transparent) 45%, transparent);
+}
+
+@media (width >= 48rem) {
+  .screen {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0;
+  }
+
+  .screen-panel + .screen-panel {
+    border-left: 2px solid var(--color-gold);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+      .screen-panel {
+        animation: screen-odd linear backwards;
+        animation-timeline: view();
+        animation-range: entry 0% contain 30%;
+      }
+
+      .screen-panel:nth-child(2) {
+        animation-name: screen-even;
+      }
+    }
+  }
+}
+
+@keyframes screen-odd {
+  from {
+    transform: perspective(1500px) rotateY(48deg);
+  }
+}
+
+@keyframes screen-even {
+  from {
+    transform: perspective(1500px) rotateY(-48deg);
+  }
+}
+
+/* Customer words. Until there are any, one quiet row. */
+.quotes-later {
+  position: relative;
+  display: grid;
+  gap: 1rem var(--space-column);
+  align-items: center;
+  padding-block: 3rem;
+}
+
+.quote-mark {
+  color: var(--color-gold);
+  font-family: var(--font-serif);
+  font-size: 7rem;
+  line-height: 0.7;
+  height: 0.38em;
+}
+
+@media (width >= 64rem) {
+  .quotes-later {
+    grid-template-columns: auto minmax(0, 1fr) minmax(0, 2fr);
   }
 }

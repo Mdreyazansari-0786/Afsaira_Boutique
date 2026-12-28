@@ -2,6 +2,7 @@
 
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { keepPace } from "./pace";
 import { makeSilk } from "./silk-material";
 
 type Props = {
@@ -12,16 +13,10 @@ type Props = {
   onFail: () => void;
 };
 
-const WARM_UP = 20;
-const SAMPLE = 60;
-/** Slower than this and the silk is drawn with fewer pixels, then not at all. */
-const SMOOTH = 1 / 45;
-const TOO_SLOW = 1 / 26;
-
 function Sheet({ onReady, onSlow, onFail }: Omit<Props, "active"> & { onSlow: () => void }) {
   const silk = useMemo(() => makeSilk(), []);
   const { width, height } = useThree((state) => state.size);
-  const speed = useRef({ frames: 0, time: 0, reduced: false });
+  const [pace] = useState(keepPace);
   const mouse = useRef({ x: 0, y: 0, seen: { x: 0, y: 0 }, stir: 0, scroll: 0 });
   useEffect(() => silk.dispose, [silk]);
   useEffect(() => {
@@ -33,17 +28,7 @@ function Sheet({ onReady, onSlow, onFail }: Omit<Props, "active"> & { onSlow: ()
   }, []);
 
   useFrame((_, delta) => {
-    const s = speed.current;
-    s.frames += 1;
-    if (s.frames === 3) onReady();
-    if (s.frames > WARM_UP) s.time += Math.min(delta, 0.25);
-    if (s.frames === WARM_UP + SAMPLE) {
-      const average = s.time / SAMPLE;
-      if (average > SMOOTH && !s.reduced) {
-        onSlow();
-        speed.current = { frames: 3, time: 0, reduced: true };
-      } else if (average > TOO_SLOW) return onFail();
-    }
+    pace(delta, { onReady, onSlow, onFail });
     // Clamped, so the silk does not jump after a pause
     const step = Math.min(delta, 0.05);
     const ease = (rate: number) => 1 - Math.exp(-step * rate);

@@ -53,7 +53,7 @@ cloths, `satin-champagne` and `silk-aubergine`, are toned to the brand colours.
 ## Product photographs
 
 The files in `src/assets/products` are free stock from Pexels, under the same licence. They
-stand in for AFSAIRA's own pieces, are marked "Sample" on the website and cannot be bought.
+stand in for AFSAIRA's own pieces, have no price on the website, cannot be bought, and a line on the page says that they are samples.
 The page of each is `https://www.pexels.com/photo/NUMBER/`.
 
 | Files | Numbers |

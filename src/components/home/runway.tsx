@@ -22,7 +22,7 @@ export function Runway() {
     list.current?.scrollBy({ left: by * step * 1.2, behavior: prefersCalm() ? "auto" : "smooth" });
   };
   return (
-    <section id="collection" className="scroll-mt-16 overflow-x-clip pt-section">
+    <section id="collection" className="scroll-mt-16 overflow-x-clip pt-band">
       <div className="wrap flex flex-wrap items-end justify-between gap-x-column gap-y-5">
         <h2 data-lines className="display-1">{runway.title}</h2>
         <div className="flex items-center gap-6 pb-2">

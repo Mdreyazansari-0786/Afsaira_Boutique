@@ -6,7 +6,7 @@ import { useEffect } from "react";
  * One place for every scroll effect. Sections stay plain HTML and opt in with
  * data attributes:
  *   data-lines     heading rises line by line
- *   data-reveal    block settles into place (siblings are staggered)
+ *   data-reveal    block settles into place (siblings are staggered); "deal" stands it up in 3D, like a card
  *   data-words     statement inks in word by word while scrolling
  *   data-turn      block swings round in 3D as it scrolls in ("left" or "right")
  *   data-parallax  image drifts inside its frame
@@ -63,12 +63,16 @@ export function ScrollEffects() {
 
         const blocks = all("[data-reveal]").filter(isBelow);
         if (blocks.length) {
-          gsap.set(blocks, { opacity: 0, y: 26 });
+          const dealt = (el: HTMLElement) => el.dataset.reveal === "deal";
+          gsap.set(blocks, {
+            opacity: 0, y: (_, el: HTMLElement) => (dealt(el) ? 70 : 26), rotationX: (_, el: HTMLElement) => (dealt(el) ? -32 : 0),
+            transformPerspective: 1000, transformOrigin: "50% 100%",
+          });
           ScrollTrigger.batch(blocks, {
             start: "top 90%",
             once: true,
             onEnter: (batch) =>
-              gsap.to(batch, { opacity: 1, y: 0, duration: 0.8, ease: "power3.out", stagger: 0.07, clearProps: "all" }),
+              gsap.to(batch, { opacity: 1, y: 0, rotationX: 0, duration: 0.9, ease: "power3.out", stagger: 0.07, clearProps: "all" }),
           });
         }
 

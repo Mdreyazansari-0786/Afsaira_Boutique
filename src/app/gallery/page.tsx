@@ -22,13 +22,15 @@ export default async function GalleryPage() {
   return (
     <>
       <section data-hero data-dark className="on-espresso overflow-x-clip">
-        <div className="wrap pt-28 pb-section">
+        <div className="wrap pt-28">
           <Breadcrumbs trail={[{ label: "Gallery", href: "/gallery" }]} />
-          <PageHeading title={gallery.title} lead={items.some((item) => item.placeholder) ? gallery.text : gallery.ownText} className="mt-8 mb-head lg:mt-12" />
-          <Slideshow items={items.slice(0, 8)} rotate={rotate} seconds={seconds} label="Chosen designs" />
+          <PageHeading title={gallery.title} lead={items.some((item) => item.placeholder) ? gallery.text : gallery.ownText} className="mt-8 mb-6 lg:mt-10" />
+        </div>
+        <div className="pb-band">
+          <Slideshow items={items.slice(0, 12)} rotate={rotate} seconds={seconds} label="Chosen designs" first />
         </div>
       </section>
-      <div className="wrap py-section"><GalleryGrid items={items} /></div>
+      <div className="wrap overflow-x-clip py-band"><GalleryGrid items={items} /></div>
       <StitchingCta />
     </>
   );

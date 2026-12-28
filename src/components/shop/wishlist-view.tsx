@@ -20,8 +20,8 @@ export function WishlistView({ samples }: { samples: Product[] }) {
     <>
       {own.length > 0 && (shop.state === "failed" || shop.state === "closed") && <Notice className="mb-10">We could not reach the shop just now. <TextButton onClick={shop.reload}>Try again</TextButton></Notice>}
       {shop.state === "ready" && kept.length < wishes.length && <Notice className="mb-10">Some pieces that you kept are no longer in the shop.</Notice>}
-      <ul className="shop-grid" aria-live="polite">
-        {kept.map((product) => <li key={product.id}><ProductTile product={product} level="h2" sizes="(min-width: 64rem) 30vw, 47vw" /></li>)}
+      <ul className="product-grid product-grid-enter" aria-live="polite">
+        {kept.map((product) => <li key={product.id}><ProductTile product={product} level="h2" /></li>)}
       </ul>
     </>
   );
