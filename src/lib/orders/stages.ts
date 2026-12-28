@@ -17,10 +17,10 @@ export type EnquiryStatus = keyof typeof enquiryStatuses;
 /** The making of an outfit, in order. */
 export const orderStages = {
   confirmed: { label: "Confirmed", text: "Your order is in our book. We gather the fabric and trims." },
-  cutting: { label: "Cutting", text: "We cut the fabric to your measurements." },
+  cutting: { label: "Cutting", text: "We cut the fabric for you." },
   stitching: { label: "Stitching", text: "The pieces are being sewn together." },
   finishing: { label: "Finishing", text: "Handwork, hems and pressing." },
-  "quality-check": { label: "Quality check", text: "We check the measurements, the seams and the finish." },
+  "quality-check": { label: "Quality check", text: "We check the size, the seams and the finish." },
   ready: { label: "Ready", text: "Your outfit is finished and checked." },
   dispatched: { label: "On its way", text: "Your outfit has left us." },
   delivered: { label: "Delivered", text: "Your outfit has reached you." },
@@ -28,9 +28,22 @@ export const orderStages = {
 export type OrderStage = keyof typeof orderStages;
 export const stageIds = Object.keys(orderStages) as OrderStage[];
 
+/** Finished pieces from the shop skip the making. */
+export const shopStages = {
+  confirmed: { label: "Confirmed", text: "We are packing your order." },
+  ready: { label: "Packed", text: "Your parcel is packed and waits for the courier." },
+  dispatched: { label: "On its way", text: "Your parcel has left us." },
+  delivered: { label: "Delivered", text: "Your parcel has reached you." },
+} as const satisfies Partial<Record<OrderStage, { label: string; text: string }>>;
+export const shopStageIds = Object.keys(shopStages) as (keyof typeof shopStages)[];
+const shopPauses = {
+  "awaiting-advance": { label: "Waiting for payment", text: "We keep these pieces for you for a short time. The order counts once it is paid." },
+  cancelled: { label: "Cancelled", text: "This order was cancelled. Contact us if you have a question about it." },
+} as const;
+
 /** What somebody looks at before an outfit may leave. All of it has to be right. */
 export const qualityChecks = {
-  measurements: "Every measurement matches the list",
+  measurements: "The size is right",
   design: "It matches the approved design and quotation",
   seams: "Seams, hooks and zips are firm",
   finish: "Pressed, with no loose threads, marks or stains",
@@ -47,17 +60,23 @@ export const orderPauses = {
 export type OrderState = OrderStage | keyof typeof orderPauses;
 
 export const appointmentPurposes = {
+  stitching: { label: "Custom stitching", text: "We talk about your design and note your size." },
+  /** Earlier purposes, for appointments that were made with them. */
   measurement: { label: "Measurements", text: "We measure you for an outfit." },
   consultation: { label: "Design advice", text: "Talk through a design, fabric or budget." },
   fitting: { label: "A fitting", text: "Try on an outfit we are making." },
 } as const;
 
 export const appointmentStatuses = {
-  requested: "Waiting for us to confirm",
+  requested: "Pending",
   confirmed: "Confirmed",
-  completed: "Done",
+  /** Somebody proposed another time, and the other side has not agreed yet. */
+  reschedule: "Reschedule requested",
+  completed: "Completed",
   cancelled: "Cancelled",
 } as const;
+export type AppointmentStatus = keyof typeof appointmentStatuses;
+export const openAppointments = ["requested", "reschedule", "confirmed"] as const satisfies AppointmentStatus[];
 
 export const deliveryMethods = {
   courier: "Courier",
@@ -72,5 +91,8 @@ const own = <T extends object>(options: T, id: unknown): id is keyof T => typeof
 /** Unknown values fall back to something true rather than breaking the page. */
 export const enquiryStatus = (id: unknown): EnquiryStatus => (own(enquiryStatuses, id) ? id : "in-review");
 export const orderState = (id: unknown): OrderState => (own(orderStages, id) || own(orderPauses, id) ? (id as OrderState) : "confirmed");
-export const orderWords = (id: OrderState) => (own(orderStages, id) ? orderStages[id] : orderPauses[id as keyof typeof orderPauses]);
+export const orderWords = (id: OrderState, shop = false): { label: string; text: string } =>
+  shop
+    ? ({ ...orderStages, ...shopStages, ...shopPauses } as Record<OrderState, { label: string; text: string }>)[id]
+    : own(orderStages, id) ? orderStages[id] : orderPauses[id as keyof typeof orderPauses];
 export const isStage = (id: OrderState): id is OrderStage => own(orderStages, id);

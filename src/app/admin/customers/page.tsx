@@ -13,7 +13,7 @@ export default async function CustomersPage({ searchParams }: PageProps<"/admin/
   const query = typeof q === "string" ? q.trim().slice(0, 120) : "";
   const { rows, more } = query ? { rows: await searchCustomers(query), more: null } : guests ? { rows: await listGuests(), more: null } : await listAccounts(typeof after === "string" ? after : undefined);
   return (
-    <AdminPage title="Customers" lead={<p>Everyone who has an account or has sent an enquiry.</p>} aside={<Search action="/admin/customers" value={query} label="Mobile number or email" maxLength={120} />}>
+    <AdminPage title="Customers" lead={<p>Everyone who has an account or has asked for an appointment.</p>} aside={<Search action="/admin/customers" value={query} label="Mobile number or email" maxLength={120} />}>
       <Views label="Show" items={[{ label: "With an account", href: "/admin/customers", on: !query && !guests }, { label: "Without an account", href: "/admin/customers?view=guests", on: !query && guests }]} />
       {rows.length === 0 && <Empty>{query ? "Nobody found. Enter a whole 10-digit mobile number or a whole email address." : guests ? "Everyone who sent an enquiry has an account." : "Nobody has created an account yet."}</Empty>}
       <Rows label="Results">

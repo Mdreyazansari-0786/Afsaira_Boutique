@@ -65,9 +65,9 @@ export type Size = { weight: number; length: number; breadth: number; height: nu
 export type CourierOption = { id: number; name: string; rate: number; arrives: string | null };
 
 /** Couriers that go to this PIN code, cheapest first. */
-export async function courierPrices(pincode: string, size: Size, value: number): Promise<CourierOption[]> {
+export async function courierPrices(pincode: string, size: Size, value: number, cod: boolean): Promise<CourierOption[]> {
   const query = new URLSearchParams({
-    pickup_postcode: service().pin, delivery_postcode: pincode, weight: String(size.weight), cod: "0", declared_value: String(value), is_return: "0",
+    pickup_postcode: service().pin, delivery_postcode: pincode, weight: String(size.weight), cod: cod ? "1" : "0", declared_value: String(value), is_return: "0",
     length: String(size.length), breadth: String(size.breadth), height: String(size.height),
   });
   const answer = await ask("GET", `/courier/serviceability/?${query}`);
@@ -81,14 +81,14 @@ export async function courierPrices(pincode: string, size: Size, value: number):
     .slice(0, 6);
 }
 
-type NewParcel = { id: string; address: Address; email: string; garment: string; value: number; size: Size; ewaybill: string | null };
+type NewParcel = { id: string; address: Address; email: string; garment: string; value: number; size: Size; ewaybill: string | null; /** The courier collects the money. */ cod: boolean };
 
 /** Registers the parcel. Sending the same id again gives back the same parcel, not a second one. */
-export async function createParcel({ id, address, email, garment, value, size, ewaybill }: NewParcel) {
+export async function createParcel({ id, address, email, garment, value, size, ewaybill, cod }: NewParcel) {
   const [first = "", ...rest] = address.name.split(/\s+/);
   const now = new Date(Date.now() + 5.5 * 3600_000).toISOString();
   const answer = await ask("POST", "/orders/create/adhoc", {
-    order_id: id, order_date: `${now.slice(0, 10)} ${now.slice(11, 16)}`, pickup_location: service().pickup, payment_method: "Prepaid", sub_total: value,
+    order_id: id, order_date: `${now.slice(0, 10)} ${now.slice(11, 16)}`, pickup_location: service().pickup, payment_method: cod ? "COD" : "Prepaid", sub_total: value,
     billing_customer_name: first, billing_last_name: rest.join(" "), billing_address: address.line1, billing_address_2: address.line2, billing_city: address.city.slice(0, 30),
     billing_pincode: address.pincode, billing_state: address.state, billing_country: "India", billing_email: email, billing_phone: address.phone.replace(/^\+91/, ""), shipping_is_billing: true,
     order_items: [{ name: garment.slice(0, 200), sku: id, units: 1, selling_price: value }], ...size, ...(ewaybill && { ewaybill_no: ewaybill }),

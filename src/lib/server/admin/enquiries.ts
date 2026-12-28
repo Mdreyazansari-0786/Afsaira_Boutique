@@ -3,22 +3,24 @@ import { randomUUID } from "node:crypto";
 import { FieldValue, Timestamp, type DocumentSnapshot } from "firebase-admin/firestore";
 import type { ActionData } from "@/lib/admin/shapes";
 import { enquiryStep, orderStep } from "@/lib/admin/workflow";
-import { measurementsOf, measures, type MeasureValues } from "@/lib/enquiry/measurements";
-import { dayTimes, type Unit } from "@/lib/enquiry/options";
+import type { MeasureValues } from "@/lib/enquiry/measurements";
+import type { Unit } from "@/lib/enquiry/options";
 import { indianMobile, todayInIndia } from "@/lib/enquiry/schema";
 import { referenceCode } from "@/lib/orders/schema";
-import { appointmentPurposes, appointmentStatuses, enquiryStatus, enquiryStatuses, orderState, type EnquiryStatus } from "@/lib/orders/stages";
+import { enquiryStatus, enquiryStatuses, orderState, type EnquiryStatus } from "@/lib/orders/stages";
 import { activityAbout, record } from "../activity";
-import { addMeasurementRecord, inWords, listMeasurements, measurementHistory, readMeasurement, measurementRecords } from "../measurements";
-import { aboutEnquiry, aboutVisit, queue } from "../messages/queue";
-import { describe, formatDay, formatRupees, garmentName, isExpired, label, listAppointments, readQuestions, owesBalance, readQuotation, setWhatsApp, stateOf, when, writeAnswer } from "../orders";
+import { appointments, listAppointments } from "../bookings";
+import { inWords } from "../measurements";
+import { aboutEnquiry, queue } from "../messages/queue";
+import { describe, formatDay, formatRupees, garmentName, isExpired, readQuestions, owesBalance, readQuotation, setWhatsApp, stateOf, when, writeAnswer } from "../orders";
 import { pictures as cloudinary, database, users } from "../services";
+import { listShopOrders } from "../shop";
 import { readPage } from "./list";
 import type { Staff } from "./staff";
+import { listOpenVisits, readVisitRow } from "./visits";
 
 const enquiries = () => database().collection("enquiries");
 const orders = () => database().collection("orders");
-const appointments = () => database().collection("appointments");
 const goodId = (id: string) => /^[\w-]{1,64}$/.test(id);
 
 type Contact = { name: string; phone: string; email: string | null };
@@ -121,43 +123,20 @@ export async function listQuotations(view: QuotationViewName, after?: string) {
   return { rows, more };
 }
 
-/** Enquiries where the customer asked to be measured in person, those still to do first. */
-export async function listToMeasure() {
-  const found = await enquiries().where("measurement.method", "==", "appointment").orderBy("createdAt", "desc").limit(200).get();
-  return found.docs
-    .filter((doc) => doc.get("status") !== "closed" && doc.get("status") !== "declined")
-    .map((doc) => ({ ...row(doc), measuredAt: when(doc.get("measured.at")) }))
-    .sort((a, b) => Number(Boolean(a.measuredAt)) - Number(Boolean(b.measuredAt)));
-}
-
-export async function listMeasuredAtHome(after?: string) {
-  const { docs, more } = await readPage(enquiries(), enquiries().where("measurement.method", "==", "online"), after);
-  return { rows: docs.map((doc) => ({ ...row(doc), measuredAt: when(doc.get("measured.at")) })), more };
-}
-
-/** Every time somebody was measured, newest first, with whose figures they are. */
-export async function listMeasurementRecords(after?: string) {
-  const { docs, more } = await readPage(measurementRecords(), measurementRecords(), after);
-  const from = docs.length ? await database().getAll(...docs.map((doc) => enquiries().doc(doc.get("enquiryId") as string))) : [];
-  return { rows: docs.map((doc, i) => ({ ...readMeasurement(doc), name: (from[i]?.get("customer.name") as string | undefined) ?? "" })), more };
-}
-
 export async function getEnquiryForStaff(id: string) {
   if (!goodId(id)) return null;
   const doc = await enquiries().doc(id).get();
   if (!doc.exists) return null;
-  const [quotes, order, visit, history, sameNumber, activity] = await Promise.all([
-    doc.ref.collection("quotations").get(), orders().doc(id).get(), appointments().doc(id).get(), measurementHistory(id),
+  const [quotes, order, visit, sameNumber, activity] = await Promise.all([
+    doc.ref.collection("quotations").get(), orders().doc(id).get(), appointments().doc(id).get(),
     enquiries().where("customer.phone", "==", doc.get("customer.phone")).limit(20).get(),
     activityAbout([id]),
   ]);
-  const measured = (doc.get("measured") as Measured | undefined) ?? null;
-  const garment = doc.get("garment.type") as string;
-  const home = doc.get("measurement") as { method: string; unit?: Unit; values?: MeasureValues };
   const status = enquiryStatus(doc.get("status"));
   return {
     ...row(doc),
-    choices: { garment, fabric: doc.get("fabric.source") as string, occasion: doc.get("occasion.type") as string },
+    /** The gallery picture or product they chose. Own pictures only have an address of their own. */
+    idea: (doc.get("design.idea") as { id: string; caption: string; src: string | null } | null | undefined) ?? null,
     customer: doc.get("customer") as Contact,
     hasAccount: Boolean(doc.get("customerUid")),
     state: stateForStaff(status, order),
@@ -183,19 +162,11 @@ export async function getEnquiryForStaff(id: string) {
     orderIsOver: order.exists && ["delivered", "cancelled"].includes(orderState(order.get("stage"))),
     /** When their pictures and measurements were deleted at their request. */
     erasedAt: when(doc.get("erasedAt")),
-    inPerson: home.method === "appointment",
-    hasOwnFigures: Boolean(home.values && Object.keys(home.values).length),
-    visit: visit.exists ? { status: label(appointmentStatuses, visit.get("status")), open: visit.get("status") === "requested" } : null,
+    visit: visit.exists ? readVisitRow(visit) : null,
+    /** Written down by staff before 28 December 2026. Only shown, never asked for again. */
     measured: measuredBy(doc),
-    /** What staff wrote down before the latest correction. */
-    earlierMeasurements: history.slice(1),
     /** Others still open from the same mobile number, so nobody quotes twice for one outfit. */
     alsoOpen: sameNumber.docs.filter((other) => other.id !== id).map(row).filter((other) => !["approved", "declined", "closed"].includes(other.status)),
-    /** What the measuring form starts with. */
-    toMeasure: {
-      unit: measured?.unit ?? home.unit ?? "in",
-      fields: measurementsOf(garment).all.map((key) => ({ id: key, label: measures[key].label, hint: measures[key].hint, value: String(measured?.values[key] ?? home.values?.[key] ?? "") })),
-    },
   };
 }
 export type StaffEnquiry = NonNullable<Awaited<ReturnType<typeof getEnquiryForStaff>>>;
@@ -277,22 +248,6 @@ export async function saveEnquiryNote(staff: Staff, { enquiry, note }: ActionDat
   });
 }
 
-/** Kept beside the customer's own figures, never over them. */
-export async function saveMeasurements(staff: Staff, { enquiry, unit, values, note }: ActionData<"enquiry.measure">) {
-  return database().runTransaction(async (t) => {
-    const doc = await t.get(enquiries().doc(enquiry));
-    if (!doc.exists) return "not-found";
-    if (doc.get("erasedAt")) return "erased";
-    addMeasurementRecord(t, null, {
-      customerUid: (doc.get("customerUid") as string | null) ?? null, enquiryId: enquiry, reference: doc.get("reference"),
-      garment: doc.get("garment"), unit, values, note, source: "afsaira", by: { uid: staff.uid, name: staff.name },
-    });
-    t.update(doc.ref, { measured: { unit, values, note, at: Timestamp.now(), by: staff.name }, updatedAt: Timestamp.now() });
-    record(t, staff, `Saved measurements for ${doc.get("reference")}`, enquiry);
-    return "saved";
-  });
-}
-
 /**
  * Keeps an unfinished quotation. Only staff see it. `seen` is the draft on the
  * screen, so that nobody writes over a colleague's without knowing.
@@ -363,79 +318,6 @@ export async function saveUsualTerms(staff: Staff, data: ActionData<"quotation.u
   return "saved";
 }
 
-const window = (id: unknown) => {
-  const time = dayTimes[id as keyof typeof dayTimes];
-  return time ? `${time.label.toLowerCase()} (${time.text.replace(/^\D/, (c) => c.toLowerCase())})` : "";
-};
-
-const visitRow = (doc: DocumentSnapshot) => {
-  const confirmed = doc.get("confirmed") as { date: string; time: string; place: string } | null;
-  return {
-    id: doc.id,
-    enquiryId: (doc.get("enquiryId") as string | null) ?? null,
-    reference: (doc.get("reference") as string | null) ?? null,
-    name: doc.get("customer.name") as string,
-    phone: doc.get("customer.phone") as string,
-    purpose: label(appointmentPurposes, doc.get("purpose")),
-    asked: { date: doc.get("preferredDate") as string, time: window(doc.get("preferredTime")) },
-    /** Where the customer is, for a measuring appointment. */
-    where: (doc.get("where") as string | null | undefined) ?? null,
-    confirmed,
-    note: (doc.get("note") as string | null) ?? null,
-    status: doc.get("status") as keyof typeof appointmentStatuses,
-    label: label(appointmentStatuses, doc.get("status")),
-  };
-};
-export type VisitRow = ReturnType<typeof visitRow>;
-
-export async function listOpenVisits() {
-  const found = await appointments().where("status", "in", ["requested", "confirmed"]).limit(300).get();
-  const rows = found.docs.map(visitRow);
-  return {
-    requested: rows.filter((r) => r.status === "requested").sort((a, b) => a.asked.date.localeCompare(b.asked.date)),
-    confirmed: rows.filter((r) => r.status === "confirmed").sort((a, b) => (a.confirmed?.date ?? "").localeCompare(b.confirmed?.date ?? "")),
-  };
-}
-
-export async function listPastVisits(after?: string) {
-  const { docs, more } = await readPage(appointments(), appointments().where("status", "in", ["completed", "cancelled"]), after, "updatedAt");
-  return { rows: docs.map(visitRow), more };
-}
-
-const clock = (time: string) => {
-  const [hours = 0, minutes = 0] = time.split(":").map(Number);
-  return `${hours % 12 || 12}:${String(minutes).padStart(2, "0")} ${hours < 12 ? "am" : "pm"}`;
-};
-
-export async function confirmAppointment(staff: Staff, { appointment, date, time, place }: ActionData<"appointment.confirm">) {
-  return database().runTransaction(async (t) => {
-    const doc = await t.get(appointments().doc(appointment));
-    if (!doc.exists) return "not-found";
-    if (doc.get("status") !== "requested" && doc.get("status") !== "confirmed") return "changed";
-    const linked = doc.get("enquiryId") ? await t.get(enquiries().doc(doc.get("enquiryId") as string)) : undefined;
-    t.update(doc.ref, { status: "confirmed", confirmed: { date, time: clock(time), place }, updatedAt: Timestamp.now() });
-    queue(t, "visit-confirmed", aboutVisit(doc, linked), { date: formatDay(date), time: clock(time), place });
-    record(t, staff, `Confirmed an appointment on ${formatDay(date)}${doc.get("reference") ? ` for ${doc.get("reference")}` : ""}`, linked?.id);
-    return "saved";
-  });
-}
-
-export async function finishAppointment(staff: Staff, { appointment, to }: ActionData<"appointment.finish">) {
-  return database().runTransaction(async (t) => {
-    const doc = await t.get(appointments().doc(appointment));
-    if (!doc.exists) return "not-found";
-    const status = doc.get("status");
-    if (status === to) return "saved";
-    if (status !== "confirmed" && !(status === "requested" && to === "cancelled")) return "changed";
-    const linked = doc.get("enquiryId") ? await t.get(enquiries().doc(doc.get("enquiryId") as string)) : undefined;
-    t.update(doc.ref, { status: to, ...(to === "cancelled" && { cancelledBy: "staff" }), updatedAt: Timestamp.now() });
-    const day = doc.get("confirmed.date") as string | undefined;
-    if (to === "cancelled") queue(t, "visit-cancelled", aboutVisit(doc, linked), { date: day ? formatDay(day) : null });
-    record(t, staff, `${to === "completed" ? "Marked an appointment as done" : "Cancelled an appointment"}${doc.get("reference") ? ` for ${doc.get("reference")}` : ""}`, linked?.id);
-    return "saved";
-  });
-}
-
 export async function listAccounts(after?: string) {
   const from = database().collection("customers");
   const { docs, more } = await readPage(from, from, after);
@@ -504,15 +386,15 @@ export async function getCustomerForStaff(id: string) {
   }
   const found = await theirs.limit(100).get();
   const ids = found.docs.map((doc) => doc.id);
-  const [orderDocs, measurements, visits, activity] = await Promise.all([
+  const [orderDocs, bought, visits, activity] = await Promise.all([
     ids.length ? database().getAll(...ids.map((each) => orders().doc(each))) : [],
-    // A guest's figures stay with their enquiries, where the lines above lead
-    guest ? [] : listMeasurements(id), guest ? [] : listAppointments(id), activityAbout(ids),
+    // Only somebody with an account can order from the shop
+    guest ? [] : listShopOrders(id), guest ? guestVisits(ids) : listAppointments(id), activityAbout(ids),
   ]);
   return {
     ...person,
     guest,
-    measurements: measurements.map((m) => ({ id: m.id, name: m.name, wearer: m.wearer, enquiryId: m.enquiryId, by: m.byUs ? "AFSAIRA" : "the customer", at: m.at, note: m.note, words: inWords(m.values, m.unit) })),
+    bought: bought.map(({ id: order, reference, name, total, label, placedAt }) => ({ id: order, reference, name, total, label, placedAt })),
     visits,
     activity: activity.slice(0, 40),
     enquiries: found.docs
@@ -521,11 +403,13 @@ export async function getCustomerForStaff(id: string) {
   };
 }
 
+const guestVisits = async (ids: string[]) => (ids.length ? (await database().getAll(...ids.map((id) => appointments().doc(id)))).filter((doc) => doc.exists).map(readVisitRow) : []);
+
 export async function countRequests() {
   const count = async (statuses: EnquiryStatus[]) => (await enquiries().where("status", "in", statuses).count().get()).data().count;
   const [fresh, review, changes, info, waiting, begun, visits] = await Promise.all([
     count(["new"]), count(["in-review"]), count(["changes-requested"]), count(["needs-info"]), count(["quoted"]), drafts().count().get(), listOpenVisits(),
   ]);
   const today = todayInIndia();
-  return { fresh, review, changes, info, waiting, drafts: begun.data().count, visitsToConfirm: visits.requested.length, nextVisits: visits.confirmed.filter((v) => (v.confirmed?.date ?? "") >= today).slice(0, 4) };
+  return { fresh, review, changes, info, waiting, drafts: begun.data().count, visitsToConfirm: visits.requested.length, visitsProposed: visits.proposed.length, visitsConfirmed: visits.confirmed.length, nextVisits: visits.confirmed.filter((v) => (v.confirmed?.date ?? "") >= today).slice(0, 4) };
 }

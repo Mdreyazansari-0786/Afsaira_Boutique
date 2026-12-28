@@ -3,7 +3,7 @@ import { Timestamp, type DocumentSnapshot } from "firebase-admin/firestore";
 import { messageNames, type MessageEvent } from "@/content/messages";
 import type { ActionData } from "@/lib/admin/shapes";
 import { record } from "../activity";
-import { sendDue } from "../messages/send";
+import { adminPage, sendDue } from "../messages/send";
 import { when } from "../orders";
 import { database } from "../services";
 import { readPage } from "./list";
@@ -17,8 +17,8 @@ const row = (doc: DocumentSnapshot) => ({
   name: messageNames[doc.get("event") as MessageEvent] ?? "Message",
   way: ways[doc.get("channel") as keyof typeof ways],
   reference: (doc.get("reference") as string | null) ?? null,
-  href: (doc.get("about.kind") as string) === "visit" ? "/admin/appointments" : `/admin/enquiries/${doc.get("about.id")}`,
-  status: doc.get("status") as "waiting" | "sent" | "failed",
+  href: adminPage(doc.get("about.kind"), doc.get("about.id"), doc.get("event")),
+  status: doc.get("status") as "waiting" | "sent" | "failed" | "off",
   problem: (doc.get("problem") as string | null | undefined) ?? null,
   at: when(doc.get("sentAt") ?? doc.get("createdAt")),
 });
@@ -32,7 +32,7 @@ export async function listMessages(failedOnly: boolean, after?: string) {
 export const countFailedMessages = async () => (await messages().where("status", "==", "failed").count().get()).data().count;
 
 /** The enquiry a message belongs to, if any. */
-const aboutWhat = (doc: DocumentSnapshot) => (doc.get("about.kind") === "enquiry" ? (doc.get("about.id") as string) : null);
+const aboutWhat = (doc: DocumentSnapshot) => (["enquiry", "shop"].includes(doc.get("about.kind")) ? (doc.get("about.id") as string) : null);
 
 export async function retryMessage(staff: Staff, { message }: ActionData<"message.retry">) {
   const result = await database().runTransaction(async (t) => {

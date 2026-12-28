@@ -14,15 +14,15 @@ export function letter({ title, hello, text, button, photo, foot }: Letter) {
   const picture = photo && `${site.url}/_next/image?url=${encodeURIComponent(photo.src)}&w=1080&q=75`;
   const html = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="color-scheme" content="light"><title>${safe(title)}</title></head>
-<body style="margin:0;padding:0;background:${palette.ivory};color:${palette.garnet};font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:16px;line-height:1.6">
+<body style="margin:0;padding:0;background:${palette.ivory};color:${palette.espresso};font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:16px;line-height:1.6">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${palette.ivory}"><tr><td align="center" style="padding:32px 16px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:${palette.white}">
 <tr><td align="center" style="padding:28px 24px 22px;font-family:Georgia,'Times New Roman',serif;font-size:26px;letter-spacing:3px;color:${palette.wine}">AFSAIRA</td></tr>
 ${picture ? `<tr><td><img src="${safe(picture)}" width="560" alt="" style="display:block;width:100%;height:auto;border:0"></td></tr>` : ""}
-<tr><td style="padding:32px 32px 12px"><h1 style="margin:0 0 20px;font-family:Georgia,'Times New Roman',serif;font-weight:400;font-size:28px;line-height:1.25;color:${palette.garnet}">${safe(title)}</h1>
+<tr><td style="padding:32px 32px 12px"><h1 style="margin:0 0 20px;font-family:Georgia,'Times New Roman',serif;font-weight:400;font-size:28px;line-height:1.25;color:${palette.espresso}">${safe(title)}</h1>
 ${paragraphs.map((p) => `<p style="margin:0 0 16px">${safe(p)}</p>`).join("\n")}
 <p style="margin:28px 0 24px"><a href="${safe(button.href)}" style="display:inline-block;background:${palette.wine};color:${palette.white};text-decoration:none;padding:14px 26px;font-weight:600">${safe(button.label)}</a></p></td></tr>
-<tr><td style="padding:20px 32px 30px;border-top:1px dashed ${palette.gold};font-size:14px;color:#74555a">${safe(foot)}</td></tr>
+<tr><td style="padding:20px 32px 30px;border-top:1px dashed ${palette.gold};font-size:14px;color:#6d5a4f">${safe(foot)}</td></tr>
 </table></td></tr></table></body></html>`;
   return { html, text: `${[title, ...paragraphs, `${button.label}: ${button.href}`, foot].join("\n\n")}\n` };
 }

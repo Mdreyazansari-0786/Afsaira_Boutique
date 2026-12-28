@@ -80,10 +80,10 @@ async function record(payment: RazorpayPayment, orderId: string): Promise<Paymen
     });
     t.set(checkouts().doc(payment.order_id as string), { paidBy: payment.id, checkAt: FieldValue.delete() }, { merge: true });
     t.update(doc.ref, {
-      paid: after, ...onOrder, updatedAt: now, ...(starts && moveTo(doc, "confirmed")),
+      paid: after, ...onOrder, updatedAt: now, ...(starts && { ...moveTo(doc, "confirmed"), holdUntil: FieldValue.delete() }),
       ...(doc.get("checkout.id") === payment.order_id && { checkout: FieldValue.delete() }),
     });
-    const words = { amount: formatRupees(amount), left: after < total ? formatRupees(total - after) : null, date: formatDay(doc.get("expectedBy") as string), test };
+    const words = { amount: formatRupees(amount), left: after < total ? formatRupees(total - after) : null, date: doc.get("expectedBy") ? formatDay(doc.get("expectedBy") as string) : null, test };
     note(t, theirSide, `Received ${formatRupees(amount)} for ${doc.get("reference")}${test ? " (test payment)" : ""}`, orderId);
     if (stage !== "cancelled") tellPaid(t, doc, after, words);
     queue(t, "staff-payment", aboutOrder(doc), { ...words, problem: odd });
@@ -151,7 +151,7 @@ export async function startPayment(customer: Customer, id: string, seenAmount: n
     state: "ready",
     checkout: {
       key, script, order: checkout, amount: due.amount * 100, name: site.name, image: `${site.url}/icon.png`,
-      description: `${due.part === "advance" ? "Advance" : "Balance"} for ${doc.get("reference")}`,
+      description: `${{ advance: "Advance", balance: "Balance", order: "Payment" }[due.part]} for ${doc.get("reference")}`,
       prefill: { name: customer.name, email: customer.email, contact: customer.phone ?? (doc.get("contact.phone") as string) },
     },
   };

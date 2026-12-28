@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { emptyDraft, steps, type Draft } from "@/lib/enquiry/schema";
+import { emptyBooking, parts, type BookingDraft } from "@/lib/booking/schema";
 
 /** A reference picture on its way to storage, or already there. */
 export type Picture = {
@@ -20,12 +20,12 @@ export type Picture = {
  * presses Send. Pictures are uploaded when they are added, after consent; here
  * we keep only their ids and tiny copies.
  */
-type Saved = { draft: Draft; pictures: Picture[]; step: number; reached: number };
+type Saved = { draft: BookingDraft; pictures: Picture[]; step: number; reached: number };
 
-// A new name whenever the steps or answers change their meaning
-const KEY = "afsaira-stitching-2";
+// A new name whenever the parts or answers change their meaning
+const KEY = "afsaira-booking";
 const PICTURES = "afsaira-stitching-pictures";
-const start: Saved = { draft: emptyDraft, pictures: [], step: 0, reached: 0 };
+const start: Saved = { draft: emptyBooking, pictures: [], step: 0, reached: 0 };
 let current: Saved | null = null;
 const listeners = new Set<() => void>();
 
@@ -47,11 +47,11 @@ function read(): Saved {
     const saved = load<Partial<Saved>>(KEY);
     if (saved?.draft) {
       const pictures = load<Picture[]>(PICTURES) ?? [];
-      const within = (n: unknown) => Math.min(Math.max(Math.trunc(Number(n)) || 0, 0), steps.length - 1);
+      const within = (n: unknown) => Math.min(Math.max(Math.trunc(Number(n)) || 0, 0), parts.length - 1);
       const draft = {
-        ...emptyDraft, ...saved.draft, pictures: pictures.map((p) => p.id),
+        ...emptyBooking, ...saved.draft, pictures: pictures.map((p) => p.id),
         // Consent is asked for afresh each time, except for pictures already uploaded with it
-        pictureConsent: pictures.length > 0 && saved.draft.pictureConsent === true, guardian: false, consent: false, understood: false, updates: false,
+        pictureConsent: pictures.length > 0 && saved.draft.pictureConsent === true, guardian: false, consent: false, updates: false,
       };
       current = { draft, pictures, step: within(saved.step), reached: within(saved.reached) };
     }

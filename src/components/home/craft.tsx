@@ -1,26 +1,26 @@
 import { Film, FilmButton } from "@/components/motion/film";
-import { Cloth } from "@/components/ui/cloth";
+import { Silk } from "@/components/three-d/silk";
+import { TextLink } from "@/components/ui/text-link";
 import { site } from "@/config/site";
 import { craft } from "@/content/home";
 import { CraftThread } from "./craft-thread";
 
 /**
- * Five stages, each a window onto a film that stands still behind the page: as
- * you scroll, the next stage is uncovered over the last. Plain CSS, in
- * globals.css under "Craft", so it works without JavaScript too.
+ * The house's story on burgundy. It opens on a length of silk that moves in real
+ * 3D; then three stages of the work, each a window onto a film that stands still
+ * behind the page. The windows are plain CSS, in styles/home.css under "Craft".
  */
 export function Craft() {
   return (
     <section data-dark className="on-wine relative">
-      <div className="relative isolate overflow-hidden">
-        <Cloth kind="silk" />
-        <div className="wrap spread items-end py-section">
-          <h2 data-lines className="display-1 col-span-full lg:col-span-10">{craft.title}</h2>
-          <div data-reveal className="col-span-full lg:col-span-5 lg:col-start-8">
-            <p className="lead text-muted max-w-[46ch]">{craft.text}</p>
-            <p className="mt-8 font-serif text-2xl italic">
-              {site.people[0].name}, <span className="text-muted">{site.people[0].role.toLowerCase()}</span>
-            </p>
+      <div className="silk-band">
+        <Silk />
+        <div className="wrap silk-words">
+          <h2 data-lines className="display-1 max-w-[11em]">{craft.title}</h2>
+          <div data-reveal className="mt-10 lg:ml-[50%]">
+            <p className="lead max-w-[42ch]">{craft.text}</p>
+            <p className="mt-6 font-serif text-2xl italic">{site.people[0].name}, <span className="text-muted">{site.people[0].role.toLowerCase()}</span></p>
+            <TextLink href={craft.link.href} className="mt-3">{craft.link.label}</TextLink>
           </div>
         </div>
       </div>

@@ -16,7 +16,7 @@ import { TextButton, TextLink } from "@/components/ui/text-link";
 
 export const metadata: Metadata = { title: "Design system", robots: { index: false } };
 
-const brand = [["Royal Wine", "bg-wine"], ["Petal Ivory", "bg-ivory"], ["Antique Gold", "bg-gold"], ["Soft Rose", "bg-rose"], ["Blush", "bg-blush"], ["Garnet Brown", "bg-garnet"], ["White", "bg-white"]];
+const brand = [["Royal Wine", "bg-wine"], ["Warm Ivory", "bg-ivory"], ["Dark Espresso", "bg-espresso"], ["Champagne Gold", "bg-champagne"], ["Antique Gold", "bg-gold"], ["Soft Rose", "bg-rose"], ["Blush", "bg-blush"], ["White", "bg-white"]];
 const roles = [
   ["Page", "bg-page"], ["Surface", "bg-surface"], ["Ink", "bg-ink"], ["Muted text", "bg-muted"],
   ["Accent", "bg-accent"], ["On accent", "bg-on-accent"], ["Line", "bg-line"], ["Problem", "bg-problem"],
@@ -57,7 +57,7 @@ export default function DesignSystemPage() {
         <SectionHeading title="Type" />
         <div className="mt-head space-y-8">
           <p className="display-1 font-serif">Handcrafted</p>
-          <p className="display-2 font-serif">Made to your measurements</p>
+          <p className="display-2 font-serif">Tailored to you</p>
           <p className="display-3 font-serif">A price you approve first</p>
           <p className="lead max-w-[60ch]">Lead text introduces a page or a section, one or two sentences long.</p>
           <p className="max-w-[60ch]">Body text is set in Manrope, never wider than about sixty letters.</p>

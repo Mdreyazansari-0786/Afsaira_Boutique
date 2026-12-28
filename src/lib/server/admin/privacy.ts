@@ -41,8 +41,11 @@ async function erase(staff: Staff, id: string, leaving: boolean): Promise<string
       t.get(from("enquiryKeys").where("enquiryId", "==", id)),
     ]);
     const quotations = await t.get(ref.collection("quotations"));
+    // The time they had asked for is free again
+    const { docs: slots } = await t.get(from("slots").where("holders", "array-contains", id));
 
     for (const { docs } of about) for (const doc of docs) t.delete(doc.ref);
+    slots.forEach((slot) => t.set(slot.ref, { holders: (slot.get("holders") as string[]).filter((h) => h !== id) }, { merge: true }));
     t.delete(from("appointments").doc(id));
     if (nowOrder?.exists) {
       keepForTheBooks(t, now, nowOrder, leaving);
@@ -62,9 +65,8 @@ function keepForTheBooks(t: Transaction, enquiry: DocumentSnapshot, order: Docum
   const both = { erasedAt: Timestamp.now(), ...(leaving && { customerUid: null }) };
   t.update(enquiry.ref, {
     ...both, pictures: [], measured: gone, staffNote: gone, questions: gone, quotationDraft: gone, instructions: null,
-    measurement: { method: enquiry.get("measurement.method") as string },
-    "design.notes": "", "fabric.note": null, "occasion.other": null, "consent.whatsapp": false,
-    delivery: { region: enquiry.get("delivery.region") as string, city: "", neededBy: null, budgetInRupees: null },
+    measurement: gone, delivery: gone, visit: gone, "design.notes": "", "design.idea": null, "consent.whatsapp": false,
+    ...(enquiry.get("fabric") && { "fabric.note": null }), ...(enquiry.get("occasion") && { "occasion.other": null }),
   });
   const quality = ((order.get("quality") as { note: string | null }[] | undefined) ?? []).map((q) => ({ ...q, note: null }));
   t.update(order.ref, { ...both, staffNote: null, whatsapp: false, quality });
@@ -84,6 +86,8 @@ export async function closeAccount(staff: Staff, { customer: uid }: ActionData<"
   if (colleague?.exists) return "is-staff";
   const theirs = () => from("enquiries").where("customerUid", "==", uid).get();
   const orderOf = (doc: DocumentSnapshot) => from("orders").doc(doc.id);
+  const bought = () => from("orders").where("customerUid", "==", uid).get();
+  if ((await bought()).docs.some(isOpen)) return "order-open";
   const before = (await theirs()).docs;
   if (before.length && (await database().getAll(...before.map(orderOf))).some(isOpen)) return "order-open";
 
@@ -97,7 +101,10 @@ export async function closeAccount(staff: Staff, { customer: uid }: ActionData<"
     from("measurements").where("customerUid", "==", uid).get(),
     from("appointments").where("customerUid", "==", uid).get(),
     from("messages").where("about.uid", "==", uid).get(),
+    from("questions").where("customerUid", "==", uid).get(),
   ]);
+  // Orders from the shop stay for the books, without the account and the notes
+  for (const order of (await bought()).docs) await order.ref.update({ erasedAt: Timestamp.now(), customerUid: null, note: null, staffNote: null, whatsapp: false });
   await deleteAll(rest.flatMap(({ docs }) => docs.map((doc) => doc.ref)));
   await users().deleteUser(uid).catch(ignoreMissing);
   await database().runTransaction(async (t) => {

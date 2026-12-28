@@ -11,11 +11,12 @@ import { courierService } from "@/lib/server/services";
 
 export const metadata: Metadata = { title: "Delivery" };
 
-const about = (o: OrderRow) => ({ garment: o.garmentType, href: `/admin/orders/${o.id}`, title: `${o.garment} for ${o.name}`, meta: [o.reference, o.city, `due ${formatDay(o.expectedBy)}`] });
+const about = (o: OrderRow) => ({ garment: o.garmentType, href: `/admin/orders/${o.id}`, title: `${o.garment} for ${o.name}`, meta: [o.reference, o.city, o.expectedBy && `due ${formatDay(o.expectedBy)}`] });
 
 export default async function DeliveryPage() {
   await requireStaff("/admin/delivery", "orders");
-  const orders = await ordersAt(["ready", "dispatched"]);
+  const orders = await ordersAt(["confirmed", "ready", "dispatched"]);
+  // Finished pieces from the shop only have to be packed
   const ready = orders.filter((o) => o.step === "dispatch");
   const unpaid = orders.filter((o) => o.step === "balance");
   const sent = orders.filter((o) => o.stage === "dispatched");
@@ -25,8 +26,8 @@ export default async function DeliveryPage() {
       aside={<PhotoStack photos={[stagePhotos.dispatched, stagePhotos["quality-check"], stagePhotos.finishing]} sizes="14rem" className="mr-8 w-44 max-lg:hidden" />}
     >
       <Panel title="Ready to send" className="mt-10">
-        {ready.length === 0 && <Empty>No outfit is waiting to be sent.</Empty>}
-        <Rows>{ready.map((o) => <Row key={o.id} {...about(o)} state={o.parcel?.state === "booked" ? (o.parcel.status ?? "Courier booked") : "Ready"} extra={o.parcel?.state === "booked" && o.parcel.courier?.name} urgent={o.parcel?.problem ? "Look at the courier" : o.paid < o.total && `${formatRupees(o.total - o.paid)} left to pay`} />)}</Rows>
+        {ready.length === 0 && <Empty>Nothing is waiting to be sent.</Empty>}
+        <Rows>{ready.map((o) => <Row key={o.id} {...about(o)} state={o.parcel?.state === "booked" ? (o.parcel.status ?? "Courier booked") : o.stage === "confirmed" ? "To pack" : "Ready"} extra={o.parcel?.state === "booked" && o.parcel.courier?.name} urgent={o.parcel?.problem ? "Look at the courier" : o.paid < o.total && `${formatRupees(o.total - o.paid)} ${o.payBy === "cod" ? "to collect in cash" : "left to pay"}`} />)}</Rows>
       </Panel>
       {unpaid.length > 0 && (
         <Panel title="Finished, balance to pay" className="mt-14">

@@ -23,7 +23,8 @@ export type RefundNews = { amount: number; state: RefundState; on: string };
 /** What a new payment needs for its receipt. Goes with a change of `receipts` on the order in the same transaction, so a number is never given twice. */
 export function numbered(order: DocumentSnapshot) {
   const receipt = `${order.get("reference")}-${((order.get("receipts") as number | undefined) ?? 0) + 1}`;
-  const part = orderState(order.get("stage")) === "awaiting-advance" ? "advance" : "balance";
+  // Pieces from the shop are paid in one go
+  const part = order.get("kind") === "shop" ? null : orderState(order.get("stage")) === "awaiting-advance" ? "advance" : "balance";
   return { onPayment: { receipt, part }, onOrder: { receipts: FieldValue.increment(1) } };
 }
 

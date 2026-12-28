@@ -3,25 +3,34 @@
 import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { AccountIcon } from "@/components/ui/icons";
-import { mainNav } from "@/config/navigation";
+import { openBag, useBag } from "@/components/shop/bag-store";
+import { AccountIcon, BagIcon, HeartIcon, SearchIcon } from "@/components/ui/icons";
+import { MainNav } from "./main-nav";
 import { MobileMenu } from "./mobile-menu";
 import { ThemeToggle } from "./theme-toggle";
 import { Wordmark } from "./wordmark";
 
 /** Pages that open dark up to the top edge. Their first section carries data-hero. */
-const darkOpenings = ["/", "/about"];
+const darkOpenings = ["/", "/about", "/gallery"];
 
 /** Fades a little while the page behind the link is on its way. */
-function AccountMark() {
+function Mark({ children }: { children: React.ReactNode }) {
   const { pending } = useLinkStatus();
-  return <span className={`transition-opacity duration-(--state) ${pending ? "opacity-40" : ""}`}><AccountIcon /></span>;
+  return <span className={`transition-opacity duration-(--state) ${pending ? "opacity-40" : ""}`}>{children}</span>;
+}
+
+function BagButton() {
+  const count = useBag().reduce((sum, line) => sum + line.quantity, 0);
+  return (
+    <button type="button" aria-haspopup="dialog" aria-label={`Your bag, ${count === 0 ? "empty" : count === 1 ? "1 piece" : `${count} pieces`}`} onClick={openBag} className="icon-btn relative">
+      <BagIcon />
+      {count > 0 && <span key={count} aria-hidden="true" className="bag-count">{count}</span>}
+    </button>
+  );
 }
 
 export function Header() {
   const pathname = usePathname();
-  const isCurrent = (href: string) =>
-    pathname === href || (href !== "/" && pathname.startsWith(`${href}/`));
   const [scrolled, setScrolled] = useState(false);
   /** What lies behind the header. Unknown until the page has loaded. */
   const [behind, setBehind] = useState<{ page: string; opening: boolean; dark: boolean } | null>(null);
@@ -46,42 +55,25 @@ export function Header() {
     return () => window.removeEventListener("scroll", onScroll);
   }, [pathname]);
 
-  // On the homepage the film carries the name, so the emblem stands alone until it has passed.
   return (
     <header
       data-scrolled={scrolled || undefined}
-      data-nameless={(opening && pathname === "/") || undefined}
       className={`group/header fixed inset-x-0 top-0 z-40 transition-colors duration-(--state) ${overDark ? "on-photo" : ""}`}
     >
       <div className={`bg-page absolute inset-0 border-b border-transparent transition-[background-color,border-color,opacity] duration-250 ease-out group-data-scrolled/header:border-line ${opening && !scrolled ? "opacity-0" : ""}`} />
       <div className="wrap relative flex h-18 items-center justify-between gap-2 sm:gap-6">
         <Wordmark />
 
-        <nav aria-label="Main" className="hidden lg:block">
-          <ul className="flex items-center gap-5 whitespace-nowrap xl:gap-9">
-            {mainNav.map((item) => (
-              <li key={item.href}>
-                <Link
-                  href={item.href}
-                  aria-current={pathname === item.href ? "page" : isCurrent(item.href) ? "true" : undefined}
-                  className="group flex min-h-11 items-center caption"
-                >
-                  <span className="stitch-link" data-on={isCurrent(item.href) ? "" : undefined}>
-                    {item.label}
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
+        <MainNav pathname={pathname} />
 
         <div className="-mr-2.5 flex items-center">
-          <Link href="/account" aria-label="My account" className="icon-btn">
-            <AccountMark />
-          </Link>
-          {/* On the narrowest phones the choice is in the footer only */}
-          <span className="hidden min-[22.5rem]:block"><ThemeToggle /></span>
-          <MobileMenu isCurrent={isCurrent} />
+          <Link href="/shop#search" aria-label="Search the shop" className="icon-btn max-[22.5rem]:hidden"><Mark><SearchIcon /></Mark></Link>
+          <Link href="/wishlist" aria-label="Wishlist" className="icon-btn max-sm:hidden"><Mark><HeartIcon /></Mark></Link>
+          <Link href="/account" aria-label="My account" className="icon-btn max-sm:hidden"><Mark><AccountIcon /></Mark></Link>
+          {/* Elsewhere the choice is in the menu and the footer */}
+          <span className="hidden xl:block"><ThemeToggle /></span>
+          <BagButton />
+          <MobileMenu pathname={pathname} />
         </div>
       </div>
     </header>

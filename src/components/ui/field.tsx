@@ -89,7 +89,7 @@ export function ChoiceCard({ name, value, checked, onChange, label, text, invali
   return (
     <label data-tilt={picture ? "card" : undefined} className={`choice ${picture ? "choice-photo" : "choice-plain"}`}>
       <input type="radio" name={name} value={value} checked={checked} data-invalid={invalid ? "" : undefined} onChange={onChange} className="choice-input" />
-      {picture && <span className="relative block aspect-4/5 overflow-hidden">{picture}</span>}
+      {picture && <span className="choice-frame relative block overflow-hidden">{picture}</span>}
       <span className="block px-3.5 py-3 sm:px-4">
         <span className="block font-medium">{label}</span>
         {text && <span className="text-muted caption mt-0.5 block leading-snug">{text}</span>}

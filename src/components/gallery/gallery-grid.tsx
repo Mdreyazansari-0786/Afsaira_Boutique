@@ -9,9 +9,10 @@ import { IconButton } from "@/components/ui/icon-button";
 import { ArrowIcon } from "@/components/ui/icons";
 import { Photo } from "@/components/ui/photo";
 import type { GalleryItem } from "@/content/gallery";
-import { occasions, type Occasion } from "@/content/gallery-occasions";
+import { galleryCategories, galleryCategoryIds, type GalleryCategory } from "@/content/gallery-occasions";
+import { bookingWith } from "./slideshow";
 
-type Filter = Occasion | "All";
+type Filter = GalleryCategory | "All";
 
 /** Filterable pictures. Selecting one opens it full screen, with arrow keys to move. */
 export function GalleryGrid({ items }: { items: GalleryItem[] }) {
@@ -21,6 +22,7 @@ export function GalleryGrid({ items }: { items: GalleryItem[] }) {
   /** The picture that has finished loading in the viewer. */
   const [ready, setReady] = useState("");
 
+  const used = galleryCategoryIds.filter((id) => items.some((item) => item.occasion === id));
   const shown = filter === "All" ? items : items.filter((item) => item.occasion === filter);
   const current = shown[index];
 
@@ -32,8 +34,8 @@ export function GalleryGrid({ items }: { items: GalleryItem[] }) {
 
   return (
     <>
-      <div role="group" aria-label="Filter by occasion" className="flex flex-wrap gap-2">
-        {(["All", ...occasions] as const).map((name) => (
+      <div role="group" aria-label="Kind of outfit" className="shop-rail">
+        <div className="flex w-max gap-7 px-(--gutter)">{(["All", ...used] as const).map((name) => (
           <button
             key={name}
             type="button"
@@ -42,18 +44,18 @@ export function GalleryGrid({ items }: { items: GalleryItem[] }) {
               setFilter(name);
               setIndex(0);
             }}
-            className="border-line aria-pressed:bg-accent aria-pressed:text-on-accent aria-pressed:border-accent min-h-11 cursor-pointer border px-5 transition-[background-color,color,transform] duration-150 ease-out active:scale-97 hoverable:hover:border-accent"
+            className="rail-link cursor-pointer"
           >
-            {name}
+            {name === "All" ? "Everything" : galleryCategories[name]}
           </button>
-        ))}
+        ))}</div>
       </div>
       <p aria-live="polite" className="text-muted mt-5">
         {shown.length} {shown.length === 1 ? "picture" : "pictures"}
       </p>
 
       {shown.length === 0 && (
-        <EmptyState title="Nothing here yet" text={`There are no ${filter === "All" ? "" : `${filter.toLowerCase()} `}pictures in the gallery at the moment.`} className="mt-10">
+        <EmptyState title="Nothing here yet" text={`There are no ${filter === "All" ? "" : `${galleryCategories[filter]} `}pictures in the gallery at the moment.`} className="mt-10">
           {filter === "All"
             ? <ButtonLink href="/custom-stitching">Describe your own idea</ButtonLink>
             : <TextButton onClick={() => setFilter("All")}>Show all pictures</TextButton>}
@@ -116,7 +118,7 @@ export function GalleryGrid({ items }: { items: GalleryItem[] }) {
                 {current.placeholder && <span className="text-muted block caption">Sample photograph, not AFSAIRA work</span>}
               </p>
               <div className="flex items-center gap-3">
-                <ButtonLink href="/custom-stitching" size="small" className="mr-2">Start with this idea</ButtonLink>
+                <ButtonLink href={bookingWith(current)} size="small" className="mr-2">Have this made</ButtonLink>
                 <IconButton framed label="Previous picture" onClick={() => move(-1)}>
                   <ArrowIcon className="size-5 rotate-180" />
                 </IconButton>

@@ -6,9 +6,10 @@ import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { after, before, test } from "node:test";
 import { promisify } from "node:util";
+import { anySlot, bookingBody, homeAnswers } from "./support/answers.mjs";
 import { newReference, visit } from "./support/client.mjs";
 import { cloudinaryUrl, startCloudinary } from "./support/cloudinary.mjs";
-import { addEnquiry, addMeasurements, addOrder, addPayment, addQuotation, addStaff, addUser, auth, db, inDays, passes } from "./support/sample.mjs";
+import { addEnquiry, addMeasurements, addOrder, addPayment, addProduct, addQuotation, addStaff, addUser, auth, db, inDays, openForBusiness, passes } from "./support/sample.mjs";
 import { startSite } from "./support/site.mjs";
 
 const PORT = 3177;
@@ -21,6 +22,7 @@ let cloud;
 let owner;
 const staff = {};
 before(async () => {
+  await openForBusiness();
   cloud = await startCloudinary(CLOUD);
   server = await startSite(PORT, {
     ENQUIRIES_OPEN: "true", ACCOUNTS_OPEN: "true", FIREBASE_PROJECT_ID: process.env.GCLOUD_PROJECT ?? "demo-afsaira",
@@ -64,16 +66,18 @@ const quote = (id, change = {}) => ({
 const pay = (id, amount, change = {}) => ({ id: randomUUID(), order: id, kind: "received", amount: String(amount), method: "upi", paidOn: inDays(0), note: "", ...change });
 
 const pages = {
-  "/admin/enquiries": ["enquiries"], "/admin/quotations": ["enquiries"], "/admin/appointments": ["enquiries"], "/admin/measurements": ["enquiries"], "/admin/customers": ["enquiries"], "/admin/messages": ["enquiries", "orders"], "/admin/setup": [],
+  "/admin/enquiries": ["enquiries"], "/admin/quotations": ["enquiries"], "/admin/appointments": ["enquiries"], "/admin/questions": ["enquiries"], "/admin/availability": ["enquiries"], "/admin/customers": ["enquiries"], "/admin/messages": ["enquiries", "orders"], "/admin/setup": [],
   "/admin/orders": ["orders", "money"], "/admin/production": ["orders"], "/admin/delivery": ["orders"], "/admin/payments": ["money"], "/admin/reports": ["money"],
-  "/admin/gallery": ["website"], "/admin/catalogue": ["website"], "/admin/staff": [],
+  "/admin/gallery": ["website"], "/admin/products": ["website"], "/admin/homepage": ["website"], "/admin/staff": [], "/admin/settings": [],
 };
 
 test("only the right staff can open each page", async () => {
   const customer = await person();
   const e = await enquiry();
   const o = await order();
-  const all = { ...pages, [`/admin/enquiries/${e.id}`]: ["enquiries"], [`/admin/customers/guest-${e.id}`]: ["enquiries"], [`/admin/orders/${o.id}`]: ["orders", "money"] };
+  const piece = randomUUID();
+  await addProduct(piece, { published: false });
+  const all = { ...pages, [`/admin/products/${piece}`]: ["website"], [`/admin/enquiries/${e.id}`]: ["enquiries"], [`/admin/customers/guest-${e.id}`]: ["enquiries"], [`/admin/orders/${o.id}`]: ["orders", "money"] };
   await Promise.all(
     Object.entries(all).map(async ([path, areas]) => {
       const out = await page(null, path);
@@ -98,9 +102,9 @@ test("the overview shows only what someone may open", async () => {
   await enquiry();
   const website = await page(staff.website, "/admin");
   assert.equal(website.status, 200);
-  assert.ok(!/Before the order|The order<|Next appointments|Due within/.test(website.text));
+  assert.ok(!/Custom stitching requests|Orders so far|Received this month|Next appointments|Due within|Recent activity/.test(website.text));
   assert.ok(!website.text.includes('href="/admin/payments"') && website.text.includes('href="/admin/gallery"'));
-  assert.match((await page(staff.enquiries, "/admin")).text, /Before the order/);
+  assert.match((await page(staff.enquiries, "/admin")).text, /Custom stitching requests/);
 });
 
 test("changes need the right person, this website and a known action", async () => {
@@ -124,14 +128,16 @@ test("changes need the right person, this website and a known action", async () 
 
 /** Every change, and the areas that may make it. Owners may make all of them. */
 const allowed = {
-  "enquiry.status": ["enquiries"], "enquiry.ask": ["enquiries"], "enquiry.answer": ["enquiries"], "enquiry.note": ["enquiries"], "enquiry.no-whatsapp": ["enquiries"], "enquiry.measure": ["enquiries"],
+  "enquiry.status": ["enquiries"], "enquiry.ask": ["enquiries"], "enquiry.answer": ["enquiries"], "enquiry.note": ["enquiries"], "enquiry.no-whatsapp": ["enquiries"],
   "quotation.draft": ["enquiries"], "quotation.discard": ["enquiries"], "quotation.send": ["enquiries"], "quotation.usual": [],
-  "appointment.confirm": ["enquiries"], "appointment.finish": ["enquiries"],
+  "appointment.confirm": ["enquiries"], "appointment.propose": ["enquiries"], "question.done": ["enquiries"], "question.remove": [], "appointment.finish": ["enquiries"],
   "order.stage": ["orders"], "order.quality": ["orders"], "order.release": ["money"], "order.dispatch": ["orders"], "order.date": ["orders"], "order.note": ["orders", "money"], "order.cancel": ["orders"], "order.waive": ["money"],
   "payment.add": ["money"], "payment.void": ["money"], "payment.check": ["money"],
   "parcel.quote": ["orders"], "parcel.book": ["orders"], "parcel.pickup": ["orders"], "parcel.check": ["orders"], "parcel.cancel": ["orders"],
   "message.retry": ["enquiries", "orders"], "message.drop": ["enquiries", "orders"],
-  "gallery.edit": ["website"], "products.edit": ["website"], "showcase.publish": ["website"], "showcase.first": ["website"], "showcase.remove": ["website"],
+  "gallery.edit": ["website"], "products.edit": ["website"], "products.stock": ["website"], "picture.edit": ["website"], "picture.order": ["website"], "picture.remove": ["website"], "showcase.order": ["website"],
+  "homepage.film": ["website"], "homepage.poster-off": ["website"], "settings.homepage": ["website"], "settings.gallery": ["website"], "settings.booking": ["enquiries"], "settings.areas": [], "settings.store": [], "settings.shop": [], "settings.notifications": [],
+  "showcase.publish": ["website"], "showcase.first": ["website"], "showcase.remove": ["website"],
   "staff.add": [], "staff.remove": [],
   "privacy.erase": [], "privacy.close": [],
 };
@@ -145,6 +151,8 @@ test("every single change is refused to everyone who may not make it", async () 
     Object.entries(allowed).map(async ([action, areas]) => {
       no(await act(null, action, {}), 401, "signed-out");
       no(await act(customer, action, {}), 404, "not-found");
+      // Taking the poster off needs no details, so an empty change would really do it
+      if (action === "homepage.poster-off") return no(await act(staff.orders, action, {}), 403, "not-allowed");
       for (const [area, who] of Object.entries(staff)) {
         const result = await act(who, action, {});
         // An empty change from the right person gets as far as the check of its contents
@@ -267,28 +275,6 @@ test("closing an enquiry ends its quotation, and it can be opened again", async 
   ok(await act(owner, "enquiry.status", { enquiry: id, to: "in-review" }));
   ok(await act(owner, "quotation.send", quote(id, { replaces: "q1" })));
   assert.equal((await get(`enquiries/${id}`)).quotationId, "q2");
-});
-
-test("measurements are checked and kept beside the customer's own", async () => {
-  const { id } = await enquiry();
-  const save = (values, unit = "in") => act(staff.enquiries, "enquiry.measure", { enquiry: id, unit, values, note: "Over a kurta" });
-  assert.ok((await save({ bust: "360" })).errors["values.bust"]);
-  assert.ok((await save({ bust: " " })).errors.form);
-  no(await save({ secret: "5" }), 422, "invalid");
-  ok(await save({ bust: "36,5", waist: "" }));
-  const saved = await get(`enquiries/${id}`);
-  assert.deepEqual(saved.measured.values, { bust: 36.5 });
-  assert.deepEqual(saved.measurement.values, { bust: 36, waist: 30, hip: 38 });
-  assert.match((await page(owner, `/admin/enquiries/${id}`)).text, /36\.5/);
-  // A correction adds a record. The earlier figures stay readable, and are never shown to the customer as a note
-  ok(await save({ bust: "37.25" }));
-  const records = (await db.collection("measurements").where("enquiryId", "==", id).get()).docs.map((d) => d.data());
-  assert.deepEqual(records.map((r) => r.values.bust).sort(), [36.5, 37.25]);
-  assert.ok(records.every((r) => r.source === "afsaira" && r.by.uid && r.reference === saved.reference));
-  const text = (await page(owner, `/admin/enquiries/${id}`)).text;
-  assert.match(text, /37\.25/);
-  assert.match(text, /Earlier figures \(/);
-  no(await act(staff.orders, "enquiry.measure", { enquiry: id, unit: "in", values: { bust: "30" }, note: "" }), 403, "not-allowed");
 });
 
 test("an advance has to arrive before work starts, unless someone who handles money allows it", async () => {
@@ -497,20 +483,109 @@ test("customers are found by mobile number or email", async () => {
   assert.match(await search("nobody@example.com"), /Nobody found/);
 });
 
-test("appointments are confirmed with a day, time and place", async () => {
+async function booking(change = {}, cookie) {
+  const body = bookingBody({ ...homeAnswers, ...anySlot(), name: "Asha Sample", phone: `97${String(Date.now()).slice(-6)}${10 + Math.floor(Math.random() * 90)}`, ...change });
+  const result = await call("POST", "/api/booking", body, { cookie });
+  assert.equal(result.status, 201, result.text);
+  return { id: body.id, reference: result.reference, ...body.answers };
+}
+const holders = async (type, { date, time }) => (await get(`slots/${type}_${date}_${time.replace(":", "")}`))?.holders ?? [];
+const told = async (id) => (await db.collection("messages").where("about.id", "==", id).get()).docs.map((d) => d.get("event"));
+
+test("an appointment counts only once staff confirm it, and its time is held for one customer", async () => {
   const customer = await person();
+  const visit = await booking({}, customer.cookie);
+  const change = (name, data = {}, who = staff.enquiries) => act(who, `appointment.${name}`, { appointment: visit.id, ...data });
+  assert.equal((await get(`appointments/${visit.id}`)).status, "requested");
+  no(await change("finish", { to: "completed" }), 409, "changed");
+  assert.ok((await change("confirm", { date: visit.date, time: "25:00" })).errors.time);
+  ok(await change("confirm", { date: visit.date, time: visit.time }));
+  ok(await change("confirm", { date: visit.date, time: visit.time }));
+  let saved = await get(`appointments/${visit.id}`);
+  assert.deepEqual([saved.status, saved.confirmed], ["confirmed", { date: visit.date, time: visit.time, place: "12 Sample Street, Near the metro, Noida, 201301" }]);
+  assert.match((await page(customer, "/account/appointments")).text, /Confirmed/);
+
+  // Another time: it is held at once, and becomes the appointment only when the customer accepts
+  const other = anySlot();
+  ok(await change("propose", { ...other, note: "Our tailor is away" }));
+  saved = await get(`appointments/${visit.id}`);
+  assert.deepEqual([saved.status, saved.confirmed.date, saved.proposed.date], ["reschedule", visit.date, other.date]);
+  assert.ok((await holders("home", other)).includes(visit.id) && !(await holders("home", visit)).includes(visit.id));
+  assert.match((await page(customer, "/account/appointments")).text, /Our tailor is away/);
+  ok(await call("POST", "/api/account/appointments", { appointment: visit.id, answer: "accept" }, { cookie: customer.cookie }));
+  saved = await get(`appointments/${visit.id}`);
+  assert.deepEqual([saved.status, saved.confirmed.date, saved.confirmed.time, saved.proposed], ["confirmed", other.date, other.time, null]);
+
+  // The customer asks to move it: staff have to agree again
+  const third = anySlot();
+  ok(await call("POST", "/api/account/appointments", { appointment: visit.id, answer: "move", ...third }, { cookie: customer.cookie }));
+  assert.equal((await get(`appointments/${visit.id}`)).status, "reschedule");
+  assert.ok((await page(staff.enquiries, "/admin/appointments?type=home")).text.includes(visit.reference));
+  assert.ok(!(await page(staff.enquiries, "/admin/appointments?type=store")).text.includes(visit.reference));
+  ok(await change("confirm", third));
+  ok(await change("finish", { to: "completed" }));
+  no(await change("finish", { to: "cancelled" }), 409, "changed");
+  no(await change("confirm", third), 409, "changed");
+});
+
+test("a full time cannot be confirmed or proposed, and a store visit needs the store's address", async () => {
+  const visit = await booking({ visit: "store", line1: "", line2: "", city: "", pincode: "" });
+  const full = anySlot();
+  await db.doc(`slots/store_${full.date}_${full.time.replace(":", "")}`).set({ type: "store", ...full, holders: Array.from({ length: 20 }, (_, i) => `x${i}`), expiresAt: new Date(Date.now() + 864e7) });
+  for (const name of ["confirm", "propose"]) no(await act(staff.enquiries, `appointment.${name}`, { appointment: visit.id, ...full, ...(name === "propose" && { note: "" }) }), 409, "slot-taken");
+  assert.ok((await holders("store", visit)).includes(visit.id), "the time asked for is still theirs");
+  ok(await act(staff.enquiries, "appointment.confirm", { appointment: visit.id, date: visit.date, time: visit.time }));
+  assert.equal((await get(`appointments/${visit.id}`)).confirmed.place, "Sample Market, New Delhi 110001");
+  ok(await act(staff.enquiries, "appointment.finish", { appointment: visit.id, to: "cancelled" }));
+  assert.ok(!(await holders("store", visit)).includes(visit.id), "cancelling frees the time");
+  // Email is not connected here, so nothing claims to have been sent
+  assert.ok((await told(visit.id)).length === 0);
+});
+
+test("questions from the contact page are answered, opened again, and deleted only by the owner", async () => {
   const id = randomUUID();
-  await db.doc(`appointments/${id}`).set({
-    customerUid: customer.uid, enquiryId: null, reference: null, customer: { name: "Asha Sample", phone: "+919876543210" }, purpose: "fitting",
-    preferredDate: inDays(4), preferredTime: "morning", note: null, status: "requested", confirmed: null,
-  });
-  no(await act(staff.enquiries, "appointment.finish", { appointment: id, to: "completed" }), 409, "changed");
-  assert.ok((await act(staff.enquiries, "appointment.confirm", { appointment: id, date: inDays(4), time: "25:00", place: "Studio" })).errors.time);
-  ok(await act(staff.enquiries, "appointment.confirm", { appointment: id, date: inDays(4), time: "15:30", place: "Test Studio" }));
-  assert.equal((await get(`appointments/${id}`)).confirmed.time, "3:30 pm");
-  assert.match((await page(customer, "/account/appointments")).text, /Test Studio/);
-  ok(await act(staff.enquiries, "appointment.finish", { appointment: id, to: "completed" }));
-  no(await act(staff.enquiries, "appointment.finish", { appointment: id, to: "cancelled" }), 409, "changed");
+  assert.equal((await call("POST", "/api/contact", { id, name: "Curious Person", phone: "", email: "curious@example.com", text: `Question ${id}`, consent: true, company: "" })).status, 201);
+  assert.ok((await page(staff.enquiries, "/admin/questions")).text.includes(id));
+  ok(await act(staff.enquiries, "question.done", { question: id, done: true }));
+  assert.ok(!(await page(staff.enquiries, "/admin/questions")).text.includes(`Question ${id}`));
+  assert.ok((await page(staff.enquiries, "/admin/questions?show=answered")).text.includes(`Question ${id}`));
+  no(await act(staff.enquiries, "question.remove", { question: id }), 403, "not-allowed");
+  ok(await act(owner, "question.remove", { question: id }));
+  assert.equal(await get(`questions/${id}`), undefined);
+});
+
+test("settings are checked, kept, and shown to visitors", async () => {
+  const store = { phone: "98765", whatsapp: "", email: "", address: "Sample Market, New Delhi 110001", hours: "Monday to Saturday, 11 to 7", instagram: "", map: "" };
+  assert.ok((await act(owner, "settings.store", store)).errors.phone);
+  assert.ok((await act(owner, "settings.store", { ...store, phone: "", instagram: "https://evil.example/x" })).errors.instagram);
+  ok(await act(owner, "settings.store", { ...store, phone: "" }));
+  assert.deepEqual((await get("settings/store")).values, { phone: null, whatsapp: null, email: null, address: store.address, hours: store.hours, instagram: null, map: null });
+  assert.ok((await call("GET", "/contact")).text.includes("Sample Market"));
+
+  assert.equal((await act(owner, "settings.areas", { areas: [{ name: "Delhi NCR", pins: ["0"] }] })).status, 422);
+  assert.equal((await act(staff.enquiries, "settings.booking", { ...(await get("settings/booking")).values, daysAhead: 500 })).status, 422);
+  ok(await act(staff.enquiries, "settings.booking", (await get("settings/booking")).values));
+  assert.ok((await act(staff.website, "settings.gallery", { rotate: true, seconds: 1 })).errors.seconds);
+  ok(await act(staff.website, "settings.gallery", { rotate: false, seconds: 9 }));
+
+  const sections = ["categories", "featured", "bridal", "craft", "bespoke", "gallery", "testimonials"].map((id) => ({ id, on: id !== "craft" }));
+  const homepage = { eyebrow: "The Art of Personalized Fashion", headline: "Elegance,", headlineEnd: "Tailored to You.", text: "A new line for the test.", banner: { on: true, text: "Festive edit is here", label: "See it", href: "/shop/festive" }, sections };
+  assert.equal((await act(staff.website, "settings.homepage", { ...homepage, banner: { ...homepage.banner, href: "https://evil.example" } })).status, 422);
+  assert.equal((await act(staff.website, "settings.homepage", { ...homepage, sections: sections.slice(1) })).status, 422);
+  ok(await act(staff.website, "settings.homepage", homepage));
+  const home = (await call("GET", "/")).text;
+  assert.ok(home.includes("A new line for the test.") && home.includes("Festive edit is here"));
+  ok(await act(staff.website, "settings.homepage", { ...homepage, banner: { ...homepage.banner, on: false }, sections: sections.map((s) => ({ ...s, on: true })) }));
+  assert.ok(!(await call("GET", "/")).text.includes("Festive edit is here"));
+});
+
+test("a film goes to the homepage only when storage really has it", async () => {
+  assert.equal((await call("POST", "/api/admin/film", {}, { cookie: staff.orders.cookie })).status, 403);
+  const ticket = await call("POST", "/api/admin/film", {}, { cookie: staff.website.cookie });
+  assert.equal(ticket.status, 200);
+  assert.ok(!ticket.text.includes("test-secret"));
+  no(await act(staff.website, "homepage.film", { shape: "wide", publicId: "afsaira/film/not-there" }), 409, "film-missing");
+  assert.equal((await act(staff.website, "homepage.film", { shape: "wide", publicId: "elsewhere/film" })).status, 422);
 });
 
 test("private pictures open only for staff who need them", async () => {
@@ -547,10 +622,15 @@ test("the payments file is for money staff and cannot carry formulas", async () 
   const file = await page(staff.money, `/api/admin/payments.csv?since=${inDays(-1)}`);
   const line = file.text.split("\r\n").find((l) => l.includes(reference));
   assert.ok(line.includes('"4321"') && line.includes(`"'=HYPERLINK(""x"")"`), line);
-  // The report adds up exactly what the payments say
-  const all = (await db.collection("payments").get()).docs.map((d) => d.data()).filter((p) => !p.voided && p.byUid !== "sample");
-  const total = all.reduce((sum, p) => sum + (p.kind === "received" ? p.amount : -p.amount), 0);
-  assert.ok((await page(staff.money, "/admin/reports")).text.includes(`₹${total.toLocaleString("en-IN")}`));
+  // The report adds up exactly what the payments say. Other test files record payments at the same moment, so look again
+  const agrees = async () => {
+    const all = (await db.collection("payments").get()).docs.map((d) => d.data()).filter((p) => !p.voided && p.byUid !== "sample");
+    const total = all.reduce((sum, p) => sum + (p.kind === "received" ? p.amount : -p.amount), 0);
+    return (await page(staff.money, "/admin/reports")).text.includes(`₹${total.toLocaleString("en-IN")}`);
+  };
+  let right = false;
+  for (let i = 0; i < 10 && !right; i++) right = await agrees();
+  assert.ok(right);
 });
 
 const jpeg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(200, 1)]);
@@ -584,18 +664,47 @@ test("gallery pictures reach visitors only once published", async () => {
   assert.ok(cloud.removed.includes(`afsaira/gallery/${id}`));
 });
 
-test("catalogue pieces show on their collection, lead to the form and never promise a price", async () => {
+test("a product is built up by staff, and visitors see only what is published", async () => {
   const id = randomUUID();
   const name = `Test kurti ${id.slice(0, 6)}`;
-  const details = { name, text: "Block print on soft cotton.", collection: "women", garment: "kurti", price: "4,500" };
-  assert.ok((await upload(owner, { kind: "products", id, permission: true, details: { ...details, price: "cheap" } })).errors["details.price"]);
-  assert.equal((await upload(owner, { kind: "products", id, permission: true, details })).status, 201);
+  assert.equal((await upload(owner, { kind: "products", id, permission: true, details: { name, text: "Block print on soft cotton.", category: "nowhere", garment: "kurti" } })).status, 422);
+  assert.equal((await upload(owner, { kind: "products", id, permission: true, details: { name, text: "Block print on soft cotton.", category: "kurtis", garment: "kurti" } })).status, 201);
+  const { slug } = await get(`products/${id}`);
+  const visitors = async (path) => (await call("GET", path)).text;
+  assert.equal((await call("GET", `/product/${slug}`)).status, 404);
+
+  const details = { name, text: "Block print on soft cotton.", description: "Knee length.", fabric: "Cotton", care: "", categories: ["kurtis", "festive"], garment: "kurti", price: "4,500", salePrice: "", sizes: ["S", "M"], colours: [{ name: "Deep Red", swatch: "#8a1020" }], featured: true, isNew: true };
+  const edit = (change = {}) => act(staff.website, "products.edit", { item: id, details: { ...details, ...change } });
+  assert.ok((await edit({ price: "cheap" })).errors["details.price"]);
+  assert.ok((await edit({ salePrice: "5000" })).errors["details.salePrice"]);
+  assert.ok((await edit({ colours: [details.colours[0], details.colours[0]] })).errors["details.colours"]);
+  ok(await edit());
+  assert.deepEqual((await get(`products/${id}`)).stock, { "S|deep-red": 0, "M|deep-red": 0 }, "nothing is in stock until somebody counts it");
+
+  const count = (counts) => act(staff.website, "products.stock", { item: id, counts });
+  ok(await count({ "S|deep-red": { seen: 0, count: "3" } }));
+  no(await count({ "S|deep-red": { seen: 0, count: "9" } }), 409, "stock-moved");
+  assert.equal((await count({ "S|deep-red": { seen: 3, count: "-1" } })).status, 422);
+  const back = randomUUID();
+  assert.equal((await upload(staff.website, { kind: "picture", id: back, permission: true, product: id, details: { view: "back", colour: "deep-red", alt: "" } })).status, 201);
+  ok(await act(staff.website, "picture.order", { item: id, order: [back, "first"] }));
+  ok(await act(staff.website, "picture.order", { item: id, order: ["first", back] }));
   ok(await act(owner, "showcase.publish", { kind: "products", item: id, published: true }));
-  const women = (await call("GET", "/collections/women")).text;
-  assert.ok(women.includes(name) && women.includes("4,500") && women.includes("/custom-stitching?garment=kurti") && women.includes("Prices are a starting point"));
-  assert.ok(!(await call("GET", "/collections/girls")).text.includes(name));
+  assert.ok((await visitors("/shop/kurtis")).includes(name) && (await visitors("/shop/festive")).includes(name) && (await visitors("/shop/new-arrivals")).includes(name));
+  // The whole shop travels with the page for its filters, so look at what is drawn
+  assert.ok(!(await visitors("/shop/girls")).replace(/<script.*?<\/script>/gs, "").includes(name));
+  const product = await visitors(`/product/${slug}`);
+  assert.ok(product.includes("4,500") && product.includes("Knee length.") && product.includes("Deep Red"));
+
+  // Taking a size away takes its count with it, and the others stay
+  ok(await edit({ sizes: ["S"], salePrice: "3900" }));
+  assert.deepEqual((await get(`products/${id}`)).stock, { "S|deep-red": 3 });
+  assert.ok((await visitors(`/product/${slug}`)).includes("3,900"));
+  ok(await act(staff.website, "picture.remove", { item: id, picture: back }));
+  no(await act(staff.website, "picture.remove", { item: id, picture: "first" }), 409, "last-picture");
   ok(await act(owner, "showcase.remove", { kind: "products", item: id }));
-  assert.ok(!(await call("GET", "/collections/women")).text.includes(name));
+  assert.ok(!(await visitors("/shop/kurtis")).includes(name));
+  assert.equal((await call("GET", `/product/${slug}`)).status, 404);
 });
 
 test("payments, couriers and webhooks are closed until they are set up", async () => {
@@ -641,8 +750,8 @@ test("the owner can delete an enquiry with everything that belongs to it", async
   const mine = await fullEnquiry();
   const other = await fullEnquiry();
   no(await act(staff.enquiries, "privacy.erase", { enquiry: mine.id }), 403, "not-allowed");
-  assert.ok(!(await page(staff.enquiries, `/admin/enquiries/${mine.id}`)).text.includes("Delete this enquiry"));
-  assert.match((await page(owner, `/admin/enquiries/${mine.id}`)).text, /Delete this enquiry/);
+  assert.ok(!(await page(staff.enquiries, `/admin/enquiries/${mine.id}`)).text.includes("Delete this request"));
+  assert.match((await page(owner, `/admin/enquiries/${mine.id}`)).text, /Delete this request/);
 
   // Storage does not answer: nothing is lost, and the next try finishes it
   cloud.failing = true;
@@ -681,10 +790,9 @@ test("an order in progress is not touched, and a finished one keeps only what ac
   assert.deepEqual([order.total, order.paid, order.contact.name, order.whatsapp], [21000, 8000, "Asha Sample", false]);
   assert.equal(await count("payments", "order", mine.id), 1);
 
-  // The pages still open, and nobody can start work again without measurements
+  // The pages still open, and nobody can start work again without the design
   for (const path of [`/admin/orders/${mine.id}`, `/admin/enquiries/${mine.id}`]) assert.equal((await page(owner, path)).status, 200, path);
   no(await act(owner, "order.stage", { order: mine.id, from: "cancelled", to: "confirmed" }), 409, "erased");
-  no(await act(owner, "enquiry.measure", { enquiry: mine.id, unit: "in", values: { bust: "36" }, note: "" }), 409, "erased");
 });
 
 test("closing an account deletes it, keeps finished orders and ends the sign-in", async () => {

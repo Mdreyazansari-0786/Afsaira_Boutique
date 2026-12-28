@@ -1,4 +1,3 @@
-import { ContactList } from "./contact-list";
 import { Notice } from "./notice";
 
 type Props = { label: string; className?: string; children: React.ReactNode };
@@ -26,8 +25,7 @@ export function FormPageShape({ label }: { label: string }) {
       {/* Without scripts the page behind this never appears, so say so here */}
       <noscript>
         <style>{".needs-script { display: none }"}</style>
-        <Notice className="mt-12 max-w-3xl">This page needs JavaScript. You can also reach us directly.</Notice>
-        <ContactList className="mt-6 max-w-md" />
+        <Notice className="mt-12 max-w-3xl">This page needs JavaScript. You can also reach us through the contact details at the foot of the page.</Notice>
       </noscript>
       <Waiting label={label} className="needs-script">
         <Shape className="mt-12 h-20 w-4/5 max-w-2xl lg:h-28" />

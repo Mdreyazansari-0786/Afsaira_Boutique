@@ -4,11 +4,12 @@ import { fieldErrors } from "@/lib/orders/schema";
 import { identify, may } from "@/lib/server/admin/staff";
 import { isPicture } from "@/lib/server/pictures";
 import { logFailure, reply, sameSite } from "@/lib/server/request";
-import { addToShowcase } from "@/lib/server/showcase";
+import { setPoster } from "@/lib/server/film";
+import { addPicture, addToShowcase } from "@/lib/server/showcase";
 
 export const maxDuration = 60;
 
-/** Receives one picture and its words for the gallery or the catalogue. */
+/** Receives one picture and its words for the gallery, the shop or the homepage. */
 export async function POST(request: Request) {
   if (!sameSite(request)) return reply(403, { code: "refused" });
   try {
@@ -31,8 +32,9 @@ export async function POST(request: Request) {
     if (!parsed.success) return reply(422, { code: "invalid", errors: fieldErrors(parsed.error) });
     const bytes = file instanceof File ? Buffer.from(await file.arrayBuffer()) : null;
     if (!bytes || !isPicture(bytes)) return reply(422, { code: "invalid", errors: { picture: "Choose a JPG, PNG or WebP picture." } });
-    await addToShowcase(staff, parsed.data, bytes);
-    return reply(201, { ok: true });
+    const { data } = parsed;
+    const result = data.kind === "poster" ? await setPoster(staff, data, bytes) : data.kind === "picture" ? await addPicture(staff, data, bytes) : await addToShowcase(staff, data, bytes);
+    return result === "saved" ? reply(201, { ok: true }) : reply(result === "not-found" ? 404 : 409, { code: result });
   } catch (error) {
     logFailure("Website picture not saved", error);
     return reply(502, { code: "failed" });

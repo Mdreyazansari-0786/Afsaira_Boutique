@@ -1,6 +1,6 @@
 # Production-readiness review
 
-Reviewed on 27 December 2026.
+Reviewed on 28 December 2026, after the website became a shop.
 
 ## Verdict: not ready for real customers
 
@@ -10,14 +10,15 @@ The website's own code passed its checks. What is missing lies mostly outside th
 |---|---|
 | The four policies are drafts with more than 30 gaps, and no lawyer has read them. Customers would agree to an unfinished Privacy Policy | AFSAIRA and a lawyer |
 | No phone, email, address or grievance officer on the website | AFSAIRA |
+| No product of AFSAIRA's own: the shop shows samples without prices, and nothing can be bought | AFSAIRA |
 | Secret keys used for testing have been shown outside the computer they belong on. They must be replaced before any real customer's information is kept | AFSAIRA |
-| No registration, enquiry, picture, email or payment has been confirmed with a real service. Firebase answered its set-up check, the rest was tested against stand-ins | AFSAIRA, with the checklist |
+| No registration, booking, order, picture, email or payment has been confirmed with a real service. Firebase answered its set-up check, the rest was tested against stand-ins | AFSAIRA, with the checklist |
 | Not deployed, no domain, no paid hosting, and no backups | AFSAIRA |
 | All photographs and the homepage films are stock, marked as samples | AFSAIRA |
 
 [DEPLOYMENT-CHECKLIST.md](DEPLOYMENT-CHECKLIST.md) lists every step.
 
-## Found and fixed in this review
+## Found and fixed in the review of 27 December
 
 | Area | Problem | Now |
 |---|---|---|
@@ -35,9 +36,11 @@ The website's own code passed its checks. What is missing lies mostly outside th
 
 ## Checked
 
-**Design.** 13 public pages at phone, tablet and desktop width, in both themes: nothing overflows, no broken picture, no text under 12 pixels. Navigation, the phone menu, keyboard use and the theme switcher work. With reduced motion switched on, movement stops.
+**Design.** Every public page a visitor can reach by links, at phone, tablet, laptop and wide width: no broken link or picture, nothing overflows, one main heading each, no error in the browser. Both themes were looked at by eye on phone and desktop, and the main pages on tablet and wide screens. The colours of both themes pass the contrast check for small text. With reduced motion switched on, movement stops.
 
-**Function.** Every page, the ten-step form with each garment's measurements, pictures, appointments, sign-in, enquiries that survive reloads and repeats, quotations, approval, tracking, all staff areas, receipts, refunds and messages.
+**Function.** In a browser, on a phone and a desktop: product, bag, checkout, cash order, order page, the booking form from start to finish, the customer's appointments, and the main pages of the admin area. In the automated tests: prices and stock decided by the server, the last piece sold once, unpaid pieces going back on sale, online payment and its webhooks, full appointment times refused, confirming, proposing, moving and cancelling appointments, every staff action with and without the access it needs, settings, quotations, tracking, receipts, refunds and messages.
+
+**Measurements.** No page asks for one and the server refuses any that is sent. Records from the earlier form are untouched.
 
 **Security.**
 
@@ -57,35 +60,35 @@ The website's own code passed its checks. What is missing lies mostly outside th
 
 **Speed.** Lighthouse on this review's computer, imitating a mid-range phone:
 
-| Page | Performance | Accessibility | Best practices | Search* | Main content visible | Layout shift |
-|---|---|---|---|---|---|---|
-| Home, before | 54 | 96 | 100 | 100 | 3.4 s | 0 |
-| Home, now | 95 to 100 | 100 | 100 | 100 | 0.9 to 2.8 s | 0 |
-| Women's collection | 87 to 89 | 100 | 100 | | 3.8 to 4.0 s | 0 |
-| Custom stitching | 93 to 94 | 100 | 100 | 100 | 3.0 to 3.2 s | 0 |
-| About | 90 | 100 | 100 | | 3.4 s | 0 |
-| Gallery | 100 | 100 | 100 | | 1.5 s | 0 |
-| Contact | 95 | 100 | 100 | | 2.9 s | 0 |
+| Page | Performance | Accessibility | Best practices | Main content visible | Layout shift |
+|---|---|---|---|---|---|
+| Home | 92 to 94 | 100 | 100 | 0.9 to 1.0 s | 0 |
+| Shop | 86 | 100 | 100 | 3.7 s | 0 |
+| Product | 82 to 87 | 100 | 100 | 3.6 to 4.1 s | 0 |
+| Custom stitching | 92 to 93 | 100 | 100 | 2.8 to 3.1 s | 0 |
+| Gallery | 90 to 94 | 100 | 100 | 2.9 to 3.2 s | 0 |
+| About | 84 | 100 | 100 | 3.6 s | 0 |
 
-\* With `SITE_INDEXABLE=true`, as after launch.
-
-On a desktop, Home and the women's collection score 100. Google calls 2.5 seconds good for the main content, so several pages are above it in this calculation. With the connection and processor really slowed down, the first view stood after 1.1 to 1.8 seconds. This computer has no graphics card, so the moving cloth was not part of these figures. Measure again on the real address, on a real phone.
+These seconds are calculated. With the connection and processor really slowed down, the main content stood after 3.3 seconds on Home, 2.5 on Shop (before a last improvement) and About, and 2.3 on a product, with scores from 69 to 87. Google calls 2.5 seconds good. On a desktop, Home and Shop score 99. This computer has no graphics card, so the 3D silk was not part of these figures and has not been seen on a real one. The search score is lower only because search engines are kept out for now. Measure again on the real address, on a real phone.
 
 **Runs.**
 
 | Check | Result |
 |---|---|
 | ESLint, TypeScript, production build | No errors |
-| `npm run test:backend` | 120 of 120 |
-| Browser checks of the customer pages, the form, accounts, the admin area and payments | All pass, except one email picture on an outside host that the test network blocks |
+| `npm run test:backend` | 127 of 127 |
+| Links, errors and width of every public page | No problem found |
 
 ## Known limits
 
 Not critical, but good to know:
 
 - Staff sign in with a password only. There is no second step yet, so passwords must be long and not used elsewhere.
+- The bag and the wishlist stay on one device. They do not follow a customer to another one.
+- Pieces cannot be sent back or exchanged through the website. Customers write to AFSAIRA, and refunds are made in Razorpay.
+- An order that is on its way can no longer be cancelled. If a piece comes back, staff count it into the stock by hand.
 - Old enquiries are not deleted by themselves, because AFSAIRA has not decided how long to keep them.
-- Customers ask AFSAIRA to delete or send their information. There is no button for it in their account, except for measurements.
+- Customers ask AFSAIRA to delete or send their information. There is no button for it in their account.
 - Pages allow the small scripts Next.js puts into them. A stricter rule would mean building every page anew for each visitor.
 - Nothing tells you when the website is down. See "Later" in the checklist.
 - Resend, Razorpay, Shiprocket, WhatsApp and n8n keep their own copies, which are deleted there.

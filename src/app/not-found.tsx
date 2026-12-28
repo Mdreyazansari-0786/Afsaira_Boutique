@@ -10,7 +10,7 @@ export default function NotFound() {
     <MessagePage title="Page not found" message="This address does not lead anywhere. The page may have moved.">
       <div className="mt-10 flex flex-wrap items-center gap-x-8 gap-y-3">
         <ButtonLink href="/">Go to the homepage</ButtonLink>
-        <TextLink href="/collections">See the collections</TextLink>
+        <TextLink href="/shop">Go to the shop</TextLink>
       </div>
     </MessagePage>
   );

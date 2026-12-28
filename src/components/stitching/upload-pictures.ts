@@ -4,14 +4,14 @@ import { shrinkPicture, thumbnail } from "./shrink-picture";
 
 /**
  * Sends pictures to our own server, one by one. They go on uploading while the
- * customer fills in the next steps.
+ * customer fills in the rest.
  */
 const problems: Record<string, string> = {
   closed: "Online booking is not switched on, so it was not uploaded.",
   "too-large": "Too large to upload.",
   "bad-picture": "Not a picture we can read.",
   "too-many": "Too many pictures from this connection. Try again in an hour.",
-  used: "Already sent with another enquiry. Remove it and add it again.",
+  used: "Already sent with another booking. Remove it and add it again.",
   "no-permit": "Your browser did not keep our upload permission. Allow cookies for this website, then try again.",
   "not-saved": "Could not be stored. Please try again.",
   offline: "The connection was lost. Please try again.",

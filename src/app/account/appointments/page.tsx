@@ -1,47 +1,38 @@
 import type { Metadata } from "next";
-import { AppointmentForm, CancelAppointment } from "@/components/account/appointments";
+import { Visit } from "@/components/booking/visit-answers";
 import { PhotoStack } from "@/components/three-d/photo-stack";
+import { ButtonLink } from "@/components/ui/button";
 import { appointmentPhotos } from "@/content/account";
-import { formatDay, listAppointments } from "@/lib/server/orders";
+import { visitCard } from "@/lib/booking/words";
+import { listAppointments } from "@/lib/server/bookings";
 import { requireCustomer } from "@/lib/server/session";
 
 export const metadata: Metadata = { title: "Appointments", robots: { index: false } };
 
 export default async function AppointmentsPage() {
   const customer = await requireCustomer("/account/appointments");
-  const appointments = await listAppointments(customer.uid);
+  const visits = (await listAppointments(customer.uid)).map(visitCard);
+  const open = visits.filter((visit) => visit.open);
+  const past = visits.filter((visit) => !visit.open);
   return (
     <>
-      <h1 className="display-1 mt-12 max-sm:text-[2.75rem] lg:mt-16">Appointments</h1>
-      <section className="mt-10">
-        <h2 className="sr-only">Your appointments</h2>
-        {appointments.length === 0 && <p className="lead">You have no appointments. Ask for one below.</p>}
-        <ul>
-          {appointments.map((a) => (
-            <li key={a.id} className="border-line grid gap-x-8 gap-y-1 border-t py-5 last:border-b sm:grid-cols-[1fr_1.4fr_auto]">
-              <div>
-                <h3 className="font-serif text-2xl">{a.purpose}</h3>
-                {a.reference && <p className="text-muted caption">For {a.reference}</p>}
-              </div>
-              <div>
-                <p>{formatDay(a.date)}, {a.time.toLowerCase()}</p>
-                {a.place && <p>{a.place}</p>}
-                <p className={a.confirmed ? "font-medium" : "text-muted"}>{a.status}</p>
-                {a.note && <p className="text-muted mt-1 break-words whitespace-pre-line">{a.note}</p>}
-              </div>
-              {a.canCancel && <CancelAppointment id={a.id} what={`${a.purpose} on ${formatDay(a.date)}`} />}
-            </li>
-          ))}
-        </ul>
-      </section>
-      <section className="mt-20 grid gap-x-16 gap-y-12 lg:mt-28 lg:grid-cols-12">
-        <div className="lg:col-span-7">
-          <h2 className="display-2">Ask for a day</h2>
-          <p className="mt-4 mb-10 max-w-[50ch] lead">Suggest a day that suits you. It is not booked until we confirm it.</p>
-          <AppointmentForm phone={customer.phone ?? ""} />
+      <div className="mt-12 flex flex-wrap items-end justify-between gap-x-10 gap-y-6 lg:mt-16">
+        <h1 className="display-1 max-sm:text-[2.75rem]">Appointments</h1>
+        <ButtonLink href="/custom-stitching" variant={open.length ? "outline" : "solid"}>Book an appointment</ButtonLink>
+      </div>
+      <div className="mt-12 grid gap-x-16 gap-y-12 lg:grid-cols-12">
+        <div className="lg:col-span-8">
+          {open.length === 0 && <p className="lead">You have no open appointments.</p>}
+          <ul>{open.map((visit) => <li key={visit.id}><Visit visit={visit} /></li>)}</ul>
+          {past.length > 0 && (
+            <section className="mt-16">
+              <h2 className="display-3">Earlier</h2>
+              <ul className="mt-5">{past.map((visit) => <li key={visit.id}><Visit visit={visit} /></li>)}</ul>
+            </section>
+          )}
         </div>
-        <div className="max-lg:hidden lg:col-span-5"><PhotoStack photos={appointmentPhotos} sizes="28vw" className="sticky top-32" /></div>
-      </section>
+        <div className="max-lg:hidden lg:col-span-4"><PhotoStack photos={appointmentPhotos} sizes="28vw" className="sticky top-32" /></div>
+      </div>
     </>
   );
 }

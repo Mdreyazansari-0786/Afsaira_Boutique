@@ -1,23 +1,34 @@
+import { categories } from "@/content/categories";
+
 export type NavLink = { label: string; href: string };
 
-/** Opens the stitching form with the garment already chosen. */
+/** Opens the booking form with the garment already chosen. */
 export const stitchingLink = (garment: string, girl?: boolean) => `/custom-stitching?garment=${garment}${girl ? "&for=girl" : ""}`;
 
 export const mainNav: NavLink[] = [
-  { label: "Home", href: "/" },
-  { label: "Collections", href: "/collections" },
+  { label: "Shop", href: "/shop" },
+  { label: "New In", href: "/shop/new-arrivals" },
+  { label: "Bridal", href: "/shop/bridal" },
   { label: "Custom Stitching", href: "/custom-stitching" },
-  { label: "Design Gallery", href: "/gallery" },
+  { label: "Gallery", href: "/gallery" },
   { label: "About", href: "/about" },
   { label: "Contact", href: "/contact" },
 ];
 
+/** The entry to mark for a page: the one that says the most about it. */
+export const currentEntry = (pathname: string) =>
+  mainNav.filter(({ href }) => pathname === href || pathname.startsWith(`${href}/`)).sort((a, b) => b.href.length - a.href.length)[0]?.href;
+
+export const shopNav: NavLink[] = [
+  { label: "The whole shop", href: "/shop" },
+  ...(["new-arrivals", "kurtis", "salwar-suits", "lehenga", "bridal", "girls"] as const).map((id) => ({ label: categories[id].name, href: `/shop/${id}` })),
+];
+
 export const exploreNav: NavLink[] = [
-  { label: "Women’s Collection", href: "/collections/women" },
-  { label: "Girls’ Collection", href: "/collections/girls" },
   { label: "Custom Stitching", href: "/custom-stitching" },
-  { label: "Design Gallery", href: "/gallery" },
+  { label: "Gallery", href: "/gallery" },
   { label: "About AFSAIRA", href: "/about" },
+  { label: "Contact", href: "/contact" },
   { label: "My Account", href: "/account" },
   { label: "Order Tracking", href: "/track-order" },
 ];

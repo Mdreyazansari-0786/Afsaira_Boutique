@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { cache } from "react";
 import { privacy } from "@/content/policies";
 import type { Address } from "@/lib/orders/schema";
+import { queue } from "./messages/queue";
 import { accountsAreOpen, database, users } from "./services";
 
 /**
@@ -55,6 +56,7 @@ export async function startSession(idToken: string, name: string | undefined) {
       createdAt: FieldValue.serverTimestamp(),
       updatedAt: FieldValue.serverTimestamp(),
     });
+    queue(t, "staff-customer", { kind: "customer", id: uid, reference: null, garment: "", uid: null, email: null, whatsapp: false });
   });
   const value = await users().createSessionCookie(idToken, { expiresIn: WEEK * 1000 });
   (await cookies()).set(COOKIE, value, { ...cookieOptions, maxAge: WEEK });
@@ -112,4 +114,4 @@ export async function requireCustomer(path: string) {
 
 /** Only our own pages, so a link cannot send someone to another website after signing in. */
 export const safeNext = (value: unknown) =>
-  typeof value === "string" && /^\/(account|custom-stitching|admin)(\/[\w-]+)*$/.test(value) ? value : "/account";
+  typeof value === "string" && /^\/(account|custom-stitching|admin|checkout|bag|shop|product|wishlist)(\/[\w-]+)*$/.test(value) ? value : "/account";

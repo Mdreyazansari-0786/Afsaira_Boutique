@@ -6,7 +6,8 @@ import { startSite } from "./support/site.mjs";
 
 const PORT = 3178;
 const site = `http://localhost:${PORT}`;
-const open = ["/", "/about", "/collections", "/collections/women", "/collections/girls", "/gallery", "/custom-stitching", "/track-order", "/contact"];
+const categories = ["kurtis", "pants", "palazzos", "lehenga", "salwar-suits", "ethnic-wear", "festive", "bridal", "girls", "new-arrivals"];
+const open = ["/", "/about", "/shop", ...categories.map((id) => `/shop/${id}`), "/gallery", "/custom-stitching", "/track-order", "/contact"];
 const policies = ["/privacy", "/terms", "/shipping", "/refunds"];
 const quiet = ["/login", "/register", "/forgot-password"];
 
@@ -56,7 +57,8 @@ test("every public page has one heading, its own title and description, an addre
 test("the homepage says who AFSAIRA is, and only what is known", async () => {
   const { text } = await load("/");
   const [who, website] = JSON.parse(all(text, /<script type="application\/ld\+json">(.+?)<\/script>/gs)[0])["@graph"];
-  assert.equal(who["@type"], "Organization");
+  // Another test may have saved the store's address, and then it is a store
+  assert.equal(who["@type"], who.address ? "ClothingStore" : "Organization");
   assert.equal(who.name, "AFSAIRA Boutique & Fashion Designer");
   assert.equal(website.publisher["@id"], who["@id"]);
   assert.ok(!("aggregateRating" in who) && !("review" in who));
@@ -90,6 +92,26 @@ test("pages and answers carry the security headers", async () => {
   const rules = (await load("/")).headers.get("content-security-policy");
   for (const rule of ["default-src 'self'", "object-src 'none'", "frame-ancestors 'none'", "base-uri 'none'"]) assert.ok(rules.includes(rule), rule);
   assert.ok(!rules.includes("unsafe-eval"));
+});
+
+test("samples say what they are, have no price and cannot be bought", async () => {
+  const { status, text } = await load("/product/sample-red-lehenga");
+  assert.equal(status, 200);
+  assert.match(text, /sample/i);
+  assert.ok(!/₹\s?\d/.test(text));
+  assert.ok(!text.includes('"@type":"Offer"') && !/InStock/.test(text));
+  assert.ok(!/₹\s?\d/.test((await load("/shop")).text));
+  for (const [from, to] of [["/collections", "/shop"], ["/collections/girls", "/shop/girls"]]) {
+    const old = await load(from);
+    assert.deepEqual([old.status, path(old.headers.get("location"))], [308, to]);
+  }
+});
+
+test("the campaign film has files, a poster and controls", async () => {
+  const { text } = await load("/");
+  assert.ok(text.includes("afsaira-hero-poster"));
+  for (const file of ["/videos/afsaira-fashion-campaign.mp4", "/videos/afsaira-fashion-campaign-mobile.mp4", "/images/afsaira-hero-poster.webp"]) assert.equal((await fetch(`${site}${file}`, { method: "HEAD" })).status, 200, file);
+  for (const words of ["Elegance,", "Tailored to You.", "Explore Collection", "Book Custom Stitching"]) assert.match(text, new RegExp(words, "i"));
 });
 
 test("unknown addresses, the style guide and the admin area give nothing away", async () => {

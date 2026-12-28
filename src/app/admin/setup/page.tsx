@@ -21,7 +21,7 @@ export const metadata: Metadata = { title: "Set-up" };
 
 type Id = Awaited<ReturnType<typeof setupStatus>>["services"][number]["id"];
 const words: Record<Id, { name: string; text: string; photo: StaticImageData }> = {
-  enquiries: { name: "Enquiries", text: "The custom stitching form. Uses Firebase, and Cloudinary for pictures.", photo: measuring },
+  enquiries: { name: "Bookings", text: "The custom stitching form and the contact form. Uses Firebase, and Cloudinary for pictures.", photo: measuring },
   accounts: { name: "Accounts", text: "Sign-in, My Account, tracking and this admin area.", photo: fabricStack },
   payments: { name: "Online payment", text: "Customers pay the advance and the balance through Razorpay.", photo: tapeHands },
   email: { name: "Email", text: "Updates to customers and alerts to you, through Resend.", photo: embroidery },

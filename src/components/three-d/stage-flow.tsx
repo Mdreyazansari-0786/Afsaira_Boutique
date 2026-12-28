@@ -1,9 +1,9 @@
 import Image from "next/image";
 import { CheckIcon } from "@/components/ui/icons";
 import { stagePhotos } from "@/content/account";
-import { orderStages, stageIds, type OrderStage } from "@/lib/orders/stages";
+import type { OrderStage } from "@/lib/orders/stages";
 
-type Step = { id: OrderStage; done: boolean; date?: string | null };
+type Step = { id: OrderStage; label: string; done: boolean; date?: string | null };
 
 /**
  * An order's progress as photographs in 3D: the present stage faces you, earlier
@@ -11,12 +11,12 @@ type Step = { id: OrderStage; done: boolean; date?: string | null };
  * says the same in words.
  */
 export function StageFlow({ steps, current }: { steps: Step[]; current: OrderStage | null }) {
-  const front = current ? stageIds.indexOf(current) : 0;
+  const front = Math.max(0, steps.findIndex(({ id }) => id === current));
   return (
     <div>
       <div className="flow" aria-hidden="true">
         <div data-tilt="deep" className="flow-stage">
-          {stageIds.map((id, i) => {
+          {steps.map(({ id }, i) => {
             const o = i - front;
             return (
               <div
@@ -32,15 +32,15 @@ export function StageFlow({ steps, current }: { steps: Step[]; current: OrderSta
           })}
         </div>
       </div>
-      <ol className="mt-10 grid gap-x-3 sm:grid-cols-8">
-        {steps.map(({ id, done, date }) => (
+      <ol className="mt-10 grid gap-x-3 sm:auto-cols-fr sm:grid-flow-col">
+        {steps.map(({ id, label, done, date }) => (
           <li
             key={id}
             aria-current={current === id ? "step" : undefined}
             className={`flex gap-3 border-t-3 py-3 sm:block sm:pr-2 ${done ? "border-accent" : "border-line text-muted"}`}
           >
             <span className="flex min-w-32 items-center sm:min-w-0 gap-1.5 font-medium">
-              {orderStages[id].label}
+              {label}
               {done && <CheckIcon className="size-4 shrink-0" />}
               <span className="sr-only">{done ? "(reached)" : "(not yet)"}</span>
             </span>

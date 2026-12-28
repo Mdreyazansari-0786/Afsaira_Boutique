@@ -8,8 +8,7 @@ import { QuotationPanel } from "@/components/account/quotation-panel";
 import { UpdatesChoice } from "@/components/account/updates-choice";
 import { PhotoStack } from "@/components/three-d/photo-stack";
 import { StageFlow } from "@/components/three-d/stage-flow";
-import { garmentPhotos } from "@/content/garment-photos";
-import { fabricPhotos, occasionPhotos } from "@/content/stitching-form";
+import { photosFor } from "@/content/enquiry-photos";
 import { deliveryMethods, isStage } from "@/lib/orders/stages";
 import { formatDay, formatRupees, getEnquiry, type EnquiryView, type QuotationView } from "@/lib/server/orders";
 import { channels, paymentsMode } from "@/lib/server/services";
@@ -95,14 +94,12 @@ export default async function EnquiryPage({ params }: PageProps<"/account/enquir
   const customer = await requireCustomer(`/account/enquiries/${id}`);
   const enquiry = await getEnquiry(customer.uid, id);
   if (!enquiry) notFound();
-  const { order, choices, state } = enquiry;
+  const { order, state } = enquiry;
   const question = enquiry.questions.find((q) => q.open);
   const answered = enquiry.questions.filter((q) => q.answer);
   const paying = paymentsMode();
   const due = order?.due;
   const dueWords = due && formatRupees(due.amount);
-  const photo = <T extends object>(set: T, key: string, or: keyof T) => ({ ...(set[(Object.hasOwn(set, key) ? key : or) as keyof T] as object), alt: "" });
-  const photos = [photo(garmentPhotos, choices.garment, "other"), photo(fabricPhotos, choices.fabric, "consult"), photo(occasionPhotos, choices.occasion, "other")];
 
   return (
     <>
@@ -115,7 +112,7 @@ export default async function EnquiryPage({ params }: PageProps<"/account/enquir
           <p className="mt-2 max-w-[48ch] lead">{state.text}</p>
           {(enquiry.whatsapp || channels().whatsapp) && <UpdatesChoice enquiry={id} on={enquiry.whatsapp} />}
         </div>
-        <PhotoStack photos={photos as React.ComponentProps<typeof PhotoStack>["photos"]} sizes="(min-width: 64rem) 28vw, 80vw" className="mx-auto w-full max-w-xs lg:col-span-5 lg:max-w-sm" />
+        <PhotoStack photos={photosFor({ garment: enquiry.garmentType })} sizes="(min-width: 64rem) 28vw, 80vw" className="mx-auto w-full max-w-xs lg:col-span-5 lg:max-w-sm" />
       </header>
 
       {question && <QuestionPanel key={question.id} enquiry={id} question={question} />}
@@ -127,7 +124,7 @@ export default async function EnquiryPage({ params }: PageProps<"/account/enquir
             <StageFlow steps={order.steps.map((s) => ({ ...s, date: s.at && formatDay(s.at) }))} current={isStage(order.stage) ? order.stage : null} />
           </div>
           <dl className="mt-10 grid max-w-2xl grid-cols-[auto_1fr] gap-x-8 gap-y-2.5">
-            {order.stage !== "delivered" && order.stage !== "cancelled" && <><dt className="text-muted">Ready by about</dt><dd>{formatDay(order.expectedBy)}</dd></>}
+            {order.expectedBy && order.stage !== "delivered" && order.stage !== "cancelled" && <><dt className="text-muted">Ready by about</dt><dd>{formatDay(order.expectedBy)}</dd></>}
             <dt className="text-muted">Total</dt><dd>{formatRupees(order.total)}</dd>
             {order.paid > 0 && (
               <>

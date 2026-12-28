@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Emblem } from "@/components/three-d/emblem";
 import { Cloth } from "@/components/ui/cloth";
 import { ContactList } from "@/components/ui/contact-list";
-import { exploreNav, policyNav, type NavLink } from "@/config/navigation";
+import { exploreNav, policyNav, shopNav, type NavLink } from "@/config/navigation";
 import { site } from "@/config/site";
 import { newsletter } from "@/content/home";
 import { ThemeChoice } from "./theme-toggle";
@@ -28,12 +28,13 @@ export function Footer() {
   return (
     <footer data-dark className="site-foot on-wine relative isolate overflow-hidden">
       <Cloth kind="silk" />
-      <div className="wrap grid gap-x-column gap-y-14 pt-section pb-band md:grid-cols-2 lg:grid-cols-[1.1fr_1fr_1fr_1.3fr]">
+      <div className="wrap grid gap-x-column gap-y-14 pt-section pb-band md:grid-cols-2 lg:grid-cols-[1.2fr_1fr_1fr_1.2fr_1.2fr]">
         <div>
-          <div className="w-52 lg:w-60">
+          <div className="w-44 lg:w-52">
             <Emblem width={240} alt={site.fullName} />
           </div>
         </div>
+        <LinkColumn title="Shop" links={shopNav} />
         <LinkColumn title="Explore" links={exploreNav} />
         <LinkColumn title="Policies" links={policyNav} />
         <div className="space-y-10">

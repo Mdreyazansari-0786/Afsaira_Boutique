@@ -1,14 +1,16 @@
 import { garments, type GarmentId } from "@/content/garments";
 
 /**
- * Every choice in the custom stitching form. The ids are stored with each
- * enquiry, so change the labels freely but never rename an id.
+ * Choices in the booking form, and the words for answers to the earlier, longer
+ * form. The ids are stored with each enquiry: change the labels freely, never the ids.
  */
 export const garmentChoices = [...(Object.keys(garments) as GarmentId[]), "other"] as const;
 export type GarmentChoice = GarmentId | "other";
 export const garmentLabel = (id: string) => (Object.hasOwn(garments, id) ? garments[id as GarmentId].name : "Something else");
 
 export const wearers = { woman: "A woman", girl: "A girl under 18" } as const;
+
+/* From here to `units`: only read, for enquiries sent with the earlier form. */
 
 export const fabrics = {
   own: { label: "I have a fabric", text: "We check it with you before cutting." },
@@ -36,9 +38,6 @@ export const dayTimes = {
   afternoon: { label: "Afternoon", text: "12 noon to 4 pm" },
   evening: { label: "Evening", text: "After 4 pm" },
 } as const;
-
-/** Whom to call about a measuring appointment. */
-export const visitContacts = { me: "Me", other: "Someone else" } as const;
 
 export const fits = {
   fitted: { label: "Fitted", text: "Close to the body" },

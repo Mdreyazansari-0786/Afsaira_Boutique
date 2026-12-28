@@ -7,17 +7,15 @@ import { ActionButton } from "@/components/admin/action-button";
 import { ActionForm } from "@/components/admin/action-form";
 import { QuotationEditor } from "@/components/admin/quotation-editor";
 import { AdminPage, Call, Facts, Fold, Measured, Panel, RecordHistory, ReferencePictures, WhatsApp, WorkflowLine } from "@/components/admin/ui";
-import { PhotoStack, type StackPhoto } from "@/components/three-d/photo-stack";
+import { PhotoStack } from "@/components/three-d/photo-stack";
 import { site } from "@/config/site";
-import { garmentPhotos } from "@/content/garment-photos";
-import { fabricPhotos, occasionPhotos } from "@/content/stitching-form";
-import { units } from "@/lib/enquiry/options";
+import { photosFor } from "@/content/enquiry-photos";
 import { todayInIndia } from "@/lib/enquiry/schema";
 import { getEnquiryForStaff, usualTerms, type StaffEnquiry } from "@/lib/server/admin/enquiries";
 import { may, requireStaff } from "@/lib/server/admin/staff";
 import { formatDay, formatRupees } from "@/lib/server/orders";
 
-export const metadata: Metadata = { title: "Enquiry" };
+export const metadata: Metadata = { title: "Stitching request" };
 
 const inDays = (days: number) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date(Date.now() + days * 864e5));
 
@@ -49,21 +47,20 @@ export default async function EnquiryPage({ params }: PageProps<"/admin/enquirie
   const staff = await requireStaff(`/admin/enquiries/${id}`, "enquiries");
   const [enquiry, usual] = await Promise.all([getEnquiryForStaff(id), usualTerms()]);
   if (!enquiry) notFound();
-  const { customer, status, choices, quotations, measured, toMeasure, draft, questions } = enquiry;
+  const { customer, status, quotations, measured, draft, questions, visit, idea } = enquiry;
   const [latest, ...earlier] = quotations;
-  const pick = <T extends object>(set: T, key: string, or: keyof T) => set[(Object.hasOwn(set, key) ? key : or) as keyof T] as StackPhoto;
-  const photos = [pick(garmentPhotos, choices.garment, "other"), pick(fabricPhotos, choices.fabric, "consult"), pick(occasionPhotos, choices.occasion, "other")].map((p) => ({ ...p, alt: "" }));
+  const photos = photosFor({ garment: enquiry.garmentType }).map((p) => ({ ...p, alt: "" }));
   const firstName = customer.name.split(/\s+/)[0];
   const seeIt = enquiry.hasAccount
     ? `Sign in to see it: ${site.url}/account/enquiries/${id}`
-    : `To see it, create an account at ${site.url}/register and add your enquiry with the reference ${enquiry.reference} and this mobile number.`;
+    : `To see it, create an account at ${site.url}/register and add your request with the reference ${enquiry.reference} and this mobile number.`;
   const open = status === "needs-info" ? questions.at(-1) : undefined;
   const canAsk = status === "new" || status === "in-review" || status === "changes-requested";
   const message = open
-    ? `Hello ${firstName}, this is AFSAIRA. We have a question about your enquiry ${enquiry.reference}: ${open.text}`
+    ? `Hello ${firstName}, this is AFSAIRA. We have a question about your request ${enquiry.reference}: ${open.text}`
     : status === "quoted"
       ? `Hello ${firstName}, your AFSAIRA quotation for ${enquiry.garment} (${enquiry.reference}) is ready. ${seeIt}`
-      : `Hello ${firstName}, this is AFSAIRA about your enquiry ${enquiry.reference}.`;
+      : `Hello ${firstName}, this is AFSAIRA about your request ${enquiry.reference}.`;
   const canQuote = status !== "approved" && status !== "closed";
   const editor = (
     <QuotationEditor
@@ -84,7 +81,7 @@ export default async function EnquiryPage({ params }: PageProps<"/admin/enquirie
             {(status === "closed" || status === "declined") && <ActionButton action="enquiry.status" data={{ enquiry: id, to: "in-review" }} label="Open again" look="button" />}
             {enquiry.hasOrder && may(staff, ["orders", "money"]) && <ButtonLink href={`/admin/orders/${id}`} size="small">Go to the order</ButtonLink>}
             <WhatsApp phone={customer.phone} message={message} />
-            {canQuote && <ActionButton action="enquiry.status" data={{ enquiry: id, to: "closed" }} label="Close this enquiry" look="quiet" sure="The customer sees that it is closed, and any open quotation stops being valid." />}
+            {canQuote && <ActionButton action="enquiry.status" data={{ enquiry: id, to: "closed" }} label="Close this request" look="quiet" sure="The customer sees that it is closed, and any open quotation stops being valid." />}
           </div>
           <WorkflowLine step={enquiry.step} />
         </>
@@ -139,35 +136,17 @@ export default async function EnquiryPage({ params }: PageProps<"/admin/enquirie
             {canQuote && (latest && latest.status !== "changes-requested" ? <div className="mt-6"><Fold label="Write a new quotation" open={Boolean(draft)}>{editor}</Fold></div> : <div className={latest || draft ? "mt-8" : ""}>{editor}</div>)}
           </Panel>
 
-          <Panel title="Measurements">
-            {measured ? (
-              <Measured measured={measured} />
-            ) : (
-              <p>{enquiry.inPerson ? `${firstName} asked to be measured in person.${enquiry.visit ? ` Appointment: ${enquiry.visit.status.toLowerCase()}.` : ""}${enquiry.hasOwnFigures ? " They also sent their own figures, which are filled in below to compare." : ""}` : `${firstName} measured at home. The figures are under "What they asked for". Check them before cutting.`}</p>
-            )}
-            {enquiry.earlierMeasurements.length > 0 && (
-              <Fold label={`Earlier figures (${enquiry.earlierMeasurements.length})`}>
-                <div className="grid gap-8">{enquiry.earlierMeasurements.map((m) => <Measured key={m.id} measured={m} />)}</div>
-              </Fold>
-            )}
-            {!enquiry.erasedAt && <div className="mt-6">
-              <Fold label={measured ? "Correct the measurements" : enquiry.inPerson ? "Enter the measurements" : "Check and save the measurements"}>
-                <ActionForm
-                  key={measured?.at ?? "none"} action="enquiry.measure" fixed={{ enquiry: id }} submit="Save measurements" columns="sm:grid-cols-2"
-                  fields={[
-                    { name: "unit", label: "Measured in", options: { ...units }, start: toMeasure.unit },
-                    { name: "note", label: "Note", optional: true, start: measured?.note ?? "", maxLength: 500 },
-                    ...toMeasure.fields.map((f) => ({ name: `values.${f.id}`, label: f.label, hint: f.hint, start: f.value, type: "number" as const, maxLength: 6 })),
-                  ]}
-                />
-              </Fold>
-            </div>}
-          </Panel>
-
           <Panel title="What they asked for">
             <Facts rows={enquiry.details} />
+            {idea && <p className="mt-4">They chose &ldquo;{idea.caption}&rdquo; on the website.{idea.src && <> <a href={idea.src} target="_blank" rel="noreferrer" className="stitch-link" data-on="">Open the picture<span className="sr-only"> (opens in a new tab)</span></a></>}</p>}
             <ReferencePictures enquiry={id} count={enquiry.pictures} />
           </Panel>
+          {measured && (
+            <Panel title="Measurements kept from before">
+              <p className="text-muted mb-5">Written down before online measurements ended. They are only shown here.</p>
+              <Measured measured={measured} />
+            </Panel>
+          )}
         </div>
 
         <div className="grid min-w-0 content-start gap-14">
@@ -185,6 +164,14 @@ export default async function EnquiryPage({ params }: PageProps<"/admin/enquirie
             )}
             {enquiry.whatsapp && <ActionButton action="enquiry.no-whatsapp" data={{ enquiry: id }} label="Stop WhatsApp updates" look="quiet" sure="Only the customer can switch them on again, in their account." />}
           </Panel>
+          <Panel title="Appointment">
+            {visit ? (
+              <>
+                <Facts rows={[["Where", visit.kind], ["Status", visit.label], ["Time", visit.confirmed ? `${formatDay(visit.confirmed.date)}, ${visit.confirmed.time}` : `Asked for ${formatDay(visit.asked.date)}, ${visit.asked.time}`], ["Address", visit.confirmed?.place ?? visit.where]]} />
+                <TextLink href="/admin/appointments" className="mt-4">Open the appointments</TextLink>
+              </>
+            ) : <p className="text-muted">None was asked for.</p>}
+          </Panel>
           <Panel title="Staff note">
             <ActionForm action="enquiry.note" fixed={{ enquiry: id }} submit="Save note" fields={[{ name: "note", label: "Only staff see this", rows: 5, start: enquiry.note, maxLength: 2000 }]} />
           </Panel>
@@ -194,11 +181,11 @@ export default async function EnquiryPage({ params }: PageProps<"/admin/enquirie
               {enquiry.erasedAt ? (
                 <p>Done on {formatDay(enquiry.erasedAt)}. The order, its payments, the name and the address stay for your accounts.</p>
               ) : !enquiry.hasOrder ? (
-                <ActionButton action="privacy.erase" data={{ enquiry: id }} label="Delete this enquiry" sure="The enquiry is deleted for good, with its pictures, measurements, quotations and appointment." then="/admin/enquiries" />
+                <ActionButton action="privacy.erase" data={{ enquiry: id }} label="Delete this request" sure="The request is deleted for good, with its pictures, quotations and appointment." then="/admin/enquiries" />
               ) : enquiry.orderIsOver ? (
-                <ActionButton action="privacy.erase" data={{ enquiry: id }} label="Delete pictures and measurements" sure="Pictures, measurements, design notes and questions are deleted for good. The order, its payments, the name and the address stay for your accounts." />
+                <ActionButton action="privacy.erase" data={{ enquiry: id }} label="Delete pictures and design notes" sure="Pictures, design notes, questions and any measurements kept from before are deleted for good. The order, its payments, the name and the address stay for your accounts." />
               ) : (
-                <p>Possible once the order is delivered or cancelled. Until then you need the measurements.</p>
+                <p>Possible once the order is delivered or cancelled. Until then you need the design.</p>
               )}
             </Panel>
           )}

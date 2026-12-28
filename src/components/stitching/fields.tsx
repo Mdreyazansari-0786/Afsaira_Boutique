@@ -3,9 +3,9 @@
 import Image from "next/image";
 import type { StackPhoto } from "@/components/three-d/photo-stack";
 import { Checkbox, ChoiceCard, errorId, Field, Problem, type FieldProps } from "@/components/ui/field";
-import type { Draft, Errors } from "@/lib/enquiry/schema";
+import type { BookingDraft as Draft, Errors } from "@/lib/booking/schema";
 
-/** What every step receives: the answers, a way to change them, and any messages. */
+/** What every part receives: the answers, a way to change them, and any messages. */
 export type Form = { draft: Draft; set: (change: Partial<Draft>) => void; errors: Errors };
 type TextKey = { [K in keyof Draft]: Draft[K] extends string ? K : never }[keyof Draft];
 type FlagKey = { [K in keyof Draft]: Draft[K] extends boolean ? K : never }[keyof Draft];

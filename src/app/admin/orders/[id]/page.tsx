@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Notice } from "@/components/ui/notice";
+import { Photo } from "@/components/ui/photo";
 import { ActionButton } from "@/components/admin/action-button";
 import { ActionForm } from "@/components/admin/action-form";
 import { CourierPanel } from "@/components/admin/courier-panel";
@@ -28,9 +29,13 @@ export default async function OrderPage({ params }: PageProps<"/admin/orders/[id
   const makes = may(staff, "orders");
   const money = may(staff, "money");
   const at = isStage(stage) ? stageIds.indexOf(stage) : -1;
+  // A shop order holds finished pieces: they are packed, sent and delivered
   // The quality check is passed with its own list, and sending needs the delivery details
-  const next = at >= 0 && at < stageIds.indexOf("quality-check") ? stageIds[at + 1] : undefined;
-  const back = at > 0 ? stageIds[at - 1] : undefined;
+  const { shop } = order;
+  const next = shop ? undefined : at >= 0 && at < stageIds.indexOf("quality-check") ? stageIds[at + 1] : undefined;
+  const back = shop
+    ? ({ ready: "confirmed", dispatched: "ready", delivered: "dispatched" } as const)[stage as "ready"]
+    : at > 0 ? stageIds[at - 1] : undefined;
   const left = order.total - order.paid;
   const first = contact.name.split(/\s+/)[0];
   const move = (to: string, label: string, look: "button" | "quiet", sure?: string) => <ActionButton key={to} action="order.stage" data={{ order: id, from: stage, to }} label={label} look={look} sure={sure} />;
@@ -54,14 +59,14 @@ export default async function OrderPage({ params }: PageProps<"/admin/orders/[id
       title={`${order.garment} for ${contact.name}`}
       lead={
         <>
-          <p className="text-muted">{order.reference}{order.createdAt && `, approved ${formatDay(order.createdAt)}`}</p>
+          <p className="text-muted">{order.reference}{order.createdAt && `, ${shop ? "ordered" : "approved"} ${formatDay(order.createdAt)}`}</p>
           <p className="mt-4 text-lg font-medium">{order.label}</p>
-          {order.late && <p className="text-problem font-medium">Past its date of {formatDay(order.expectedBy)}</p>}
+          {order.late && <p className="text-problem font-medium">Past its date{order.expectedBy && ` of ${formatDay(order.expectedBy)}`}</p>}
           {order.cancelled && <p>Reason: {order.cancelled}</p>}
-          {order.erasedAt && <p>Pictures and measurements deleted at the request of the customer, {formatDay(order.erasedAt)}</p>}
+          {order.erasedAt && <p>Pictures and design notes deleted at the request of the customer, {formatDay(order.erasedAt)}</p>}
           <div className="mt-3 flex flex-wrap items-center gap-x-6">
             <WhatsApp phone={contact.phone} message={`Hello ${first}, your AFSAIRA order ${order.reference} is now at: ${order.label}. See its progress: ${site.url}/track-order`} />
-            {may(staff, "enquiries") && <Link href={`/admin/enquiries/${id}`} className="stitch-link font-medium" data-on="">Open the enquiry</Link>}
+            {!shop && may(staff, "enquiries") && <Link href={`/admin/enquiries/${id}`} className="stitch-link font-medium" data-on="">Open the request</Link>}
           </div>
           <WorkflowLine step={order.step} />
         </>
@@ -72,11 +77,13 @@ export default async function OrderPage({ params }: PageProps<"/admin/orders/[id
         <StageFlow steps={order.steps.map((s) => ({ ...s, date: s.at && formatDay(s.at) }))} current={isStage(stage) ? stage : null} />
         {makes && (
           <div className="mt-8 flex flex-wrap items-center gap-x-7">
+            {shop && stage === "confirmed" && move("ready", "Packed and ready to send", "button")}
             {next && move(next, `Move to ${orderStages[next].label}`, "button")}
             {stage === "dispatched" && move("delivered", "Mark as delivered", "button")}
-            {stage === "cancelled" && !order.erasedAt && move("confirmed", "Open this order again", "button")}
-            {back && !order.erasedAt && move(back, `Back to ${orderStages[back].label}`, "quiet")}
-            {stage === "awaiting-advance" && <p>Work can start once the advance of {formatRupees(order.advance)} has been recorded.</p>}
+            {!shop && stage === "cancelled" && !order.erasedAt && move("confirmed", "Open this order again", "button")}
+            {back && !order.erasedAt && move(back, `Back to ${orderWords(back, shop).label}`, "quiet")}
+            {shop && stage === "awaiting-advance" && <p>The pieces are held while the customer pays. If they do not, the order ends by itself and the pieces go back on sale.</p>}
+            {!shop && stage === "awaiting-advance" && <p>Work can start once the advance of {formatRupees(order.advance)} has been recorded.</p>}
           </div>
         )}
         {makes && stage === "quality-check" && (
@@ -85,7 +92,7 @@ export default async function OrderPage({ params }: PageProps<"/admin/orders/[id
             <QualityForm order={id} />
           </div>
         )}
-        {stage === "ready" && order.owes && (
+        {!shop && stage === "ready" && order.owes && (
           <div className="mt-6 max-w-2xl">
             <Notice>{formatRupees(left)} is still left to pay. The outfit can leave once that has arrived{money ? " and is recorded below under Payments" : ""}.</Notice>
             {money && (
@@ -100,7 +107,7 @@ export default async function OrderPage({ params }: PageProps<"/admin/orders/[id
         {makes && stage === "ready" && !order.owes && (
           <div className="mt-6">
             <h3 className="mb-4 font-medium">Send it</h3>
-            {left > 0 && <Notice className="mb-5">{formatRupees(left)} is still left to pay. It may leave anyway: {order.released}</Notice>}
+            {left > 0 && <Notice className="mb-5">{order.payBy === "cod" ? `Cash on delivery: ${formatRupees(left)} is to be collected at the door. Record it here once you have it.` : `${formatRupees(left)} is still left to pay. It may leave anyway: ${order.released}`}</Notice>}
             {byShiprocket || held ? (
               <>
                 <CourierPanel order={id} total={order.total} parcel={parcel} ready />
@@ -112,8 +119,25 @@ export default async function OrderPage({ params }: PageProps<"/admin/orders/[id
       </section>
 
       <div className="mt-16 grid gap-x-14 gap-y-14 xl:grid-cols-2">
+        {shop && (
+          <Panel title="What to pack">
+            <ul>
+              {order.pack.map((item) => (
+                <li key={`${item.product}-${item.size}-${item.colourName}`} className="border-line flex gap-5 border-t py-4">
+                  <div className="relative aspect-4/5 w-16 shrink-0 overflow-hidden"><Photo photo={item.picture} alt="" fill sizes="5rem" className="object-cover" /></div>
+                  <div className="min-w-0 grow">
+                    <p className="font-serif text-xl">{item.name}</p>
+                    <p className="text-muted">{[item.size, item.colourName, `${item.quantity} ${item.quantity === 1 ? "piece" : "pieces"}`].filter(Boolean).join(", ")}</p>
+                  </div>
+                  <p className="shrink-0 tabular-nums">{formatRupees(item.amount)}</p>
+                </li>
+              ))}
+            </ul>
+          </Panel>
+        )}
+
         <Panel title="Payments">
-          <Facts rows={[["Total", formatRupees(order.total)], ["Advance", order.advance ? formatRupees(order.advance) : "None"], ["Received", formatRupees(order.paid)], ["Left to pay", stage === "cancelled" ? null : formatRupees(left)]]} />
+          <Facts rows={[["Total", formatRupees(order.total)], ["How they pay", shop && (order.payBy === "cod" ? "In cash when it arrives" : "Online")], ["Advance", !shop && (order.advance ? formatRupees(order.advance) : "None")], ["Received", formatRupees(order.paid)], ["Left to pay", stage === "cancelled" ? null : formatRupees(left)]]} />
           <ul className="mt-5">
             {payments.map((p) => (
               <li key={p.id} className="border-line border-t py-3">
@@ -150,7 +174,7 @@ export default async function OrderPage({ params }: PageProps<"/admin/orders/[id
                   ]}
                 />
               </Fold>
-              {stage === "awaiting-advance" && <ActionButton action="order.waive" data={{ order: id }} label="Start without the full advance" look="quiet" sure="Work can begin straight away. The rest is paid later." />}
+              {!shop && stage === "awaiting-advance" && <ActionButton action="order.waive" data={{ order: id }} label="Start without the full advance" look="quiet" sure="Work can begin straight away. The rest is paid later." />}
             </div>
           )}
         </Panel>
@@ -161,14 +185,14 @@ export default async function OrderPage({ params }: PageProps<"/admin/orders/[id
             rows={[
               ["To", address.name], ["Mobile", <Call key="call" phone={address.phone} />],
               ["Address", [address.line1, address.line2, address.city, address.state, address.pincode].filter(Boolean).join(", ")],
-              ["Sent by", delivery && (delivery.courier ?? deliveryMethods[delivery.method])], ["Tracking", delivery?.tracking], ["Ready by about", formatDay(order.expectedBy)],
+              ["Sent by", delivery && (delivery.courier ?? deliveryMethods[delivery.method])], ["Tracking", delivery?.tracking], ["Ready by about", order.expectedBy && formatDay(order.expectedBy)], ["Their note", order.wish],
             ]}
           />
           {makes && stage !== "cancelled" && stage !== "delivered" && (
             <div className="mt-6">
               {stage === "dispatched" && <Fold label="Correct the delivery">{sendForm}</Fold>}
               <Fold label="Change the date">
-                <ActionForm key={order.expectedBy} action="order.date" fixed={{ order: id }} submit="Save the date" fields={[{ name: "expectedBy", label: "Ready by about", hint: "The customer sees the new date at once.", type: "date", min: todayInIndia(), start: order.expectedBy }]} />
+                <ActionForm key={order.expectedBy ?? "none"} action="order.date" fixed={{ order: id }} submit="Save the date" fields={[{ name: "expectedBy", label: "Ready by about", hint: "The customer sees the new date at once.", type: "date", min: todayInIndia(), start: order.expectedBy ?? "" }]} />
               </Fold>
             </div>
           )}
@@ -192,8 +216,7 @@ export default async function OrderPage({ params }: PageProps<"/admin/orders/[id
           <Panel title="What to make">
             <Facts rows={order.make.details} />
             <ReferencePictures enquiry={id} count={order.make.pictures} />
-            <h3 className="mt-6 mb-3 font-medium">Measurements to cut by</h3>
-            {order.make.measured ? <Measured measured={order.make.measured} /> : <Notice>Nobody at AFSAIRA has checked the measurements yet. Do that before cutting.</Notice>}
+            {order.make.measured && <><h3 className="mt-6 mb-3 font-medium">Measurements kept from before</h3><Measured measured={order.make.measured} /></>}
           </Panel>
         )}
 

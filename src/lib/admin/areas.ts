@@ -1,9 +1,9 @@
 /** What a member of staff can be allowed to do. Owners can do everything. */
 export const areas = {
-  enquiries: { label: "Enquiries", text: "Enquiries, quotations, measurements, appointments and customers" },
-  orders: { label: "Orders", text: "Orders, production and delivery" },
+  enquiries: { label: "Requests", text: "Bookings, appointments, quotations, questions and customers" },
+  orders: { label: "Orders", text: "Shop orders, production and delivery" },
   money: { label: "Money", text: "Payments and reports" },
-  website: { label: "Website", text: "Gallery and catalogue" },
+  website: { label: "Website", text: "Products, stock, gallery and homepage" },
 } as const;
 export type Area = keyof typeof areas;
 export const areaIds = Object.keys(areas) as Area[];
@@ -16,12 +16,13 @@ export const adminNav: { title: string; links: Link[] }[] = [
   {
     title: "Requests",
     links: [
-      { label: "Enquiries", href: "/admin/enquiries", need: ["enquiries"] },
-      { label: "Quotations", href: "/admin/quotations", need: ["enquiries"] },
       { label: "Appointments", href: "/admin/appointments", need: ["enquiries"] },
-      { label: "Measurements", href: "/admin/measurements", need: ["enquiries"] },
+      { label: "Stitching requests", href: "/admin/enquiries", need: ["enquiries"] },
+      { label: "Quotations", href: "/admin/quotations", need: ["enquiries"] },
+      { label: "Questions", href: "/admin/questions", need: ["enquiries"] },
       { label: "Customers", href: "/admin/customers", need: ["enquiries"] },
       { label: "Messages", href: "/admin/messages", need: ["enquiries", "orders"] },
+      { label: "Availability", href: "/admin/availability", need: ["enquiries"] },
     ],
   },
   {
@@ -42,8 +43,15 @@ export const adminNav: { title: string; links: Link[] }[] = [
   {
     title: "Website",
     links: [
+      { label: "Products", href: "/admin/products", need: ["website"] },
       { label: "Gallery", href: "/admin/gallery", need: ["website"] },
-      { label: "Catalogue", href: "/admin/catalogue", need: ["website"] },
+      { label: "Homepage", href: "/admin/homepage", need: ["website"] },
+    ],
+  },
+  {
+    title: "Settings",
+    links: [
+      { label: "Store and shop", href: "/admin/settings", owner: true },
       { label: "Staff", href: "/admin/staff", owner: true },
       { label: "Set-up", href: "/admin/setup", owner: true },
     ],

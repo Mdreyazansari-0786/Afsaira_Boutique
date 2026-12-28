@@ -31,8 +31,6 @@ export const registerPhotos: [StackPhoto, StackPhoto] = [
   { image: tapeHands },
 ];
 export const resetPhotos: [StackPhoto, StackPhoto] = [{ image: veilRed, position: "50% 40%" }, { image: machine }];
-/** For an account without measurements. */
-export const measurementPhotos: StackPhoto[] = [{ image: tapeHands }, { image: dressForm }, { image: cutting, position: "50% 60%" }];
 export const appointmentPhotos: StackPhoto[] = [{ image: measuring, position: "50% 40%" }, { image: tapeHands }, { image: dressForm }];
 
 export const stagePhotos: Record<OrderStage, StackPhoto> = {

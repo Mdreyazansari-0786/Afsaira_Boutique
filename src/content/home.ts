@@ -1,136 +1,99 @@
-import finishing from "@/assets/film/finishing.webp";
 import cloth from "@/assets/film/cloth.webp";
-import cutting from "@/assets/film/cutting.webp";
 import embroidery from "@/assets/film/embroidery.webp";
-import heroTall from "@/assets/film/hero-tall.webp";
-import heroWide from "@/assets/film/hero-wide.webp";
 import stitching from "@/assets/film/stitching.webp";
+import bandhaniPink from "@/assets/photos/bandhani-pink.webp";
 import brideVeil from "@/assets/photos/bride-veil.webp";
-import dressForm from "@/assets/photos/dress-form.webp";
-import threadwork from "@/assets/photos/embroidery.webp";
-import kurtiCourtyard from "@/assets/photos/kurti-courtyard.webp";
-import lehengaSeated from "@/assets/photos/lehenga-seated.webp";
-import measuring from "@/assets/photos/measuring.webp";
-import parcel from "@/assets/photos/parcel.webp";
-import sareeEvening from "@/assets/photos/saree-evening.webp";
-import silkPaisley from "@/assets/photos/silk-paisley.webp";
-import tapeHands from "@/assets/photos/tape-hands.webp";
-import tulle from "@/assets/photos/tulle-embroidered.webp";
-
-/** All homepage wording, pictures and films. Edit text here; no layout code needed. */
+import brideWindow from "@/assets/photos/bride-window.webp";
+import fabricStack from "@/assets/photos/fabric-stack.webp";
+import fabricWall from "@/assets/photos/fabric-wall.webp";
+import veilRed from "@/assets/photos/veil-red.webp";
+import blushLehenga from "@/assets/products/blush-lehenga-front.webp";
+import coralSuit from "@/assets/products/coral-suit-front.webp";
+import emeraldPalazzo from "@/assets/products/emerald-palazzo-front.webp";
+import goldLehenga from "@/assets/products/gold-lehenga-front.webp";
+import ivoryPants from "@/assets/products/ivory-pants-front.webp";
+import lilacSuit from "@/assets/products/lilac-suit-front.webp";
+import plumSalwar from "@/assets/products/plum-salwar-front.webp";
+import redLehenga from "@/assets/products/red-lehenga-front.webp";
+import sageKurti from "@/assets/products/sage-kurti-front.webp";
+import type { StackPhoto } from "@/components/three-d/photo-stack";
+import type { CategoryId } from "./categories";
 
 /**
- * The opening. The film is a sample. To use AFSAIRA's own, put two files in
- * public/film (one wide, one upright) with new names, change the names here, and
- * replace the two still pictures, which show until the film has loaded.
+ * Homepage pictures, films and the wording that rarely changes. The opening
+ * words, the banner and the order of the sections are set under /admin/homepage
+ * (their starting values are in src/lib/settings.ts).
+ */
+
+/**
+ * The opening film is a sample. AFSAIRA's own is uploaded under /admin/homepage,
+ * or takes the place of these files under the same names.
  */
 export const hero = {
-  headline: ["Elegance,", "handcrafted."],
-  text: "Where every stitch tells a story.",
-  primary: { label: "Explore the Collection", href: "/collections" },
-  secondary: { label: "Book Custom Stitching", href: "/custom-stitching" },
-  film: { wide: "/film/hero-wide-1.mp4", tall: "/film/hero-tall-1.mp4" },
+  primary: { label: "Explore collection", href: "/shop" },
+  secondary: { label: "Book custom stitching", href: "/custom-stitching" },
+  film: { wide: "/videos/afsaira-fashion-campaign.mp4", tall: "/videos/afsaira-fashion-campaign-mobile.mp4" },
   still: {
-    wide: heroWide,
-    tall: heroTall,
-    alt: "In a workshop: hands smoothing cloth, beads being sewn onto a flower border, and a sewing machine at work",
+    wide: { src: "/images/afsaira-hero-poster.webp", width: 1920, height: 1080 },
+    tall: { src: "/images/afsaira-hero-poster-mobile.webp", width: 720, height: 1280 },
+    alt: "A woman in a shimmering embroidered lehenga turns slowly in the evening light",
   },
 };
 
 /** Shown wherever the pictures are not AFSAIRA's own yet. */
-export const sampleNote = "These are sample photographs. Pictures of AFSAIRA outfits will replace them.";
+export const sampleNote = "These are sample photographs. Pictures of AFSAIRA’s own pieces will replace them.";
 
-export const intro = {
-  statement: "Every AFSAIRA outfit begins with the person who will wear it.",
-  text: "You tell us the occasion, the fabric and the fit you like. We take your measurements, settle the design and the price with you, then cut and stitch.",
-  link: { label: "About AFSAIRA", href: "/about" },
+export const runway = { title: "Find your piece", link: { label: "Shop everything", href: "/shop" } };
+/** One photograph for each category, until its own products have one. Girls' wear is shown with fabric, never with children. */
+export const categoryPhotos: Record<CategoryId, StackPhoto> = {
+  kurtis: { image: sageKurti }, pants: { image: ivoryPants }, palazzos: { image: emeraldPalazzo }, lehenga: { image: blushLehenga }, "salwar-suits": { image: plumSalwar },
+  "ethnic-wear": { image: coralSuit }, festive: { image: goldLehenga }, bridal: { image: redLehenga }, girls: { image: bandhaniPink, position: "25% 50%" }, "new-arrivals": { image: lilacSuit },
 };
 
-/** Five chapters, each with a place of its own in components/home/signature.tsx. */
-export const signature = {
-  title: "The signature collection",
-  chapters: {
-    bridal: {
-      title: "Bridal Couture",
-      text: "Lehengas, blouses and gowns for the wedding and every day around it. Tell us your date first, and we plan the handwork backwards from it.",
-      link: { label: "See bridal wear", href: "/collections/women#bridal" },
-      photo: { image: brideVeil, alt: "Bride in a deep plum veil with a gold border, looking away from a dark painted door", position: "50% 40%" },
-    },
-    ethnic: {
-      title: "Designer Ethnic Wear",
-      text: "Kurtis, suits, salwar suits and palazzos for work, visits and long days, in the fabric and length you choose.",
-      link: { label: "See ethnic wear", href: "/collections/women#ethnic" },
-      photo: { image: kurtiCourtyard, alt: "Woman in a pale green embroidered kurta standing in a sunlit courtyard", position: "50% 40%" },
-      detail: { image: tulle, alt: "Sheer cloth embroidered with small flowers and beads" },
-    },
-    festive: {
-      title: ["Festive", "Collections"],
-      text: "Colour and embroidery for the days you dress up.",
-      link: { label: "See festive wear", href: "/collections/women#festive" },
-      photo: { image: lehengaSeated, alt: "Woman seated on the floor of a dark panelled room, her rose and gold lehenga spread around her", position: "50% 78%" },
-    },
-    bespoke: {
-      title: "Bespoke Tailoring",
-      text: "One outfit, cut to one set of measurements. Yours.",
-      link: { label: "Book custom stitching", href: "/custom-stitching" },
-      photo: { image: dressForm, alt: "Measuring tape draped over a dress form" },
-    },
-    contemporary: {
-      title: "Contemporary Elegance",
-      text: "Clean drapes and lace sleeves for evenings that are not a wedding.",
-      link: { label: "Find ideas in the design gallery", href: "/gallery" },
-      photo: { image: sareeEvening, alt: "Woman in a red saree with a black lace blouse, one hand on her hip", position: "50% 20%" },
-    },
-  },
-  girls: {
-    title: "For girls, too",
-    text: "Festive and everyday outfits, made in her size. A parent or guardian gives the measurements and approves the order.",
-    link: { label: "See the girls’ collection", href: "/collections/girls" },
-    /** Shown with fabric, never with photographs of children. */
-    photo: { image: threadwork, alt: "Pale cloth embroidered with small flowers in coloured thread" },
-  },
+export const featured = { title: "Featured pieces", text: "A small choice from the shop.", link: { label: "See the whole shop", href: "/shop" } };
+
+export const bridal = {
+  title: ["For the day", "you will remember"],
+  text: "Lehengas, blouses and dupattas for the wedding and every day around it. Tell us your date first, and we plan the handwork backwards from it.",
+  link: { label: "See bridal wear", href: "/shop/bridal" },
+  second: { label: "Talk to us about yours", href: "/custom-stitching?garment=lehenga" },
+  back: { image: brideWindow, alt: "Bride in a red embroidered lehenga seated beside a dark window", position: "82% 50%" },
+  front: { image: veilRed, alt: "Bride lifting a red veil edged with silver embroidery" },
+  small: { image: brideVeil, alt: "Bride in a deep plum veil with a gold border", position: "50% 40%" },
 };
 
-/** The five stages of the work, each filling the screen in turn. */
+/** The house's own story: moving silk, then three stages of the work. */
 export const craft = {
   title: "Great design begins long before the first stitch.",
-  text: "Between your measurements and the finished outfit lies the quiet work of a designer and a master tailor. This is what it looks like.",
+  text: "Between a first idea and the finished outfit lies the quiet work of a designer and a master tailor.",
+  link: { label: "About AFSAIRA", href: "/about" },
   chapters: [
-    { title: "Fabric selection", text: "The cloth is laid out, smoothed flat by hand and checked, whether it is one you have been saving or one we found for you.", film: "/film/cloth-1.mp4", still: cloth, alt: "Two hands smoothing pale cloth across a cutting table" },
-    { title: "Precision cutting", text: "Each custom outfit is cut to your own measurements, with the ease and length you ask for.", film: "/film/cutting-1.mp4", still: cutting, alt: "Tailor cutting pale cloth with heavy shears" },
-    { title: "Hand embroidery", text: "Beads, thread and sequins are sewn onto cloth stretched over a wooden frame, one flower at a time.", film: "/film/embroidery-1.mp4", still: embroidery, alt: "Hand sewing beads onto a border of small flowers" },
-    { title: "Professional stitching", text: "Close or loose, short or long: tell us how you like it to sit, and we stitch to that.", film: "/film/stitching-1.mp4", still: stitching, alt: "Hands guiding cloth through a black and gold sewing machine" },
-    { title: "Final finishing", text: "Borders, necklines, sleeves and lining follow the design you approved. Then the outfit is pressed and checked.", film: "/film/finishing-1.mp4", still: finishing, alt: "Iron passing over pale cloth with a wide lace border" },
+    { title: "The fabric", text: "Laid out, smoothed flat by hand and checked, whether it is one you have been saving or one we found for you.", film: "/film/cloth-1.mp4", still: cloth, alt: "Two hands smoothing pale cloth across a cutting table" },
+    { title: "The handwork", text: "Beads, thread and sequins, sewn onto cloth stretched over a wooden frame, one flower at a time.", film: "/film/embroidery-1.mp4", still: embroidery, alt: "Hand sewing beads onto a border of small flowers" },
+    { title: "The stitching", text: "Close or loose, short or long. We cut and stitch it the way you like it to sit.", film: "/film/stitching-1.mp4", still: stitching, alt: "Hands guiding cloth through a black and gold sewing machine" },
   ],
   note: "Sample film from an embroidery and tailoring workshop. AFSAIRA’s own will replace it.",
 };
 
-/** From the first conversation to the finished outfit. */
+/** Custom stitching: two ways to meet, and what follows. */
 export const bespoke = {
-  title: "From first sketch to final fitting",
-  text: "Four steps, from a first conversation to a finished outfit. Nothing is cut until you have approved the design and the price.",
+  title: "Made only for you",
+  text: "Bring a fabric, a picture or just an idea. We talk it through in person and take care of every detail there.",
+  photos: { store: { image: fabricWall, position: "50% 60%" }, home: { image: fabricStack } } satisfies Record<string, StackPhoto>,
   steps: [
-    { title: "Consultation", text: "Tell us the occasion, the garment and the date, and add pictures you like. We reply with a design and a written quotation.", photo: { image: silkPaisley, alt: "Black and red silk with a woven paisley pattern", position: "80% 20%" } },
-    { title: "Measurement", text: "Enter your measurements online, or book an appointment to be measured in person.", photo: { image: measuring, alt: "Woman being measured at the waist in a sewing studio", position: "50% 40%" } },
-    { title: "Fitting", text: "Your outfit is cut and stitched to your measurements and the fit you chose. You try it on, and we adjust what needs adjusting.", photo: { image: tapeHands, alt: "Hands holding a measuring tape beside a sewing machine" } },
-    { title: "Delivery", text: "Pressed, packed and sent to you. We are starting with Delhi NCR, and the rest of India will follow.", photo: { image: parcel, alt: "Parcel wrapped in brown paper with a blue ribbon" } },
+    { title: "Ask for a time", text: "Choose a day at the store or at home. We confirm it, or propose another." },
+    { title: "Meet us", text: "See fabrics, settle the design and leave the rest to us." },
+    { title: "Say yes", text: "You get the price in writing. Nothing is cut before you approve it." },
   ],
-  primary: { label: "Book Your Custom Stitching", href: "/custom-stitching" },
-  secondary: { label: "Ask us a question", href: "/contact" },
-  startTitle: "Three ways to begin",
-  starts: [
-    { title: "Bring your fabric", text: "Have a cloth you already love? We cut and stitch it to your measurements." },
-    { title: "Let us find the fabric", text: "Tell us the look and your budget. We source the fabric and make the complete outfit." },
-    { title: "Start from a design", text: "Share a photo, a sketch or an idea. We adapt the details and the fitting to suit you." },
-  ],
+  link: { label: "Book custom stitching", href: "/custom-stitching" },
 };
 
 export const gallery = {
-  title: "Design gallery",
+  title: "The gallery",
   text: "Shapes, colours and borders to start a conversation. These are sample photographs, and pictures of AFSAIRA pieces will take their place.",
   /** Used once every picture is AFSAIRA's own. */
   ownText: "Shapes, colours and borders from outfits we have made, to start a conversation about yours.",
-  link: { label: "Visit the design gallery", href: "/gallery" },
+  link: { label: "Open the gallery", href: "/gallery" },
 };
 
 type Quote = { words: string; name: string; outfit: string };

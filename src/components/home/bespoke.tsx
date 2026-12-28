@@ -1,33 +1,48 @@
-import { ButtonLink } from "@/components/ui/button";
-import { Cloth } from "@/components/ui/cloth";
-import { TextLink } from "@/components/ui/text-link";
+import Image from "next/image";
+import Link from "next/link";
+import { ArrowIcon } from "@/components/ui/icons";
 import { bespoke } from "@/content/home";
-import { Journey } from "./journey";
+import type { StackPhoto } from "@/components/three-d/photo-stack";
+import { visitTypes, type VisitType } from "@/lib/booking/slots";
 
-/** The appointment: four steps on champagne satin, and three ways to begin. */
+const ways: VisitType[] = ["store", "home"];
+const photos: Record<VisitType, StackPhoto> = bespoke.photos;
+
+/** Custom stitching: the two ways to meet AFSAIRA, and what follows. */
 export function Bespoke() {
   return (
-    <section className="on-blush relative isolate">
-      <Cloth kind="satin" />
+    <section className="on-blush">
       <div className="wrap py-section">
         <div className="spread items-end">
-          <h2 data-lines className="display-1 col-span-full max-w-[9em] lg:col-span-8">{bespoke.title}</h2>
+          <h2 data-lines className="display-1 col-span-full lg:col-span-8">{bespoke.title}</h2>
           <p data-reveal className="lead col-span-full max-w-[36ch] lg:col-span-4">{bespoke.text}</p>
         </div>
-        <Journey steps={bespoke.steps} />
-        <div data-reveal className="mt-head flex flex-wrap items-center gap-x-9 gap-y-4 lg:ml-[50%] lg:pl-4">
-          <ButtonLink href={bespoke.primary.href}>{bespoke.primary.label}</ButtonLink>
-          <TextLink href={bespoke.secondary.href}>{bespoke.secondary.label}</TextLink>
-        </div>
-        <h3 className="display-3 mt-section">{bespoke.startTitle}</h3>
-        <ul className="mt-8 grid gap-x-column gap-y-9 sm:grid-cols-3">
-          {bespoke.starts.map((start) => (
-            <li key={start.title} data-reveal className="border-gold border-t pt-5">
-              <h4 className="font-serif text-2xl">{start.title}</h4>
-              <p className="text-muted mt-2 max-w-[36ch]">{start.text}</p>
+        <ul className="mt-head grid gap-x-column gap-y-12 md:grid-cols-2">
+          {ways.map((way, i) => (
+            <li key={way} className={i ? "md:mt-24" : ""}>
+              <Link href={`/custom-stitching?visit=${way}`} className="card-link group block">
+                <div data-turn={i ? "right" : "left"}>
+                  <div data-tilt="card" className="relative aspect-5/4 overflow-hidden">
+                    <Image src={photos[way].image} alt="" fill sizes="(min-width: 48rem) 45vw, 92vw" className="card-photo object-cover" style={{ objectPosition: photos[way].position }} />
+                  </div>
+                </div>
+                <h3 className="mt-6 flex items-center justify-between gap-6">
+                  <span className="display-3"><span className="stitch-link">{visitTypes[way].label}</span></span>
+                  <ArrowIcon className="size-6 shrink-0 transition-transform duration-(--state) ease-out hoverable:group-hover:translate-x-1.5" />
+                </h3>
+                <p className="text-muted mt-2 max-w-[42ch]">{visitTypes[way].text}</p>
+              </Link>
             </li>
           ))}
         </ul>
+        <ol className="mt-section grid gap-x-column gap-y-9 sm:grid-cols-3">
+          {bespoke.steps.map((step, i) => (
+            <li key={step.title} data-reveal className="border-gold border-t pt-5">
+              <h3 className="font-serif text-3xl"><span className="text-muted mr-3 italic">{i + 1}</span>{step.title}</h3>
+              <p className="text-muted mt-2 max-w-[36ch]">{step.text}</p>
+            </li>
+          ))}
+        </ol>
       </div>
     </section>
   );

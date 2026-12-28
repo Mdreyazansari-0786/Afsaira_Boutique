@@ -1,12 +1,12 @@
 // Online payments, messages and couriers, against the built website with local
 // emulators and stand-ins for every outside service. Run with: npm run test:backend
-import { enquiryBody, formAnswers } from "./support/answers.mjs";
+import { bookingBody, formAnswers } from "./support/answers.mjs";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, before, beforeEach, test } from "node:test";
 import { newReference, visit } from "./support/client.mjs";
 import { cloudinaryUrl, startCloudinary } from "./support/cloudinary.mjs";
-import { addEnquiry, addOrder, addQuotation, addStaff, db, inDays, passes } from "./support/sample.mjs";
+import { addEnquiry, addOrder, addProduct, addQuotation, addStaff, db, inDays, openForBusiness, passes } from "./support/sample.mjs";
 import { cronSecret, parcelKey, razorpay, serviceEnv, signed, startServices, whatsapp } from "./support/services.mjs";
 import { startSite } from "./support/site.mjs";
 
@@ -16,6 +16,7 @@ const { call, person } = visit(site);
 let world, cloud, server, owner, helper, customer;
 
 before(async () => {
+  await openForBusiness();
   [cloud, world] = await Promise.all([startCloudinary(3166), startServices(3165)]);
   server = await startSite(PORT, {
     ENQUIRIES_OPEN: "true", ACCOUNTS_OPEN: "true", FIREBASE_PROJECT_ID: process.env.GCLOUD_PROJECT ?? "demo-afsaira", FIREBASE_WEB_API_KEY: "test-key", CLOUDINARY_URL: cloudinaryUrl(3166), ...serviceEnv(3165),
@@ -71,7 +72,7 @@ const razorpaySays = (event, payload, secret = razorpay.hook, number = randomUUI
   const raw = JSON.stringify({ entity: "event", event, payload });
   return fetch(`${site}/api/hooks/payments`, { method: "POST", body: raw, headers: { "X-Razorpay-Signature": signed(raw, secret), "X-Razorpay-Event-Id": number, "Content-Type": "application/json" } });
 };
-const checkoutOf = async (id, amount) => ok(await start(id, amount)).checkout ?? JSON.parse((await start(id, amount)).text).checkout;
+const checkoutOf = async (id, amount, who) => ok(await start(id, amount, who)).checkout;
 
 test("paying the advance starts the order, once", async () => {
   const { id, reference } = await order();
@@ -333,24 +334,147 @@ test("messages go only to people who agreed, by the way they chose", async () =>
   assert.ok(!/Asha|9876543210|@/.test(JSON.stringify(event)), "n8n gets no personal details");
 });
 
-test("a new enquiry is answered and staff are told, with WhatsApp only when ticked", async () => {
+test("a booking is acknowledged and staff are told, with WhatsApp only when ticked", async () => {
   const sent = async (change) => {
-    const body = enquiryBody({ ...formAnswers, name: "Meera Sample", phone: "9822222222", email: "", ...change });
-    const result = await call("POST", "/api/enquiries", body);
-    const { id } = body;
+    const body = bookingBody({ ...formAnswers, name: "Meera Sample", phone: "9822222222", ...change });
+    const result = await call("POST", "/api/booking", body);
     assert.equal(result.status, 201, result.text);
-    return { id, reference: result.reference };
+    return { id: body.id, reference: result.reference };
   };
-  const [plain, ticked] = [await sent({}), await sent({ updates: true, email: "meera@example.com" })];
-  await until(() => emails(ticked.reference).length === 2 && emails(plain.reference).length === 1, "emails");
-  assert.deepEqual(emails(plain.reference)[0].to, ["alerts@example.com"]);
+  const [plain, ticked] = [await sent({ email: "quiet@example.com" }), await sent({ updates: true, email: "meera@example.com" })];
+  await until(() => emails(ticked.reference).length === 2 && emails(plain.reference).length === 2, "emails");
+  assert.deepEqual(emails(plain.reference).map((e) => e.to[0]).sort(), ["alerts@example.com", "quiet@example.com"]);
   const mail = emails(ticked.reference).find((e) => e.to[0] === "meera@example.com");
-  assert.match(mail.text, /enquiry, not an order/);
+  assert.match(mail.text, /not a confirmed appointment/);
   assert.match(mail.text, /\/track-order/);
+  const alert = emails(ticked.reference).find((e) => e.to[0] === "alerts@example.com");
+  assert.ok(!/Meera|9822222222/.test(alert.text), "alerts leave the customer's name and number out");
   const chats = () => world.whatsapps.filter((m) => m.to === "+919822222222");
   await until(() => chats().length);
   assert.equal(chats().length, 1);
-  assert.equal(chats()[0].template.name, "afsaira_enquiry_received");
+  assert.equal(chats()[0].template.name, "afsaira_booking_received");
+
+  // Each step of the appointment has its own message, and the customer's own step tells staff
+  const events = async (id) => (await messagesOf(id)).filter((m) => m.channel === "email").map((m) => m.event).sort();
+  const [slot, other] = [{ date: inDays(11), time: "09:00" }, { date: inDays(12), time: "10:00" }];
+  ok(await act("appointment.confirm", { appointment: ticked.id, ...slot }));
+  ok(await act("appointment.propose", { appointment: ticked.id, ...other, note: "" }));
+  ok(await call("POST", "/api/appointments", { who: { reference: ticked.reference, phone: "9822222222" }, answer: { appointment: ticked.id, answer: "accept" } }));
+  ok(await act("appointment.finish", { appointment: ticked.id, to: "cancelled" }));
+  assert.deepEqual(await events(ticked.id), ["booking-received", "staff-visit", "staff-visit-answer", "visit-cancelled", "visit-confirmed", "visit-moved", "visit-proposed"]);
+});
+
+test("a question and a new account reach staff, without personal details", async () => {
+  const id = randomUUID();
+  assert.equal((await call("POST", "/api/contact", { id, name: "Curious Person", phone: "", email: "curious@example.com", text: "Do you stitch blouses?", consent: true, company: "" })).status, 201);
+  const [message] = await until(async () => { const found = await messagesOf(id); return found.length && found[0].status === "sent" && found; });
+  assert.equal(message.event, "staff-enquiry");
+  assert.ok(!world.emails.some((e) => /curious@example\.com|Curious Person/.test(JSON.stringify(e))));
+});
+
+/** Each account can order only so often, so every test shops with one of its own. A bag of one kind of piece, as the checkout page sends it. */
+const home = { name: "Asha Sample", phone: "9876543210", line1: "12 Sample Street", line2: "", city: "Delhi", state: "Delhi", pincode: "110001" };
+const bag = (product, seen, change = {}) => ({ id: randomUUID(), lines: [{ product, size: "S", colour: null, quantity: 1 }], seen, payBy: "online", address: home, note: "", updates: true, agreed: true, ...change });
+const buy = (body, who) => call("POST", "/api/checkout", body, { cookie: who?.cookie });
+const left = async (product, size = "S") => (await get(`products/${product}`)).stock[`${size}|`];
+async function piece(change = {}) {
+  const id = randomUUID();
+  await addProduct(id, change);
+  return id;
+}
+
+test("a piece is bought, paid through Razorpay, packed, sent and delivered", async () => {
+  const shopper = await person();
+  const product = await piece({ name: "Rose Kurti" });
+  const body = bag(product, 4100, { lines: [{ product, size: "S", colour: null, quantity: 2 }] });
+  for (const result of await Promise.all([buy(body, shopper), buy(body, shopper)])) assert.equal(result.status, 201, result.text);
+  let saved = await get(`orders/${body.id}`);
+  assert.deepEqual([saved.kind, saved.stage, saved.total, saved.deliveryFee, saved.paid, saved.advance], ["shop", "awaiting-advance", 4100, 100, 0, 4100]);
+  assert.equal(await left(product), 1, "taken off the shelf once");
+  const seen = async (path) => (await call("GET", path, undefined, { cookie: shopper.cookie })).text;
+  assert.match(await seen(`/account/orders/${body.id}`), /Rose Kurti/);
+  no(await start(body.id, 100, shopper), 409, "changed");
+  ok(await confirm(answerOf(world.customer((await checkoutOf(body.id, 4100, shopper)).order)), shopper));
+  saved = await get(`orders/${body.id}`);
+  assert.deepEqual([saved.stage, saved.paid, saved.holdUntil], ["confirmed", 4100, undefined]);
+  assert.ok(emailsOf(await messagesOf(body.id)).includes("shop-confirmed") && emailsOf(await messagesOf(body.id)).includes("staff-order"));
+
+  assert.match((await call("GET", `/admin/orders/${body.id}`, undefined, { cookie: owner.cookie })).text, /What to pack/);
+  no(await act("order.stage", { order: body.id, from: "confirmed", to: "cutting" }), 409, "changed");
+  ok(await act("order.stage", { order: body.id, from: "confirmed", to: "ready" }));
+  ok(await act("order.dispatch", { order: body.id, method: "courier", courier: "Test Courier", tracking: "T9" }));
+  ok(await act("order.stage", { order: body.id, from: "dispatched", to: "delivered" }));
+  const events = emailsOf(await messagesOf(body.id));
+  for (const event of ["order-sent", "order-delivered"]) assert.ok(events.includes(event), event);
+  assert.match((await call("POST", "/api/track", { reference: saved.reference, phone: "9876543210" })).text, /Delivered/);
+  assert.equal((await call("GET", `/account/orders/${body.id}`, undefined, { cookie: (await person()).cookie })).text.includes("Rose Kurti"), false);
+});
+const emailsOf = (messages) => messages.filter((m) => m.channel === "email").map((m) => m.event);
+
+test("the server sets the price, checks the stock and the place, and trusts nothing from the page", async () => {
+  const shopper = await person();
+  const product = await piece({ price: 3000, salePrice: 2500 });
+  const hidden = await piece({ published: false });
+  const priceless = await piece({ price: null });
+  no(await buy(bag(product, 2600), null), 401, "signed-out");
+  for (const [body, code] of [
+    [bag(product, 1), "changed"], [bag(product, 3100), "changed"], [bag(hidden, 2100), "changed"], [bag(priceless, 100), "changed"], [bag(randomUUID(), 2100), "changed"],
+    [bag(product, 10100, { lines: [{ product, size: "S", colour: null, quantity: 4 }] }), "sold-out"], [bag(product, 2600, { lines: [{ product, size: "XL", colour: null, quantity: 1 }] }), "changed"],
+    [bag(product, 2600, { address: { ...home, pincode: "400001" } }), "no-delivery"],
+  ]) no(await buy(body, shopper), 409, code);
+  for (const change of [{ agreed: false }, { payBy: "later" }, { price: 1 }, { lines: [] }, { lines: [{ product, size: "S", colour: null, quantity: -1 }] }]) assert.equal((await buy(bag(product, 2600, change), shopper)).status, 422, JSON.stringify(change));
+  assert.equal(await left(product), 3);
+});
+
+test("the last piece is sold once", async () => {
+  const product = await piece({ stock: { "S|": 1, "M|": 0 } });
+  const people = await Promise.all([1, 2, 3].map(() => person()));
+  const results = await Promise.all(people.map((who) => buy(bag(product, 2100), who)));
+  assert.deepEqual(results.map((r) => r.status).sort(), [201, 409, 409]);
+  assert.equal(await left(product), 0);
+});
+
+test("unpaid pieces go back on sale, unless the money is on its way", async () => {
+  const shopper = await person();
+  const product = await piece();
+  const [mine, late, paid] = [bag(product, 2100), bag(product, 2100), bag(product, 2100)];
+  for (const body of [mine, late, paid]) assert.equal((await buy(body, shopper)).status, 201);
+  assert.equal(await left(product), 0);
+  const drop = (order, who = shopper) => call("DELETE", "/api/account/orders", { order }, { cookie: who.cookie });
+  no(await drop(mine.id, await person()), 404, "not-found");
+  ok(await drop(mine.id));
+  ok(await drop(mine.id));
+  assert.equal(await left(product), 1);
+  // Paid in Razorpay, but the page was closed before it could say so
+  world.customer((await checkoutOf(paid.id, 2100, shopper)).order);
+  for (const { id } of [late, paid]) await db.doc(`orders/${id}`).update({ holdUntil: new Date(0) });
+  ok(await cron());
+  assert.deepEqual([(await get(`orders/${late.id}`)).stage, (await get(`orders/${paid.id}`)).stage, await left(product)], ["cancelled", "confirmed", 2]);
+  no(await drop(paid.id), 409, "changed");
+  no(await start(late.id, 2100, shopper), 409, "nothing-due");
+  // Staff cancel a paid order: the pieces come back once
+  ok(await act("order.cancel", { order: paid.id, reason: "Damaged in the store" }));
+  assert.equal(await left(product), 3);
+  no(await act("order.stage", { order: paid.id, from: "cancelled", to: "confirmed" }), 409, "changed");
+});
+
+test("cash on delivery is confirmed at once, limited, and stays unpaid until the money is there", async () => {
+  const shopper = await person();
+  const product = await piece({ name: "Cash Kurti" });
+  const body = bag(product, 2100, { payBy: "cod" });
+  no(await buy(body, await person({ emailVerified: false })), 409, "unverified");
+  assert.equal((await buy(body, shopper)).status, 201);
+  const saved = await get(`orders/${body.id}`);
+  assert.deepEqual([saved.stage, saved.paid, saved.advance, saved.payBy], ["confirmed", 0, 0, "cod"]);
+  const mail = await until(() => emails(saved.reference).find((e) => /is confirmed/.test(e.subject)));
+  assert.match(mail.text, /in cash when your parcel arrives/);
+  const costly = await piece({ price: 25000 });
+  no(await buy(bag(costly, 25000, { payBy: "cod" }), shopper), 409, "no-cod");
+  ok(await act("order.stage", { order: body.id, from: "confirmed", to: "ready" }));
+  ok(await act("order.dispatch", { order: body.id, method: "courier", courier: "Test Courier", tracking: "" }));
+  assert.equal((await get(`orders/${body.id}`)).paid, 0);
+  ok(await act("payment.add", { id: randomUUID(), order: body.id, kind: "received", amount: "2100", method: "cash", paidOn: inDays(0), note: "" }));
+  assert.equal((await get(`orders/${body.id}`)).paid, 2100);
 });
 
 test("a change that is refused sends nothing", async () => {

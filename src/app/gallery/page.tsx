@@ -1,14 +1,16 @@
-import { Breadcrumbs } from "@/components/layout/breadcrumbs";
 import { GalleryGrid } from "@/components/gallery/gallery-grid";
+import { Slideshow } from "@/components/gallery/slideshow";
+import { Breadcrumbs } from "@/components/layout/breadcrumbs";
 import { StitchingCta } from "@/components/layout/stitching-cta";
 import { PageHeading } from "@/components/ui/section";
 import { gallery } from "@/content/home";
 import { pageMetadata } from "@/lib/page-metadata";
 import { galleryForVisitors } from "@/lib/server/showcase";
+import { readSettings } from "@/lib/server/site-settings";
 
 export const metadata = pageMetadata({
-  title: "Design Gallery",
-  description: "Colours, borders and fabrics to start a conversation about your AFSAIRA outfit.",
+  title: "Gallery",
+  description: "Kurtis, suits, lehengas, palazzos, festive and bridal wear. Choose a design you like and have it made by AFSAIRA.",
   path: "/gallery",
 });
 
@@ -16,14 +18,17 @@ export const metadata = pageMetadata({
 export const revalidate = 86400;
 
 export default async function GalleryPage() {
-  const items = await galleryForVisitors();
+  const [items, { rotate, seconds }] = await Promise.all([galleryForVisitors(), readSettings("gallery")]);
   return (
     <>
-      <div className="wrap pt-28 pb-section">
-        <Breadcrumbs trail={[{ label: "Design Gallery", href: "/gallery" }]} />
-        <PageHeading title={gallery.title} lead={items.some((item) => item.placeholder) ? gallery.text : gallery.ownText} className="mt-8 mb-head lg:mt-12" />
-        <GalleryGrid items={items} />
-      </div>
+      <section data-hero data-dark className="on-espresso overflow-x-clip">
+        <div className="wrap pt-28 pb-section">
+          <Breadcrumbs trail={[{ label: "Gallery", href: "/gallery" }]} />
+          <PageHeading title={gallery.title} lead={items.some((item) => item.placeholder) ? gallery.text : gallery.ownText} className="mt-8 mb-head lg:mt-12" />
+          <Slideshow items={items.slice(0, 8)} rotate={rotate} seconds={seconds} label="Chosen designs" />
+        </div>
+      </section>
+      <div className="wrap py-section"><GalleryGrid items={items} /></div>
       <StitchingCta />
     </>
   );

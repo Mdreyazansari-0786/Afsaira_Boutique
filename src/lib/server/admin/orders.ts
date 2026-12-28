@@ -5,14 +5,15 @@ import { orderStep } from "@/lib/admin/workflow";
 import { garmentLabel } from "@/lib/enquiry/options";
 import { indianMobile, todayInIndia } from "@/lib/enquiry/schema";
 import { referenceCode, type Address } from "@/lib/orders/schema";
-import { isStage, orderState, orderWords, paymentMethods, deliveryMethods, reworkStages, type OrderState, type QualityCheck } from "@/lib/orders/stages";
+import { isStage, orderState, orderWords, paymentMethods, deliveryMethods, reworkStages, shopStageIds, type OrderState, type QualityCheck } from "@/lib/orders/stages";
 import { activityAbout, record } from "../activity";
 import { tellPaid, tellFinished } from "../messages/orders";
 import { aboutOrder, queue } from "../messages/queue";
-import { formatDay, formatRupees, garmentName, label, moveTo, orderProgress, owesBalance, when, type Delivery } from "../orders";
+import { formatDay, formatRupees, garmentName, isShop, label, moveTo, orderProgress, owesBalance, when, type Delivery } from "../orders";
 import { hasParcel, readParcel } from "../parcels";
 import { numbered, readMoney } from "../receipts";
 import { database } from "../services";
+import { putBack, readItems } from "../shop";
 import { answers, measuredBy } from "./enquiries";
 import { readPage } from "./list";
 import type { Staff } from "./staff";
@@ -22,7 +23,8 @@ const payments = () => database().collection("payments");
 
 const row = (doc: DocumentSnapshot) => {
   const stage = orderState(doc.get("stage"));
-  const expectedBy = doc.get("expectedBy") as string;
+  const expectedBy = (doc.get("expectedBy") as string | null | undefined) ?? null;
+  const shop = isShop(doc);
   const active = stage !== "delivered" && stage !== "cancelled";
   return {
     id: doc.id,
@@ -32,16 +34,19 @@ const row = (doc: DocumentSnapshot) => {
     garmentType: doc.get("garment.type") as string,
     city: (doc.get("address.city") as string | undefined) ?? "",
     stage,
-    label: orderWords(stage).label,
+    label: orderWords(stage, shop).label,
+    /** Finished pieces from the shop, or an outfit to be stitched. */
+    shop,
+    payBy: (doc.get("payBy") as "online" | "cod" | undefined) ?? null,
     expectedBy,
-    late: active && stage !== "dispatched" && expectedBy < todayInIndia(),
+    late: active && stage !== "dispatched" && expectedBy !== null && expectedBy < todayInIndia(),
     total: doc.get("total") as number,
     advance: doc.get("advance") as number,
     paid: (doc.get("paid") as number | undefined) ?? 0,
     delivery: (doc.get("delivery") as Delivery | undefined) ?? null,
     parcel: readParcel(doc),
     owes: owesBalance(doc),
-    step: orderStep(stage, owesBalance(doc)),
+    step: orderStep(stage, owesBalance(doc), shop),
   };
 };
 export type OrderRow = ReturnType<typeof row>;
@@ -75,11 +80,11 @@ export async function searchOrders(typed: string) {
 /** Orders at certain stages, the most urgent first. */
 export async function ordersAt(stages: OrderState[]) {
   const found = await orders().where("stage", "in", stages).limit(300).get();
-  return found.docs.map(row).sort((a, b) => a.expectedBy.localeCompare(b.expectedBy));
+  return found.docs.map(row).sort((a, b) => (a.expectedBy ?? "9").localeCompare(b.expectedBy ?? "9"));
 }
 
 export async function countOrders() {
-  const [open, delivered] = await Promise.all([ordersAt([...orderViews.open.stages]), orders().where("stage", "==", "delivered").count().get()]);
+  const [open, delivered, all] = await Promise.all([ordersAt([...orderViews.open.stages]), orders().where("stage", "==", "delivered").count().get(), orders().count().get()]);
   const at = (step: OrderRow["step"]) => open.filter((o) => o.step === step).length;
   const soon = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date(Date.now() + 7 * 864e5));
   const making = open.filter((o) => o.step === "production" || o.step === "quality");
@@ -90,9 +95,14 @@ export async function countOrders() {
     balance: at("balance"),
     dispatch: at("dispatch"),
     way: at("way"),
+    /** Finished pieces, paid or to be paid at the door, that still have to be packed or sent. */
+    shop: open.filter((o) => o.shop && o.step === "dispatch").length,
+    total: all.data().count,
+    unpaid: open.filter((o) => o.stage === "awaiting-advance").length,
+    confirmed: open.filter((o) => o.stage !== "awaiting-advance").length,
     delivered: delivered.data().count,
     late: open.filter((o) => o.late).length,
-    soon: making.filter((o) => o.expectedBy <= soon).slice(0, 5),
+    soon: making.filter((o) => o.expectedBy !== null && o.expectedBy <= soon).slice(0, 5),
   };
 }
 
@@ -119,6 +129,12 @@ export async function paymentsSince(day: string, limit: number) {
   return found.docs.map(paymentRow);
 }
 
+/** Money that has really arrived this month, less what was given back. Razorpay's own notice or a member of staff stands behind every payment. */
+export async function receivedThisMonth() {
+  const money = await paymentsSince(`${todayInIndia().slice(0, 7)}-01`, LIMIT);
+  return money.reduce((sum, p) => (p.voided ? sum : sum + (p.kind === "received" ? p.amount : -p.amount)), 0);
+}
+
 export async function getOrderForStaff(id: string) {
   if (!/^[\w-]{1,64}$/.test(id)) return null;
   const [doc, enquiry, paid, activity] = await Promise.all([
@@ -131,6 +147,9 @@ export async function getOrderForStaff(id: string) {
     contact: doc.get("contact") as { name: string; phone: string; email: string | null },
     address: doc.get("address") as Address,
     items: doc.get("items") as { label: string; amount: number }[] | undefined,
+    /** What to pack. */
+    pack: readItems(doc),
+    wish: (doc.get("note") as string | null | undefined) ?? null,
     note: (doc.get("staffNote") as string | null | undefined) ?? "",
     cancelled: orderState(doc.get("stage")) === "cancelled" ? ((doc.get("cancelled.reason") as string | undefined) ?? null) : null,
     /** What the workroom needs from the enquiry. */
@@ -148,13 +167,13 @@ export async function getOrderForStaff(id: string) {
 
 const words = (doc: DocumentSnapshot, paid = (doc.get("paid") as number | undefined) ?? 0) => {
   const left = (doc.get("total") as number) - paid;
-  return { amount: paid > 0 ? formatRupees(paid) : null, left: left > 0 ? formatRupees(left) : null, date: formatDay(doc.get("expectedBy") as string) };
+  return { amount: paid > 0 ? formatRupees(paid) : null, left: left > 0 ? formatRupees(left) : null, date: doc.get("expectedBy") ? formatDay(doc.get("expectedBy") as string) : null };
 };
 
 /** One look at a finished outfit. Kept whatever the outcome. */
 type Quality = { passed: boolean; checks: QualityCheck[]; note: string | null; backTo: OrderState | null; by: string; at: Timestamp };
 
-type Work = (doc: DocumentSnapshot, t: Transaction) => string;
+type Work = (doc: DocumentSnapshot, t: Transaction) => string | Promise<string>;
 
 /** Reads the order and changes it in one step, so two people cannot overwrite each other. */
 const change = (id: string, work: Work) =>
@@ -167,10 +186,13 @@ export const setStage = (staff: Staff, { order, from, to }: ActionData<"order.st
   change(order, (doc, t) => {
     const now = orderState(doc.get("stage"));
     if (now === to) return "saved";
-    // The measurements are gone, so there is nothing left to work from
+    // The design is gone, so there is nothing left to work from
     if (doc.get("erasedAt")) return "erased";
     if (now !== from) return "changed";
     if (now === "awaiting-advance") return "advance-first";
+    const shop = isShop(doc);
+    // Finished pieces are packed and sent. Nothing is made, and a cancelled order has given its pieces back.
+    if (shop && (now === "cancelled" || !(shopStageIds as readonly OrderState[]).includes(to))) return "changed";
     let next: OrderState = to;
     if (now === "cancelled") {
       if (to !== "confirmed") return "changed";
@@ -181,13 +203,13 @@ export const setStage = (staff: Staff, { order, from, to }: ActionData<"order.st
     // An outfit can only have arrived after it was sent
     if (to === "delivered" && now !== "dispatched") return "changed";
     // Only the quality check makes an outfit ready. Otherwise "ready" is undoing a wrong "sent".
-    if (to === "ready" && now !== "dispatched") return "quality-first";
+    if (to === "ready" && now !== "dispatched" && !(shop && now === "confirmed")) return "quality-first";
     if (now === "ready" && hasParcel(doc)) return "parcel-first";
     // Told once, when work first begins. Going back a step and forward again is no news.
     const begins = now === "confirmed" && (reworkStages as readonly OrderState[]).includes(next) && !doc.get("startedAt");
     t.update(doc.ref, { ...moveTo(doc, next), ...(now === "cancelled" && { balanceReleased: FieldValue.delete() }), ...(begins && { startedAt: Timestamp.now() }) });
     if (begins) queue(t, "production-started", aboutOrder(doc), { date: words(doc).date });
-    record(t, staff, `Moved ${doc.get("reference")} from ${orderWords(now).label} to ${orderWords(next).label}`, order);
+    record(t, staff, `Moved ${doc.get("reference")} from ${orderWords(now, shop).label} to ${orderWords(next, shop).label}`, order);
     if (next === "delivered") queue(t, "order-delivered", aboutOrder(doc), words(doc));
     return "saved";
   });
@@ -246,11 +268,13 @@ export const saveOrderNote = (staff: Staff, { order, note }: ActionData<"order.n
   });
 
 export const cancelOrder = (staff: Staff, { order, reason }: ActionData<"order.cancel">) =>
-  change(order, (doc, t) => {
+  change(order, async (doc, t) => {
     const now = orderState(doc.get("stage"));
     if (now === "dispatched" || now === "delivered" || now === "cancelled") return "changed";
     if (hasParcel(doc)) return "parcel-first";
+    const back = await putBack(t, doc);
     t.update(doc.ref, { ...moveTo(doc, "cancelled"), cancelled: { reason, at: Timestamp.now(), by: staff.name } });
+    back();
     record(t, staff, `Cancelled ${doc.get("reference")}: ${reason}`, order);
     queue(t, "order-cancelled", aboutOrder(doc));
     return "saved";
@@ -258,7 +282,7 @@ export const cancelOrder = (staff: Staff, { order, reason }: ActionData<"order.c
 
 export const waiveAdvance = (staff: Staff, { order }: ActionData<"order.waive">) =>
   change(order, (doc, t) => {
-    if (orderState(doc.get("stage")) !== "awaiting-advance") return "changed";
+    if (orderState(doc.get("stage")) !== "awaiting-advance" || isShop(doc)) return "changed";
     t.update(doc.ref, { ...moveTo(doc, "confirmed"), advance: doc.get("paid") ?? 0, advanceWaivedBy: staff.name });
     record(t, staff, `Let ${doc.get("reference")} start without the full advance`, order);
     queue(t, "order-confirmed", aboutOrder(doc), words(doc));
@@ -284,7 +308,7 @@ export async function addPayment(staff: Staff, { id, order, ...payment }: Action
     const { onPayment, onOrder } = numbered(doc);
     t.create(ref, { ...payment, receipt: onPayment.receipt, part: payment.kind === "received" ? onPayment.part : null, order, reference: doc.get("reference"), name: doc.get("contact.name"), by: staff.name, byUid: staff.uid, voided: null, createdAt: Timestamp.now() });
     const starts = stage === "awaiting-advance" && after >= doc.get("advance");
-    t.update(doc.ref, { paid: after, ...onOrder, updatedAt: Timestamp.now(), ...(starts && moveTo(doc, "confirmed")) });
+    t.update(doc.ref, { paid: after, ...onOrder, updatedAt: Timestamp.now(), ...(starts && { ...moveTo(doc, "confirmed"), holdUntil: FieldValue.delete() }) });
     record(t, staff, `Recorded ${payment.kind === "received" ? "a payment" : "a refund"} of ${formatRupees(payment.amount)} for ${doc.get("reference")}`, order);
     if (payment.kind === "refund") queue(t, "refund-made", aboutOrder(doc), { amount: formatRupees(payment.amount) });
     else tellPaid(t, doc, after, { ...words(doc, after), amount: formatRupees(payment.amount) });

@@ -6,10 +6,14 @@ import * as messages from "@/lib/server/admin/messages";
 import * as orders from "@/lib/server/admin/orders";
 import * as privacy from "@/lib/server/admin/privacy";
 import { addStaff, identify, may, removeStaff, type Staff } from "@/lib/server/admin/staff";
+import * as visits from "@/lib/server/admin/visits";
+import { dropPoster, setFilm } from "@/lib/server/film";
 import * as parcels from "@/lib/server/parcels";
 import { checkPayment } from "@/lib/server/refunds";
 import { logFailure, readJson, reply, sameSite } from "@/lib/server/request";
+import { finishQuestion, removeQuestion } from "@/lib/server/questions";
 import * as showcase from "@/lib/server/showcase";
+import { saveSettings } from "@/lib/server/site-settings";
 
 type Entry<N extends ActionName> = { need: Area | readonly Area[] | "owner"; run: (staff: Staff, data: ActionData<N>) => Promise<string> };
 
@@ -20,13 +24,15 @@ const actions: { [N in ActionName]: Entry<N> } = {
   "enquiry.answer": { need: "enquiries", run: enquiries.answerForCustomer },
   "enquiry.note": { need: "enquiries", run: enquiries.saveEnquiryNote },
   "enquiry.no-whatsapp": { need: "enquiries", run: enquiries.stopWhatsApp },
-  "enquiry.measure": { need: "enquiries", run: enquiries.saveMeasurements },
   "quotation.draft": { need: "enquiries", run: enquiries.saveDraft },
   "quotation.discard": { need: "enquiries", run: enquiries.dropDraft },
   "quotation.send": { need: "enquiries", run: enquiries.sendQuotation },
   "quotation.usual": { need: "owner", run: enquiries.saveUsualTerms },
-  "appointment.confirm": { need: "enquiries", run: enquiries.confirmAppointment },
-  "appointment.finish": { need: "enquiries", run: enquiries.finishAppointment },
+  "appointment.confirm": { need: "enquiries", run: visits.confirmAppointment },
+  "appointment.propose": { need: "enquiries", run: visits.proposeAppointment },
+  "appointment.finish": { need: "enquiries", run: visits.finishAppointment },
+  "question.done": { need: "enquiries", run: finishQuestion },
+  "question.remove": { need: "owner", run: removeQuestion },
   "order.stage": { need: "orders", run: orders.setStage },
   "order.quality": { need: "orders", run: orders.checkQuality },
   "order.release": { need: "money", run: orders.releaseBalance },
@@ -47,6 +53,20 @@ const actions: { [N in ActionName]: Entry<N> } = {
   "message.drop": { need: ["enquiries", "orders"], run: messages.dropMessage },
   "gallery.edit": { need: "website", run: showcase.editGallery },
   "products.edit": { need: "website", run: showcase.editProduct },
+  "products.stock": { need: "website", run: showcase.setStock },
+  "picture.edit": { need: "website", run: showcase.editPicture },
+  "picture.order": { need: "website", run: showcase.orderPictures },
+  "picture.remove": { need: "website", run: showcase.removePicture },
+  "showcase.order": { need: "website", run: showcase.orderItems },
+  "homepage.film": { need: "website", run: setFilm },
+  "homepage.poster-off": { need: "website", run: dropPoster },
+  "settings.homepage": { need: "website", run: (staff, values) => saveSettings(staff, "homepage", values) },
+  "settings.gallery": { need: "website", run: (staff, values) => saveSettings(staff, "gallery", values) },
+  "settings.booking": { need: "enquiries", run: (staff, values) => saveSettings(staff, "booking", values) },
+  "settings.areas": { need: "owner", run: (staff, values) => saveSettings(staff, "areas", values) },
+  "settings.store": { need: "owner", run: (staff, values) => saveSettings(staff, "store", values) },
+  "settings.shop": { need: "owner", run: (staff, values) => saveSettings(staff, "shop", values) },
+  "settings.notifications": { need: "owner", run: (staff, values) => saveSettings(staff, "notifications", values) },
   "showcase.publish": { need: "website", run: showcase.publishItem },
   "showcase.first": { need: "website", run: showcase.showFirst },
   "showcase.remove": { need: "website", run: showcase.removeItem },
@@ -63,7 +83,7 @@ export async function POST(request: Request) {
     if (state === "signed-out") return reply(401, { code: "signed-out" });
     if (!staff) return reply(404, { code: "not-found" });
 
-    const body = await readJson(request);
+    const body = await readJson(request, 20_000);
     if (typeof body !== "object" || body === null || !("action" in body)) return reply(400, { code: "unreadable" });
     const { action, ...data } = body as { action: unknown };
     if (typeof action !== "string" || !Object.hasOwn(actions, action)) return reply(400, { code: "unreadable" });

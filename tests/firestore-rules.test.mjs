@@ -21,10 +21,12 @@ const call = async (token, method, path, fields) => {
 };
 const text = (stringValue) => ({ stringValue });
 
+const shop = ["products/one", "gallery/one", "slots/one", "settings/store", "questions/one", "messages/one"];
+
 test("Firestore rules", async (t) => {
   assert.equal(await call("owner", "PATCH", "enquiries/one", { customerUid: text("asha"), status: text("new") }), 200);
   assert.equal(await call("owner", "PATCH", "enquiries/guest", { customerUid: { nullValue: null }, status: text("new") }), 200);
-  for (const path of ["enquiries/one/quotations/q1", "orders/one", "appointments/one", "customers/asha", "measurements/one", "uploads/one", "uploadPermits/one", "enquiryKeys/one"]) {
+  for (const path of ["enquiries/one/quotations/q1", "orders/one", "appointments/one", "customers/asha", "measurements/one", "uploads/one", "uploadPermits/one", "enquiryKeys/one", ...shop]) {
     assert.equal(await call("owner", "PATCH", path, { customerUid: text("asha") }), 200);
   }
   assert.equal(await call("owner", "PATCH", "rateLimits/x", { count: { integerValue: "1" } }), 200);
@@ -38,7 +40,7 @@ test("Firestore rules", async (t) => {
     assert.equal(await call(null, "GET", "enquiries/one"), 403);
     assert.equal(await call(null, "GET", "enquiries"), 403);
   });
-  const kinds = ["uploads/one", "enquiries/one", "enquiries/one/quotations/q1", "orders/one", "appointments/one", "customers/asha", "measurements/one", "uploadPermits/one", "enquiryKeys/one"];
+  const kinds = ["uploads/one", "enquiries/one", "enquiries/one/quotations/q1", "orders/one", "appointments/one", "customers/asha", "measurements/one", "uploadPermits/one", "enquiryKeys/one", ...shop];
   await t.test("a customer reads nothing directly, not even their own records", async () => {
     for (const path of [...kinds, "enquiries/guest", "enquiries"]) {
       assert.equal(await call(asha, "GET", path), 403, path);

@@ -1,24 +1,27 @@
 // A complete set of answers to the custom stitching form, as the browser sends them.
-import { randomUUID } from "node:crypto";
+import { randomInt, randomUUID } from "node:crypto";
 
 export const inDays = (days) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date(Date.now() + days * 864e5));
+const pad = (n) => String(n).padStart(2, "0");
+
+/** Nearly round the clock, every day, so that tests seldom meet. See `openForBusiness` in sample.mjs. */
+export const testTimes = Array.from({ length: 24 }, (_, hour) => `${pad(hour)}:00`);
+/** A day and time that hardly any other test asks for. */
+export const anySlot = () => ({ date: inDays(randomInt(4, 85)), time: testTimes[randomInt(24)] });
 
 export const formAnswers = {
-  name: "Test Customer", phone: "+91 98765 43210", email: "Test@Example.com",
-  garment: "kurti", garmentOther: "ignored", wearer: "woman", fabric: "own", fabricNote: "",
-  occasion: "festive", occasionOther: "", fit: "regular", design: "Round neck",
-  unit: "in", measurements: { bust: "36", waist: "30.5", hip: "38", shoulder: "14", sleeve: "17", topLength: "42", skirtLength: "40" }, measureNote: "", unmeasured: false,
-  method: "online", appointmentDate: "", appointmentTime: "", visitAddress: "", visitCity: "", visitPincode: "", visitContact: "me", visitName: "", visitPhone: "",
+  visit: "store", date: "", time: "", line1: "", line2: "", city: "", pincode: "",
+  garment: "kurti", garmentOther: "ignored", wearer: "woman", design: "Round neck", idea: "",
   pictures: [], pictureConsent: false,
-  region: "delhi-ncr", line1: "12 Sample Street", line2: "", city: "Delhi", state: "Delhi", pincode: "110001", date: inDays(20),
-  budget: "5,000", instructions: "",
-  guardian: false, consent: true, understood: true, updates: false,
+  name: "Test Customer", phone: "+91 98765 43210", email: "Test@Example.com", notes: "",
+  guardian: false, consent: true, updates: false,
 };
 
-/** The answers of someone who asks to be measured in person. */
-export const appointmentAnswers = {
-  ...formAnswers, unmeasured: true, measurements: {}, method: "appointment", appointmentDate: inDays(9), appointmentTime: "evening",
-  visitAddress: "Sector 18, near the metro", visitCity: "Noida", visitPincode: "201 301",
-};
+/** The answers of someone who asks for a visit at home. */
+export const homeAnswers = { ...formAnswers, visit: "home", line1: "12 Sample Street", line2: "Near the metro", city: "Noida", pincode: "201 301" };
 
-export const enquiryBody = (answers, id = randomUUID()) => ({ id, company: "", answers });
+/** Answers without a day or a time get one of their own. */
+export const bookingBody = (answers, id = randomUUID()) => {
+  const free = anySlot();
+  return { id, company: "", answers: { ...answers, date: answers.date || free.date, time: answers.time || free.time } };
+};

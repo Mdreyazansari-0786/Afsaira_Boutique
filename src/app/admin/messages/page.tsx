@@ -10,7 +10,7 @@ import { channels } from "@/lib/server/services";
 
 export const metadata: Metadata = { title: "Messages" };
 
-const states = { waiting: "Waiting", sent: "Sent", failed: "Not sent" } as const;
+const states = { waiting: "Waiting", sent: "Sent", failed: "Not sent", off: "Switched off" } as const;
 
 export default async function MessagesPage({ searchParams }: PageProps<"/admin/messages">) {
   await requireStaff("/admin/messages", ["enquiries", "orders"]);
@@ -25,7 +25,7 @@ export default async function MessagesPage({ searchParams }: PageProps<"/admin/m
       lead={
         <p>
           {email || whatsapp ? `Customers hear from you by ${[email && "email", whatsapp && "WhatsApp"].filter(Boolean).join(" and ")} at each step.` : "Automatic messages are switched off, so customers hear only from you."}
-          {" "}&ldquo;Sent&rdquo; means that the service accepted it. Messages are kept here for 90 days.
+          {" "}&ldquo;Sent&rdquo; means that the service accepted it. &ldquo;Switched off&rdquo; means that this message is off under Settings. Messages are kept here for 90 days.
         </p>
       }
       aside={<PhotoStack photos={[customerMessages["quotation-ready"].photo, customerMessages["order-sent"].photo, customerMessages["order-ready"].photo].map((image) => ({ image }))} sizes="14rem" className="mr-8 w-44 max-lg:hidden" />}

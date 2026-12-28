@@ -1,10 +1,14 @@
 "use client";
 
-import { getImageProps, type StaticImageData } from "next/image";
+import { getImageProps } from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { IconButton } from "@/components/ui/icon-button";
 import { PauseIcon, PlayIcon } from "@/components/ui/icons";
+import type { Photograph } from "@/content/gallery";
 import { setFilms, useFilms } from "@/lib/film";
+
+/** A picture from this project goes through the resizer. One that Cloudinary made has its size already. */
+const picture = ({ src, width, height }: Photograph) => ({ src, width, height, unoptimized: src.startsWith("http") });
 
 /** The opening film lets the page settle first, so that the words are never held up by it. */
 const SETTLE = 1200;
@@ -16,7 +20,7 @@ type Props = {
   /** Addresses of the film files. `tall` is for screens held upright. */
   src: { wide: string; tall?: string };
   /** The film's first picture, shown until it runs. */
-  still: { wide: StaticImageData; tall?: StaticImageData; alt: string };
+  still: { wide: Photograph; tall?: Photograph; alt: string };
   sizes: string;
   /** For the film at the top of the page: its still picture is the first thing to load. */
   first?: boolean;
@@ -86,8 +90,8 @@ export function Film({ src, still, sizes, first }: Props) {
   }, [near, running, wanted, file]);
 
   const common = { alt: still.alt, sizes, quality: 75 };
-  const { props: wide } = getImageProps({ ...common, src: still.wide, ...(first ? { fetchPriority: "high" as const, loading: "eager" as const } : {}) });
-  const tall = still.tall && getImageProps({ ...common, src: still.tall }).props;
+  const { props: wide } = getImageProps({ ...common, ...picture(still.wide), ...(first ? { fetchPriority: "high" as const, loading: "eager" as const } : {}) });
+  const tall = still.tall && getImageProps({ ...common, ...picture(still.tall) }).props;
 
   return (
     <div ref={frame} data-film={live ? "live" : "still"} className="film">

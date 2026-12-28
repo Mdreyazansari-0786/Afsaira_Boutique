@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { IconButton } from "@/components/ui/icon-button";
-import { mainNav } from "@/config/navigation";
+import { currentEntry, mainNav } from "@/config/navigation";
 import { ThemeChoice } from "./theme-toggle";
 import { Wordmark } from "./wordmark";
 
@@ -12,7 +12,10 @@ import { Wordmark } from "./wordmark";
  * handles focus trapping, the Escape key and hiding the page behind it. It
  * moves with CSS only, in globals.css under "Menu".
  */
-export function MobileMenu({ isCurrent }: { isCurrent: (href: string) => boolean }) {
+const more = [["Wishlist", "/wishlist"], ["My Account", "/account"], ["Order Tracking", "/track-order"]] as const;
+
+export function MobileMenu({ pathname }: { pathname: string }) {
+  const current = currentEntry(pathname);
   const dialog = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
 
@@ -75,10 +78,10 @@ export function MobileMenu({ isCurrent }: { isCurrent: (href: string) => boolean
                   <Link
                     href={item.href}
                     onClick={() => setOpen(false)}
-                    aria-current={isCurrent(item.href) ? "true" : undefined}
-                    className="aria-[current]:text-accent block py-2 font-serif text-[clamp(2rem,9vw,3rem)] leading-tight"
+                    aria-current={current === item.href ? "true" : undefined}
+                    className="aria-[current]:text-accent block py-1.5 font-serif text-[clamp(2.125rem,10vw,3.25rem)] leading-tight"
                   >
-                    <span className="stitch-link" data-on={isCurrent(item.href) ? "" : undefined}>{item.label}</span>
+                    <span className="stitch-link" data-on={current === item.href ? "" : undefined}>{item.label}</span>
                   </Link>
                 </li>
               ))}
@@ -86,9 +89,9 @@ export function MobileMenu({ isCurrent }: { isCurrent: (href: string) => boolean
           </nav>
           <div className="wrap pb-6">
             <ul className="border-line flex flex-wrap gap-x-7 border-t pt-4">
-              {[["My Account", "/account"], ["Order Tracking", "/track-order"]].map(([label, href]) => (
+              {more.map(([label, href]) => (
                 <li key={href}>
-                  <Link href={href as string} onClick={() => setOpen(false)} className="group inline-flex min-h-11 items-center">
+                  <Link href={href} onClick={() => setOpen(false)} className="group inline-flex min-h-11 items-center">
                     <span className="stitch-link">{label}</span>
                   </Link>
                 </li>

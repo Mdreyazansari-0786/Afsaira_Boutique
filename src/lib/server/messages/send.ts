@@ -3,7 +3,9 @@ import { Timestamp, type DocumentSnapshot, type QueryDocumentSnapshot } from "fi
 import { site } from "@/config/site";
 import { customerMessages, isStaffEvent, staffMessages, type CustomerEvent, type MessageEvent, type Vars } from "@/content/messages";
 import { channels, database, users, type Channels } from "../services";
+import { readSettings } from "../site-settings";
 import { letter } from "./email";
+import type { About } from "./queue";
 
 const messages = () => database().collection("messages");
 const MINUTE = 60_000;
@@ -12,7 +14,7 @@ const WAITS = [1, 10, 60, 360].map((minutes) => minutes * MINUTE);
 /** Late news is worse than none. */
 const TOO_OLD = 48 * 60 * MINUTE;
 
-type Outcome = { sent: string | null } | { failed: string } | { again: string };
+type Outcome = { sent: string | null } | { off: true } | { failed: string } | { again: string };
 
 /** Sends everything whose time has come. Safe to run twice at once: each message is taken by one run only. */
 export async function sendDue(limit = 20) {
@@ -50,7 +52,8 @@ async function sendOne(claimed: QueryDocumentSnapshot, ways: Channels) {
   const tries = (claimed.get("tries") as number) + 1;
   const tooOld = Date.now() - (claimed.get("since") as Timestamp).toMillis() > TOO_OLD;
   const outcome: Outcome = tooOld ? { failed: "It waited too long to still be useful." } : await deliver(claimed, ways).catch((error: Error) => ({ again: error.message }));
-  if ("sent" in outcome) await ref.update({ status: "sent", trying: false, sentAt: Timestamp.now(), sentId: outcome.sent, problem: null });
+  if ("off" in outcome) await ref.update({ status: "off", trying: false, problem: "The owner has switched this message off in the settings." });
+  else if ("sent" in outcome) await ref.update({ status: "sent", trying: false, sentAt: Timestamp.now(), sentId: outcome.sent, problem: null });
   else if ("failed" in outcome || tries > WAITS.length) await ref.update({ status: "failed", trying: false, problem: ("failed" in outcome ? outcome.failed : outcome.again).slice(0, 300) });
   else await ref.update({ trying: false, problem: outcome.again.slice(0, 300), nextAt: Timestamp.fromMillis(Date.now() + (WAITS[tries - 1] ?? 0)) });
   return "sent" in outcome;
@@ -74,28 +77,36 @@ async function post(url: string, headers: Record<string, string>, body: unknown)
 
 /** The latest contact details and consent, read at the moment of sending. */
 async function whoFor(doc: DocumentSnapshot) {
-  const { kind, id, uid } = doc.get("about") as { kind: "enquiry" | "visit"; id: string; uid: string | null };
-  const record = await database().collection(kind === "enquiry" ? "enquiries" : "appointments").doc(id).get();
+  const { kind, id, uid } = doc.get("about") as { kind: About["kind"]; id: string; uid: string | null };
+  const shop = kind === "shop";
+  const record = await database().collection(shop ? "orders" : kind === "enquiry" ? "enquiries" : "appointments").doc(id).get();
+  const person = (record.get(shop ? "contact" : "customer") ?? {}) as { name?: string; email?: string | null; phone?: string };
+  const event = String(doc.get("event"));
   const owner = (record.get("customerUid") as string | null | undefined) ?? uid;
   // The account's own email has been confirmed; one typed into a form may hold a mistake
   const account = owner ? await users().getUser(owner).catch(() => null) : null;
   return {
-    name: ((record.get("customer.name") as string | undefined) ?? "").split(/\s+/)[0] || "there",
-    email: (account?.email ?? (record.get("customer.email") as string | null | undefined)) || null,
-    phone: (record.get("customer.phone") as string | undefined) ?? null,
-    whatsapp: record.get("consent.whatsapp") === true,
-    link: kind === "visit" ? "/account/appointments" : owner ? `/account/enquiries/${id}` : "/track-order",
+    name: (person.name ?? "").split(/\s+/)[0] || "there",
+    email: (account?.email ?? person.email) || null,
+    phone: person.phone ?? null,
+    whatsapp: record.get(shop ? "whatsapp" : "consent.whatsapp") === true,
+    link: shop ? `/account/orders/${id}` : kind === "visit" || (owner && /^(visit|booking)-/.test(event)) ? "/account/appointments" : owner ? `/account/enquiries/${id}` : "/track-order",
   };
 }
+
+/** Where staff find what a message is about. */
+export const adminPage = (kind: About["kind"], id: string, event = "") =>
+  kind === "visit" || event.startsWith("staff-visit") ? "/admin/appointments" : kind === "question" ? "/admin/questions" : kind === "customer" ? `/admin/customers/${id}` : `/admin/${kind === "shop" ? "orders" : "enquiries"}/${id}`;
 
 async function deliver(doc: DocumentSnapshot, ways: Channels): Promise<Outcome> {
   const event = doc.get("event") as MessageEvent;
   const channel = doc.get("channel") as "email" | "whatsapp" | "n8n";
-  const { kind, id } = doc.get("about") as { kind: "enquiry" | "visit"; id: string };
+  const { kind, id } = doc.get("about") as { kind: About["kind"]; id: string };
   const way = ways[channel];
+  if (channel !== "n8n" && (await readSettings("notifications")).off.includes(event)) return { off: true };
   if (!way) return { again: "This way of sending is switched off." };
   const stored = { ...(doc.get("vars") as Vars), reference: (doc.get("reference") as string | null) ?? "" };
-  const adminLink = `${site.url}/admin/${kind === "visit" || event.startsWith("staff-visit") ? "appointments" : `enquiries/${id}`}`;
+  const adminLink = `${site.url}${adminPage(kind, id, event)}`;
   // The same for every try of one round, so the other side can recognise a repeat
   const once = `${doc.id}-${doc.get("round")}`;
 
@@ -127,7 +138,7 @@ async function deliver(doc: DocumentSnapshot, ways: Channels): Promise<Outcome> 
         subject: title(subject(vars)),
         ...letter({
           title: subject(vars), hello: `Hello ${person.name},`, text: keep(text(vars)), button: { label: button, href: `${site.url}${person.link}` }, photo,
-          foot: `You get this because you asked ${site.fullName} to make something for you. We send these emails only about your own enquiry or order.`,
+          foot: `You get this because you ordered from ${site.fullName} or booked an appointment. We send these emails only about your own enquiry or order.`,
         }),
       };
     }

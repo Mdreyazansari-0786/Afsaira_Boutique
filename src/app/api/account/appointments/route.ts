@@ -1,26 +1,16 @@
-import { z } from "@/lib/zod";
-import { appointmentShape } from "@/lib/orders/schema";
-import { cancelAppointment, requestAppointment } from "@/lib/server/orders";
+import { visitAnswer } from "@/lib/booking/schema";
+import { answerVisit } from "@/lib/server/bookings";
 import { logFailure, readCustomerRequest, reply } from "@/lib/server/request";
 
+/** A signed-in customer accepts a proposed time, asks for another, or cancels. */
 export async function POST(request: Request) {
-  const read = await readCustomerRequest(request, appointmentShape);
+  const read = await readCustomerRequest(request, visitAnswer);
   if ("refused" in read) return read.refused;
   try {
-    return (await requestAppointment(read.customer, read.data)) ? reply(201, { ok: true }) : reply(409, { code: "too-many-open" });
+    const result = await answerVisit(read.data, (doc) => doc.get("customerUid") === read.customer.uid);
+    return result === "saved" ? reply(200, { ok: true }) : reply(result === "not-found" ? 404 : 409, { code: result });
   } catch (error) {
-    logFailure("Appointment not saved", error);
-    return reply(502, { code: "failed" });
-  }
-}
-
-export async function DELETE(request: Request) {
-  const read = await readCustomerRequest(request, z.strictObject({ id: z.string().regex(/^[\w-]{1,64}$/) }));
-  if ("refused" in read) return read.refused;
-  try {
-    return (await cancelAppointment(read.customer.uid, read.data.id)) ? reply(200, { ok: true }) : reply(404, { code: "not-found" });
-  } catch (error) {
-    logFailure("Appointment not cancelled", error);
+    logFailure("Appointment not changed", error);
     return reply(502, { code: "failed" });
   }
 }

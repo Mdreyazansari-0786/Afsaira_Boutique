@@ -18,6 +18,7 @@
     "make-owner": "node --env-file-if-exists=.env.local --env-file-if-exists=.env.live scripts/make-owner.mjs"
   },
   "dependencies": {
+    "@react-three/fiber": "^9.8.2",
     "cloudinary": "^2.12.1",
     "firebase": "^13.5.1",
     "firebase-admin": "^14.7.0",
@@ -27,6 +28,7 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "server-only": "^0.0.1",
+    "three": "^0.188.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -34,6 +36,7 @@
     "@types/node": "^22.20.8",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.188.0",
     "eslint": "^9.39.5",
     "eslint-config-next": "^16.5.3",
     "tailwindcss": "^4.3.5",

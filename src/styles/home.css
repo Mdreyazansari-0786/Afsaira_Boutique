@@ -70,8 +70,8 @@
 }
 
 /*
- * Hero. The film fills the screen, wine closes in from below, and the name runs
- * from edge to edge over the seam between the two.
+ * Hero. The film fills the screen; darkness gathers where the words stand, on
+ * the left on a wide screen and below on a phone.
  */
 .hero {
   position: relative;
@@ -80,8 +80,7 @@
   justify-content: flex-end;
   min-height: 100svh;
   overflow: clip;
-  background: var(--color-wine);
-  container-type: inline-size;
+  background: var(--color-espresso);
 }
 
 .hero-film {
@@ -89,12 +88,16 @@
   inset: 0;
 }
 
+.hero-film :is(img, video) {
+  object-position: 50% 30%;
+}
+
 .hero-shade {
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(to top, var(--color-wine) 5%, color-mix(in srgb, var(--color-wine) 82%, transparent) 24%, color-mix(in srgb, var(--color-wine) 26%, transparent) 46%, transparent 62%),
-    linear-gradient(to bottom, color-mix(in srgb, var(--color-wine) 62%, transparent), transparent 9rem);
+    linear-gradient(to top, rgb(20 12 10 / 0.95), rgb(20 12 10 / 0.82) 44%, rgb(20 12 10 / 0.66) 62%, transparent 80%),
+    linear-gradient(to bottom, rgb(20 12 10 / 0.55), transparent 9rem);
 }
 
 .hero-copy {
@@ -102,40 +105,36 @@
   padding-top: 7rem;
 }
 
-.hero-name {
-  display: flex;
-  justify-content: space-between;
-  margin-inline: -0.045em;
-  font-size: min(21.4cqw, 21rem);
-  font-weight: 500;
-  line-height: 0.76;
-}
-
-.hero-name .rise {
-  padding-top: 0.06em;
-  margin-top: -0.06em;
+.hero-eyebrow {
+  color: var(--color-champagne);
 }
 
 .hero-headline {
-  display: block;
-  margin-top: clamp(1.75rem, 4svh, 3rem);
-  font-size: clamp(2.5rem, 1.6rem + 3cqw, 4.75rem);
-  line-height: 1;
-  letter-spacing: -0.02em;
+  margin-top: 1.25rem;
+  font-size: clamp(3.25rem, 1.3rem + 8.4vw, 9rem);
+  line-height: 0.92;
+  letter-spacing: -0.032em;
+}
+
+.hero-headline em {
+  color: var(--color-champagne);
+}
+
+.hero-headline .rise {
+  padding-bottom: 0.08em;
+  margin-bottom: -0.08em;
 }
 
 .hero-text {
-  margin-top: 0.75rem;
-  color: var(--muted);
-  font-size: 1.125rem;
+  max-width: 34rem;
+  margin-top: 1.5rem;
 }
 
 .hero-actions {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem 2rem;
-  margin-top: 1.75rem;
+  gap: 0.875rem;
+  margin-top: 2.25rem;
 }
 
 .hero-foot {
@@ -143,12 +142,8 @@
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  height: clamp(4.5rem, 12svh, 7rem);
-  padding-inline: calc(max(0px, (100cqw - 96rem) / 2) + var(--gutter));
-}
-
-.hero-pause {
-  margin: 0 -0.75rem 0.75rem;
+  height: clamp(4.5rem, 13svh, 7.5rem);
+  padding-bottom: 0.75rem;
 }
 
 /* A needle's thread, drawn down again and again */
@@ -156,7 +151,8 @@
   position: relative;
   display: flex;
   align-items: center;
-  height: 100%;
+  align-self: stretch;
+  margin-bottom: -0.75rem;
   padding-left: 1.25rem;
 }
 
@@ -165,15 +161,13 @@
   content: "";
   position: absolute;
   left: 0;
-  inset-block: 1rem 0;
+  inset-block: 1.25rem 0;
   width: 1px;
   background: color-mix(in srgb, var(--color-ivory) 28%, transparent);
 }
 
 .hero-scroll::after {
-  background: var(--color-gold);
-  width: 2px;
-  translate: -0.5px 0;
+  background: var(--color-champagne);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -195,95 +189,364 @@
   }
 }
 
-@media (orientation: landscape) and (width >= 48rem) {
-  .hero-copy {
-    display: grid;
-    grid-template-columns: 1fr auto;
-    align-items: end;
-    column-gap: var(--space-column);
-  }
-
-  .hero h1 {
-    display: contents;
-  }
-
-  .hero-name {
-    grid-column: 1 / -1;
-  }
-
-  .hero-headline {
-    grid-row: 2 / 4;
-    align-self: end;
-  }
-
-  .hero-text {
-    margin-top: clamp(1.75rem, 4svh, 3rem);
-  }
-
+@media (width < 40rem) {
   .hero-actions {
-    margin-top: 1rem;
+    flex-direction: column;
+  }
+}
+
+@media (orientation: landscape) and (width >= 48rem) {
+  .hero-shade {
+    background:
+      linear-gradient(to right, rgb(20 12 10 / 0.86), rgb(20 12 10 / 0.6) 34%, rgb(20 12 10 / 0.08) 64%, transparent),
+      linear-gradient(to top, rgb(20 12 10 / 0.72), transparent 34%),
+      linear-gradient(to bottom, rgb(20 12 10 / 0.5), transparent 9rem);
   }
 }
 
 @media (orientation: landscape) and (height < 32rem) {
-  .hero-name {
-    font-size: min(21.4cqw, 58svh);
+  .hero-headline {
+    font-size: clamp(2.5rem, 15svh, 4.5rem);
+  }
+
+  .hero-actions {
+    margin-top: 1.25rem;
   }
 
   .hero-foot {
-    height: 4rem;
+    height: 3.75rem;
   }
 }
 
-/* Festive: one word on either side of the picture */
-.festive {
-  display: grid;
-  gap: 2rem;
+/*
+ * Runway. Panels stand at an angle at both edges of the screen and turn to face
+ * you as they reach the middle. The browser drives this from the scroll position
+ * itself; where it cannot, the panels simply stand straight.
+ */
+.runway {
+  display: flex;
+  gap: clamp(1rem, 2vw, 2.25rem);
+  margin-top: 1rem;
+  padding: 2.5rem calc(max(0px, (100vw - 96rem) / 2) + var(--gutter)) 3rem;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scroll-padding-inline: var(--gutter);
+  scrollbar-width: none;
 }
 
-.festive-title {
-  font-size: clamp(3.5rem, 1.8rem + 7vw, 4.75rem);
-  line-height: 0.95;
-  letter-spacing: -0.025em;
+.runway:focus-visible {
+  outline-offset: -4px;
 }
 
-.festive-title span {
+.runway-panel {
+  flex: 0 0 clamp(13.5rem, 66vw, 19rem);
+  scroll-snap-align: center;
+}
+
+.runway-photo {
+  position: relative;
   display: block;
+  aspect-ratio: 3 / 4.4;
+  overflow: hidden;
+  background: var(--studio);
+}
+
+.runway-photo img {
+  transition: transform 900ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .runway-panel a:hover img {
+    transform: scale(1.05);
+  }
 }
 
 @media (width >= 64rem) {
-  .festive {
-    grid-template: 1fr auto 1fr / 1fr 40% 1fr;
-    gap: 0 clamp(1.5rem, 2.5vw, 3rem);
+  .runway-panel {
+    flex-basis: min(23.5vw, 26rem);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .runway-panel {
+      animation: runway linear both;
+      animation-timeline: view(inline);
+    }
+  }
+}
+
+@keyframes runway {
+  0% {
+    transform: perspective(1100px) rotateY(-38deg) translateZ(-140px);
+  }
+  38%,
+  62% {
+    transform: perspective(1100px);
+  }
+  100% {
+    transform: perspective(1100px) rotateY(38deg) translateZ(-140px);
+  }
+}
+
+/* Featured: one large piece, the others around it at their own heights */
+.featured {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2.75rem clamp(1rem, 0.4rem + 2.2vw, 2.5rem);
+}
+
+.featured-lead,
+.featured-last,
+.featured-words {
+  grid-column: 1 / -1;
+}
+
+.featured-words {
+  order: -1;
+}
+
+@media (width >= 64rem) {
+  .featured {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    row-gap: 4rem;
   }
 
-  .festive-title {
-    display: contents;
-    font-size: inherit;
+  .featured-lead {
+    grid-area: 1 / 1 / 3 / 3;
   }
 
-  .festive-title > span {
-    grid-row: 2;
-    font-size: clamp(3.5rem, 5.6vw, 6.25rem);
-    letter-spacing: -0.03em;
+  .featured-words {
+    grid-area: 1 / 3 / 2 / 5;
+    align-self: end;
+    order: 0;
+    padding-left: clamp(0rem, 3vw, 4rem);
   }
 
-  .festive-title > span:first-child {
-    grid-column: 1;
-    text-align: right;
+  .featured-piece {
+    align-self: end;
   }
 
-  .festive-title > span:last-child {
-    grid-column: 3;
+  .featured-last {
+    grid-column: 3 / 5;
+  }
+}
+
+/* Bridal: a dark page of a magazine, three photographs deep */
+.campaign {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+}
+
+.campaign-back {
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 auto;
+  height: min(100svh, 62rem);
+  overflow: hidden;
+}
+
+.campaign-back::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, var(--page), color-mix(in srgb, var(--page) 30%, transparent) 55%, color-mix(in srgb, var(--page) 55%, transparent));
+}
+
+.campaign-body {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 0 clamp(1rem, 2.2vw, 2.5rem);
+  padding-block: clamp(20rem, 58svh, 34rem) var(--space-section);
+}
+
+.campaign-title {
+  grid-column: 1 / -1;
+  position: relative;
+  z-index: 2;
+}
+
+.campaign-front {
+  grid-column: 1 / 9;
+  margin-top: 2.5rem;
+}
+
+.campaign-small {
+  grid-column: 9 / -1;
+  align-self: end;
+}
+
+.campaign-words {
+  grid-column: 1 / -1;
+  margin-top: 3rem;
+}
+
+@media (width >= 64rem) {
+  .campaign-front {
+    grid-area: 2 / 2 / 4 / 6;
+    margin-top: -3.5rem;
   }
 
-  .festive-photo {
-    grid-area: 1 / 2 / 4;
+  .campaign-small {
+    grid-area: 2 / 10 / 3 / 12;
+    align-self: start;
+    margin-top: 1rem;
   }
 
-  .festive-text {
-    grid-area: 3 / 3;
-    padding-top: 1.75rem;
+  .campaign-words {
+    grid-area: 3 / 7 / 4 / 12;
+    align-self: end;
+  }
+}
+
+/*
+ * Silk. A photograph of cloth, and over it the moving one once it has been drawn
+ * (components/three-d/silk.tsx). A veil keeps the words easy to read on both.
+ */
+.silk-band {
+  position: relative;
+  isolation: isolate;
+  min-height: 100svh;
+  display: grid;
+  align-items: center;
+}
+
+.silk {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  overflow: hidden;
+}
+
+.silk::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(to top, var(--page), transparent 24%),
+    linear-gradient(to right, color-mix(in srgb, var(--page) 62%, transparent), color-mix(in srgb, var(--page) 34%, transparent) 70%);
+}
+
+.silk-canvas {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 1400ms ease;
+}
+
+.silk[data-state="live"] .silk-canvas {
+  opacity: 1;
+}
+
+.silk-words {
+  padding-block: var(--space-section);
+}
+
+/* The slideshow of designs: the one you look at, and the next one waiting behind it */
+.show {
+  display: grid;
+  gap: 2.5rem var(--space-column);
+  align-items: end;
+}
+
+.show-stage {
+  position: relative;
+  transform-style: preserve-3d;
+  touch-action: pan-y;
+  user-select: none;
+}
+
+.show-main {
+  position: relative;
+  aspect-ratio: 5 / 6;
+  overflow: hidden;
+  background: var(--studio);
+  box-shadow: var(--shadow-lift);
+}
+
+.show-next {
+  display: none;
+}
+
+.show-slide {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 1100ms ease;
+}
+
+.show-slide[data-on] {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .show-main .show-slide img {
+    transform: scale(1.07);
+    transition: transform 7s var(--ease-out);
+  }
+
+  .show-main .show-slide[data-on] img {
+    transform: none;
+  }
+}
+
+.show-time {
+  display: block;
+  flex: 1;
+  max-width: 9rem;
+  height: 1px;
+  margin-left: 0.75rem;
+  background: var(--line);
+}
+
+.show-time span {
+  display: block;
+  height: 100%;
+  background: var(--color-champagne);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+
+.show[data-playing] .show-time span {
+  animation: show-time linear forwards;
+}
+
+@keyframes show-time {
+  to {
+    transform: none;
+  }
+}
+
+@media (width >= 64rem) {
+  .show {
+    grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
+  }
+
+  .show-stage {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 30%;
+    align-items: end;
+    gap: clamp(1rem, 2vw, 2rem);
+  }
+
+  .show-main {
+    max-height: calc(100svh - 9rem);
+    width: 100%;
+  }
+
+  .show-next {
+    position: relative;
+    display: block;
+    aspect-ratio: 3 / 4;
+    overflow: hidden;
+    transform: translateZ(60px);
+    background: var(--studio);
+  }
+
+  .show-next .show-slide[data-on] {
+    opacity: 0.72;
   }
 }
 
@@ -296,7 +559,7 @@
 .chapter {
   position: relative;
   display: grid;
-  height: 150svh;
+  height: 125svh;
   background: var(--page);
 }
 
@@ -390,45 +653,6 @@
   inset: 0 -0.5px;
   background: var(--color-gold);
   transform-origin: top;
-}
-
-/* Bespoke: the steps beside the changing picture */
-.journey-step {
-  padding-block: 2.5rem;
-}
-
-.journey-number {
-  display: block;
-  margin-bottom: 0.5rem;
-  font-size: 3.25rem;
-  line-height: 1;
-  color: var(--color-gold);
-}
-
-@media (width >= 64rem) {
-  .journey-step {
-    display: grid;
-    grid-template-columns: 5.5rem 1fr;
-    align-content: center;
-    min-height: 74svh;
-    border-top: 1px solid var(--line);
-  }
-
-  .journey-step:first-child {
-    border-top: 0;
-  }
-
-  .journey-number {
-    margin: 0;
-    font-size: 6rem;
-    line-height: 0.72;
-    color: var(--line);
-    transition: color 500ms ease;
-  }
-
-  .journey-step[data-active] .journey-number {
-    color: var(--color-gold);
-  }
 }
 
 /* Testimonials: one great quotation mark, and room */

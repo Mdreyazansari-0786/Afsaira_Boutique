@@ -3,15 +3,18 @@ import { SplitPage } from "@/components/layout/split-page";
 import { StitchingCta } from "@/components/layout/stitching-cta";
 import { ButtonLink } from "@/components/ui/button";
 import { PhotoFrame } from "@/components/ui/card";
+import { QuestionForm } from "@/components/layout/question-form";
 import { ContactList } from "@/components/ui/contact-list";
+import { Notice } from "@/components/ui/notice";
 import { Section, SectionHeading } from "@/components/ui/section";
 import { TextLink } from "@/components/ui/text-link";
 import { contact } from "@/content/pages";
 import { pageMetadata } from "@/lib/page-metadata";
+import { bookingIsOpen } from "@/lib/server/services";
 
 export const metadata = pageMetadata({
   title: contact.title,
-  description: "How to reach AFSAIRA about custom stitching, and answers to common questions.",
+  description: "How to reach AFSAIRA, a form for your question, and answers to common ones.",
   path: "/contact",
 });
 
@@ -32,17 +35,15 @@ export default function ContactPage() {
         </div>
       </SplitPage>
 
-      <Section tone="blush" className="grid items-center gap-x-column gap-y-12 lg:grid-cols-12">
-        <div className="lg:col-span-5">
-          <PhotoFrame photo={contact.tellPhoto.image} alt={contact.tellPhoto.alt} position={contact.tellPhoto.position} sizes="(min-width: 64rem) 38vw, 100vw" turn="left" />
+      <Section tone="blush" className="grid gap-x-column gap-y-12 lg:grid-cols-12">
+        <div className="lg:col-span-6">
+          <SectionHeading title={contact.formTitle} />
+          <div className="relative mt-9">
+            {bookingIsOpen() ? <QuestionForm /> : <Notice>This form is not switched on yet, so nothing can be sent from here.</Notice>}
+          </div>
         </div>
-        <div className="lg:col-span-6 lg:col-start-7">
-          <SectionHeading title={contact.tellTitle} />
-          <ul className="border-line mt-9 border-b">
-            {contact.tell.map((item) => (
-              <li key={item} className="lead border-line border-t py-4">{item}</li>
-            ))}
-          </ul>
+        <div className="max-lg:hidden lg:col-span-5 lg:col-start-8">
+          <PhotoFrame photo={contact.formPhoto.image} alt={contact.formPhoto.alt} sizes="38vw" turn="right" />
         </div>
       </Section>
 

@@ -8,9 +8,8 @@ import { Opening } from "./opening";
 import { send } from "./send";
 
 const pages = [
-  { label: "Enquiries and orders", href: "/account" },
+  { label: "Your orders", href: "/account" },
   { label: "Appointments", href: "/account/appointments" },
-  { label: "Measurements", href: "/account/measurements" },
   { label: "Your details", href: "/account/details" },
 ];
 
@@ -18,7 +17,7 @@ export function AccountNav({ staff }: { staff: boolean }) {
   const pathname = usePathname();
   const router = useRouter();
   const [state, setState] = useState<"" | "busy" | "failed">("");
-  const isCurrent = (href: string) => pathname === href || (href === "/account" && pathname.startsWith("/account/enquiries"));
+  const isCurrent = (href: string) => pathname === href || (href === "/account" && /^\/account\/(enquiries|orders)/.test(pathname));
 
   const signOut = async () => {
     setState("busy");

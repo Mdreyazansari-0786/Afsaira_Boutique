@@ -79,8 +79,8 @@ export default function AboutPage() {
       <Section tone="blush">
         <SectionHeading title={about.makesTitle}>
           <div className="flex flex-wrap gap-x-8">
-            <TextLink href="/collections/women">Women’s Collection</TextLink>
-            <TextLink href="/collections/girls">Girls’ Collection</TextLink>
+            <TextLink href="/shop">The shop</TextLink>
+            <TextLink href="/shop/girls">Girls’ Collection</TextLink>
           </div>
         </SectionHeading>
         <ul className="mt-head grid grid-cols-2 gap-x-6 gap-y-12 sm:gap-x-8 lg:grid-cols-4">

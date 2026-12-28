@@ -17,7 +17,7 @@ No payment card is needed for this. Use invented names and numbers only.
 - [ ] `npm run live-settings` answers OK on every line, including the Web API key and Cloudinary.
 - [ ] Create one account and confirm its email.
 - [ ] `npm run make-owner -- THAT-EMAIL`, sign in, and open `/admin`.
-- [ ] Set `ENQUIRIES_OPEN=true` on your computer only, send one enquiry with a picture, and find it in `/admin`.
+- [ ] Set `ENQUIRIES_OPEN=true` on your computer only, send one booking with a picture, and find it in `/admin`.
 - [ ] Delete the test enquiry and account in `/admin` afterwards.
 
 Vercel's free Hobby plan cannot run this project as it is: it refuses a scheduled job that runs every 10 minutes, and it is only for non-commercial use.
@@ -93,10 +93,10 @@ Vercel's free Hobby plan cannot run this project as it is: it refuses a schedule
 
 Everything here has been tested only against stand-ins. Each one needs a real test before customers use it.
 
-**Email (Resend).** Strongly advised from the first day: without it nobody is told about a new enquiry, and somebody has to look in `/admin` every day.
+**Email (Resend).** Strongly advised from the first day: without it nobody is told about a new booking or order, and somebody has to look in `/admin` every day.
 
 - [ ] Account, verified domain, key with permission to send only
-- [ ] A test enquiry reaches both the customer and `STAFF_ALERT_EMAILS`
+- [ ] A test booking reaches both the customer and `STAFF_ALERT_EMAILS`
 
 **Online payment (Razorpay).** Until it is on, record cash, UPI and bank payments by hand in `/admin`.
 
@@ -122,7 +122,7 @@ Everything here has been tested only against stand-ins. Each one needs a real te
 
 ## 7. Business and legal details only AFSAIRA can give
 
-### Shown on the website (`src/config/site.ts`)
+### Shown on the website (`/admin` > Store and shop)
 
 - [ ] **Must** Phone number
 - [ ] **Must** WhatsApp number
@@ -131,6 +131,14 @@ Everything here has been tested only against stand-ins. Each one needs a real te
 - [ ] **Must** Opening hours
 - [ ] Instagram, if there is one
 
+### For the shop and the diary (`/admin`)
+
+- [ ] **Must** Products: photographs (front, back, detail), true descriptions and fabric, prices, sizes, colours, and the pieces you have really counted
+- [ ] **Must** Delivery fee, where you deliver, and whether you take cash on delivery
+- [ ] **Must** Appointment days and times for the store and for home visits, and the PIN codes you go to
+- [ ] Your campaign film and its still picture, under Homepage
+- [ ] Tick "The shop takes orders" only after the policies are in force and payments are tested
+
 ### For the policies (`src/content/policies.ts`)
 
 India's e-commerce rules ask a website to show who runs it, where, and who answers complaints.
@@ -138,8 +146,8 @@ India's e-commerce rules ask a website to show who runs it, where, and who answe
 - [ ] **Must** Registered business name, and what kind of business it is
 - [ ] **Must** GSTIN, or confirmation that you are not registered
 - [ ] **Must** Grievance officer: name, role, email and phone. Complaints are acknowledged within 48 hours and settled within one month
-- [ ] **Must** How you check that a parent or guardian agreed, before keeping a girl's measurements
-- [ ] **Must** How long you keep enquiries that lead nowhere, measurements and pictures, and accounts records
+- [ ] **Must** How you check that a parent or guardian agreed, before keeping details for a girl's outfit
+- [ ] **Must** How long you keep enquiries that lead nowhere, pictures, and accounts records. Also whether the measurement records from the earlier form should go ([plan](DATA-MODEL.md#old-measurement-records))
 - [ ] **Must** How many days you take to answer a request about personal information
 - [ ] **Must** Where information is stored and who hosts the website: Vercel, Firebase and Cloudinary, once chosen
 - [ ] **Must** How long a quotation stays valid, and when the balance is due
@@ -164,7 +172,7 @@ India's data protection law (DPDP Act 2023, Rules 2025) applies in full from 13 
 
 - [ ] **Must** The owner has access (`npm run make-owner`). Everyone else has only the areas they need, with their own account
 - [ ] **Must** Somebody looks at `/admin` every working day
-- [ ] **Must** The owner knows how to delete a customer's information: Enquiries or Customers > "If they ask you to delete their information"
+- [ ] **Must** The owner knows how to delete a customer's information: Stitching requests or Customers > "If they ask you to delete their information"
 - [ ] **Must** Copies outside the website are deleted by hand: WhatsApp chats, emails, Resend, Razorpay, Shiprocket and n8n
 - [ ] **Must** A plan for the day something leaks: who changes the keys, who tells customers and the Data Protection Board
 
@@ -172,8 +180,8 @@ India's data protection law (DPDP Act 2023, Rules 2025) applies in full from 13 
 
 - [ ] `npm run check` and `npm run test:backend` pass, and the check on GitHub is green
 - [ ] `/admin/setup` has nothing left under "Before launch"
-- [ ] On the real website, on a real phone: enquiry with pictures, quotation, approval, payment, every stage, delivery, receipt
-- [ ] Also on a real phone: homepage 3D, menu, both themes, the measurement form
+- [ ] On the real website, on a real phone: buy a piece from bag to delivery; and book a visit, get it confirmed, then quotation, approval, payment, every stage, delivery, receipt
+- [ ] Also on a real phone: homepage film and 3D, menu, both themes, the booking form, the gallery slideshow
 - [ ] Wrong password, a stranger's reference number and `/admin` as a customer are all refused
 - [ ] Delete the test records
 - [ ] `ENQUIRIES_OPEN=true`, then `SITE_INDEXABLE=true`, then redeploy
@@ -185,7 +193,8 @@ India's data protection law (DPDP Act 2023, Rules 2025) applies in full from 13 
 | Problem | Do this |
 |---|---|
 | A new version is broken | Vercel > Deployments > the last good one > Promote to Production |
-| Enquiries must stop | `ENQUIRIES_OPEN=false`, redeploy. The form then says that it is closed |
+| The shop must stop | `/admin` > Store and shop, untick "The shop takes orders". It works at once |
+| Bookings must stop | `ENQUIRIES_OPEN=false`, redeploy. The form then says that it is closed |
 | Payments must stop | `PAYMENTS_OPEN=false`, redeploy. Leave the keys, so that money on its way is still recorded |
 | A member of staff leaves | `/admin` > Staff > remove access. It ends at once |
 | A key has leaked | Section 1, then look through Staff > Recent changes |

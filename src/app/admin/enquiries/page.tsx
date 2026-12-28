@@ -4,7 +4,7 @@ import { enquiryViews, listEnquiriesForStaff, searchEnquiries, type EnquiryViewN
 import { requireStaff } from "@/lib/server/admin/staff";
 import { formatDay } from "@/lib/server/orders";
 
-export const metadata: Metadata = { title: "Enquiries" };
+export const metadata: Metadata = { title: "Stitching requests" };
 
 export default async function EnquiriesPage({ searchParams }: PageProps<"/admin/enquiries">) {
   await requireStaff("/admin/enquiries", "enquiries");
@@ -13,9 +13,9 @@ export default async function EnquiriesPage({ searchParams }: PageProps<"/admin/
   const query = typeof q === "string" ? q.trim() : "";
   const { rows, more } = query ? { rows: await searchEnquiries(query), more: null } : await listEnquiriesForStaff(view, typeof after === "string" ? after : undefined);
   return (
-    <AdminPage title="Enquiries" aside={<Search action="/admin/enquiries" value={query} />}>
+    <AdminPage title="Stitching requests" lead={<p>Everything customers have asked AFSAIRA to stitch, with their design and their quotation.</p>} aside={<Search action="/admin/enquiries" value={query} />}>
       <Views label="Show" items={Object.entries(enquiryViews).map(([id, { label }]) => ({ label, href: `/admin/enquiries?view=${id}`, on: !query && id === view }))} />
-      {rows.length === 0 && <Empty>{query ? "Nothing found. Enter a whole reference, such as AF-2K7MNPQ, or a 10-digit mobile number." : view === "todo" ? "Every enquiry has been answered." : "Nothing here yet."}</Empty>}
+      {rows.length === 0 && <Empty>{query ? "Nothing found. Enter a whole reference, such as AF-2K7MNPQ, or a 10-digit mobile number." : view === "todo" ? "Every request has been answered." : "Nothing here yet."}</Empty>}
       <Rows label="Results">
         {rows.map((e) => (
           <Row

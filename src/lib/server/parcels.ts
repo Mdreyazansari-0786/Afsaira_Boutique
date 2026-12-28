@@ -32,6 +32,8 @@ const orders = () => database().collection("orders");
 const parcelOf = (doc: DocumentSnapshot) => doc.get("parcel") as Parcel | undefined;
 const HOUR = 3_600_000;
 
+const cashAtDoor = (doc: DocumentSnapshot) => doc.get("payBy") === "cod" && ((doc.get("paid") as number | undefined) ?? 0) === 0;
+
 /** A booking that was cut off, for example by a restart, counts as stuck once its time is up. */
 const stateNow = (p: Parcel | undefined) => (p?.state === "booking" && (p.lockedUntil?.toMillis() ?? 0) < Date.now() ? "stuck" : p?.state);
 /** True while a courier is booked, or might be. */
@@ -74,7 +76,7 @@ export async function quoteParcel(staff: Staff, { order, ewaybill, ...size }: Ac
     if ("problem" in found) return "courier";
     if (found.done) return finishBooking(order, found.done);
   }
-  const prices = await attemptTo(() => courierPrices((doc.get("address") as Address).pincode, size, doc.get("total") as number));
+  const prices = await attemptTo(() => courierPrices((doc.get("address") as Address).pincode, size, doc.get("total") as number, cashAtDoor(doc)));
   return database().runTransaction(async (t) => {
     const now = await t.get(ref);
     const latest = parcelOf(now);
@@ -118,7 +120,7 @@ export async function bookParcel(staff: Staff, { order, courier: chosen, rate }:
       const typed = doc.get("contact.email") as string | null;
       const email = typed ?? (uid ? (await users().getUser(uid).catch(() => null))?.email : null) ?? site.contact.email ?? staff.email;
       shipment = await createParcel({
-        id: `${doc.get("reference")}-${parcel.attempt}`, address: doc.get("address") as Address, email, garment: garmentName(doc), value: doc.get("total") as number, size: parcel.size, ewaybill: parcel.ewaybill,
+        id: `${doc.get("reference")}-${parcel.attempt}`, address: doc.get("address") as Address, email, garment: garmentName(doc), value: doc.get("total") as number, size: parcel.size, ewaybill: parcel.ewaybill, cod: cashAtDoor(doc),
       });
       await ref.update({ "parcel.shipment": shipment });
     }

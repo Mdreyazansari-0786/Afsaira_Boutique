@@ -32,3 +32,21 @@ export const PlayIcon = (p: IconProps) => (
 export const CheckIcon = (p: IconProps) => (
   <Icon {...p}><path d="m5 12.5 4.5 4.5L19 7.5" /></Icon>
 );
+export const BagIcon = (p: IconProps) => (
+  <Icon {...p}><path d="M5.25 8.5h13.5l1 11.75H4.25Z" /><path d="M8.75 10.75V7a3.25 3.25 0 0 1 6.5 0v3.75" /></Icon>
+);
+export const HeartIcon = (p: IconProps) => (
+  <Icon {...p}><path d="M12 19.75S4 15 4 9.4A4.15 4.15 0 0 1 12 7.6a4.15 4.15 0 0 1 8 1.8c0 5.6-8 10.35-8 10.35Z" /></Icon>
+);
+export const SearchIcon = (p: IconProps) => (
+  <Icon {...p}><circle cx="10.75" cy="10.75" r="6.25" /><path d="m15.4 15.4 4.85 4.85" /></Icon>
+);
+export const CloseIcon = (p: IconProps) => (
+  <Icon {...p}><path d="m5.5 5.5 13 13M18.5 5.5l-13 13" /></Icon>
+);
+export const PlusIcon = (p: IconProps) => (
+  <Icon {...p}><path d="M12 5.5v13M5.5 12h13" /></Icon>
+);
+export const MinusIcon = (p: IconProps) => (
+  <Icon {...p}><path d="M5.5 12h13" /></Icon>
+);

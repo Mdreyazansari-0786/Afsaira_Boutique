@@ -10,7 +10,7 @@ import { sendDue } from "./send";
 
 /** Who and what a message is about. The name, number and email are looked up only when it is sent. */
 export type About = {
-  kind: "enquiry" | "visit"; id: string; reference: string | null; garment: string;
+  kind: "enquiry" | "visit" | "shop" | "customer" | "question"; id: string; reference: string | null; garment: string;
   uid: string | null; email: string | null; whatsapp: boolean;
 };
 
@@ -22,7 +22,7 @@ export const aboutEnquiry = (doc: DocumentSnapshot): About => ({
   email: (doc.get("customer.email") as string | null) ?? null, whatsapp: doc.get("consent.whatsapp") === true,
 });
 export const aboutOrder = (doc: DocumentSnapshot): About => ({
-  kind: "enquiry", id: doc.id, reference: doc.get("reference") as string, garment: garment(doc), uid: uid(doc),
+  kind: doc.get("kind") === "shop" ? "shop" : "enquiry", id: doc.id, reference: doc.get("reference") as string, garment: garment(doc), uid: uid(doc),
   email: (doc.get("contact.email") as string | null) ?? null, whatsapp: doc.get("whatsapp") === true,
 });
 export const aboutVisit = (doc: DocumentSnapshot, enquiry?: DocumentSnapshot): About =>

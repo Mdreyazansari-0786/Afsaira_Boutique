@@ -18,11 +18,22 @@ const nextConfig: NextConfig = {
   env: { NEXT_PUBLIC_SITE_URL: address.replace(/\/+$/, "") },
   poweredByHeader: false,
   images: { formats: ["image/avif", "image/webp"] },
+  async redirects() {
+    return [
+      { source: "/admin/catalogue", destination: "/admin/products", permanent: true },
+      { source: "/admin/measurements", destination: "/admin/enquiries", permanent: false },
+      { source: "/collections", destination: "/shop", permanent: true },
+      { source: "/collections/women", destination: "/shop", permanent: true },
+      { source: "/collections/girls", destination: "/shop/girls", permanent: true },
+    ];
+  },
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },
       // Film files are never changed in place: a new film gets a new name
       { source: "/film/:file", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
+      // These two can be swapped under the same name, so browsers ask again after a day
+      { source: "/:folder(videos|images)/:file", headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }] },
     ];
   },
 };

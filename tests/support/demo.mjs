@@ -1,10 +1,15 @@
 // npm run demo: the whole website on this computer with sample data. Nothing
 // leaves the computer, and everything disappears when it stops.
 import { spawn } from "node:child_process";
+import { readFile } from "node:fs/promises";
 import { cloudinaryUrl, startCloudinary } from "./cloudinary.mjs";
 import { cronSecret, serviceEnv, startServices } from "./services.mjs";
-import { addEnquiry, addMeasurements, addOrder, addPayment, addQuotation, addStaff, addUser, inDays, db } from "./sample.mjs";
+import { addEnquiry, addMeasurements, addOrder, addPayment, addProduct, addQuotation, addStaff, addUser, inDays, db, openForBusiness } from "./sample.mjs";
 
+await openForBusiness();
+// Ordinary opening hours, so that the calendar looks like a real one
+const hours = { open: true, days: [1, 2, 3, 4, 5, 6], times: ["11:00", "12:30", "14:00", "15:30", "17:00", "18:30"], atOnce: 1 };
+await db.doc("settings/booking").set({ values: { store: hours, home: { ...hours, times: ["11:00", "14:00", "17:00"] }, notice: 24, daysAhead: 30, closed: [] } });
 const uid = await addUser({ email: "asha@example.com" });
 await addEnquiry("sample-lehenga", { customerUid: uid, reference: "AF-2345678", garment: "lehenga" });
 await addQuotation("sample-lehenga", "q1");
@@ -60,7 +65,24 @@ await addStaff(await addUser({ email: "owner@example.com", name: "Sample Owner" 
 await addStaff(await addUser({ email: "tailor@example.com", name: "Sample Tailor" }), { areas: ["orders"], name: "Sample Tailor", email: "tailor@example.com" });
 
 const CLOUD = 3198;
-await startCloudinary(CLOUD);
+const cloud = await startCloudinary(CLOUD);
+
+// A few pieces for sale, with invented prices and stock, so that the shop can be tried
+const pieces = [
+  ["demo-red-lehenga", "Red Lehenga", "lehenga", ["lehenga", "bridal"], 42000, null, ["red-lehenga-front", "red-lehenga-detail"], { "S|": 1, "M|": 2, "L|": 0 }],
+  ["demo-teal-suit", "Teal Suit", "suit", ["salwar-suits", "festive"], 7800, 6900, ["teal-suit-front", "teal-suit-detail"], { "S|": 3, "M|": 4, "L|": 2 }],
+  ["demo-sage-kurti", "Sage Kurti", "kurti", ["kurtis", "ethnic-wear"], 2400, null, ["sage-kurti-front", "sage-kurti-side"], { "S|": 5, "M|": 5, "L|": 5 }],
+];
+for (const [id, name, garment, categories, price, salePrice, files, stock] of pieces) {
+  const pictures = [];
+  for (const [i, file] of files.entries()) {
+    const bytes = await readFile(new URL(`../../src/assets/products/${file}.webp`, import.meta.url)).catch(() => null);
+    if (!bytes) continue;
+    cloud.uploads.set(`afsaira/products/${file}`, { fields: { type: "upload" }, bytes });
+    pictures.push({ id: `p${i}`, publicId: `afsaira/products/${file}`, url: `http://localhost:${CLOUD}/image/upload/v1/afsaira/products/${file}.jpg`, width: 1200, height: 1500, view: i ? "detail" : "front", colour: null, alt: null });
+  }
+  await addProduct(id, { name, garment, categories, price, salePrice, pictures, stock, sizes: ["S", "M", "L"], featured: true, isNew: true });
+}
 const SERVICES = 3197;
 const world = await startServices(SERVICES);
 console.log(`

@@ -50,6 +50,37 @@ Free stock photographs, used as samples. None show AFSAIRA's work.
 All photographs carry one quiet grade: softer pinks and blues, warm light. The two
 cloths, `satin-champagne` and `silk-aubergine`, are toned to the brand colours.
 
+## Product photographs
+
+The files in `src/assets/products` are free stock from Pexels, under the same licence. They
+stand in for AFSAIRA's own pieces, are marked "Sample" on the website and cannot be bought.
+The page of each is `https://www.pexels.com/photo/NUMBER/`.
+
+| Files | Numbers |
+|---|---|
+| ivory-suit-* | 20788490, 20788495, 20788497, 20788499 |
+| ivory-pants-* | 20788494, 20788496 |
+| sage-kurti-* | 28512787, 28512785, 28512778 |
+| black-suit-* | 28213789, 28213790 |
+| teal-suit-* | 28213787, 28213788 |
+| pink-kurti-* | 36325949, 36325945 |
+| blue-suit-* | 36325952, 36325953, 36325954 |
+| lilac-suit-* | 36325957, 36325956 |
+| emerald-palazzo-* | 36325944, 36325946 |
+| coral-suit-* | 36325950, 36325948, 36325951 |
+| plum-salwar-* | 33356917, 33356915, 33356918 |
+| blush-lehenga-* | 41836523, 41836524, 41836526 |
+| red-lehenga-* | 5673602 |
+| gold-lehenga-* | 14683783 |
+| grey-lehenga-* | 38846869 |
+
+## Campaign film
+
+`public/videos/afsaira-fashion-campaign.mp4`, its phone version and the stills in
+`public/images` are cut from four free Pexels clips by VENTARA FILMS: 35764324, 35764316,
+35764317 and 35764328 (`https://www.pexels.com/video/NUMBER/`). They are marked "Sample film"
+on the website, until AFSAIRA's own film is uploaded under Admin > Homepage.
+
 ## Films
 
 The films in `public/film` and their first pictures in `src/assets/film` are free

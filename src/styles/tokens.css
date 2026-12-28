@@ -4,18 +4,20 @@
  * contain colours of their own. The same brand colours, for places that CSS cannot
  * reach (emails, the payment window), are in src/config/palette.ts.
  *
- * The balance: about 65% ivory and blush, 25% wine and garnet, 10% gold and rose.
+ * The rhythm: warm ivory to shop in, espresso for campaigns, burgundy for the
+ * house's own story. Champagne and antique gold are ornament.
  */
 
-/* 1. Brand colours: Royal Wine, Petal Ivory, Antique Gold, Soft Rose,
-   Blush, Garnet Brown */
+/* 1. Brand colours: Royal Wine, Warm Ivory, Antique Gold, Champagne, Soft Rose,
+   Blush, Dark Espresso */
 @theme {
   --color-wine: #45121f;
-  --color-ivory: #fcf6f3;
-  --color-gold: #b89a65;
+  --color-ivory: #f7f3eb;
+  --color-gold: #b99a64;
+  --color-champagne: #d6bd91;
   --color-rose: #e6c8c3;
   --color-blush: #f3e1dc;
-  --color-garnet: #3a2126;
+  --color-espresso: #211916;
   --color-white: #ffffff;
 
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
@@ -35,6 +37,7 @@
   --color-on-accent: var(--on-accent);
   --color-line: var(--line);
   --color-problem: var(--problem);
+  --color-studio: var(--studio);
 
   /* py-section, py-band, pt-page, mt-head, gap-x-column */
   --spacing-section: var(--space-section);
@@ -44,24 +47,26 @@
   --spacing-column: var(--space-column);
 }
 
-/* 3. Ivory, the default theme. Gold and rose are ornament only: on ivory they are too pale for text.
+/* 3. Ivory, the default theme. Gold and champagne are ornament only: on ivory they are too pale for text.
    A receipt is paper, so it keeps these colours in every theme. */
 .receipt,
 :root {
   color-scheme: light;
   --page: var(--color-ivory);
-  --ink: var(--color-garnet);
-  --muted: #74555a;
+  --ink: var(--color-espresso);
+  --muted: #6d5a4f;
   --accent: var(--color-wine);
   --on-accent: var(--color-ivory);
-  --line: #e6d3cd;
+  --line: #e0d6c5;
   --field: var(--color-white);
-  --field-line: #957479;
+  --field-line: #8d7766;
   --problem: #b3141f;
+  /* The wall behind a product photograph */
+  --studio: #ebe3d5;
 
-  /* Shadows are wine, never grey */
-  --shadow: rgb(69 18 31 / 0.38);
-  --shadow-soft: rgb(69 18 31 / 0.18);
+  /* Shadows are brown, never grey */
+  --shadow: rgb(33 25 22 / 0.4);
+  --shadow-soft: rgb(33 25 22 / 0.16);
   --shadow-lift: 0 1.5rem 3rem -1.25rem var(--shadow);
   /* Light passing over the emblem, and over a photograph */
   --gleam: rgb(255 246 214 / 0.85);
@@ -86,34 +91,53 @@
 /* 4. Dark: the lights go down in the same house */
 [data-theme="dark"] {
   color-scheme: dark;
-  --page: #260a12;
+  --page: #1a1310;
   --ink: var(--color-ivory);
-  --muted: #dcbfbc;
-  --accent: #d4b982;
-  --on-accent: #260a12;
-  --line: #55242f;
-  --field: #34111b;
-  --field-line: #a27b81;
+  --muted: #cbb9a6;
+  --accent: var(--color-champagne);
+  --on-accent: var(--color-espresso);
+  --line: #3f3028;
+  --field: #261c18;
+  --field-line: #94806f;
   --problem: #ffaea6;
-  --shadow: rgb(10 2 5 / 0.6);
-  --shadow-soft: rgb(10 2 5 / 0.4);
+  --studio: #2c211c;
+  --shadow: rgb(6 3 2 / 0.6);
+  --shadow-soft: rgb(6 3 2 / 0.4);
   --weave: 0.07;
 }
 
-/* 5. Bands. Wine is the house's evening room, blush its fitting room. */
-@utility on-wine {
-  --page: var(--color-wine);
+/* 5. Bands. Espresso is the campaign, wine the house's own story, blush the fitting room. */
+@utility on-espresso {
+  --page: var(--color-espresso);
   --ink: var(--color-ivory);
-  --muted: var(--color-rose);
-  --accent: #d4b982;
-  --on-accent: var(--color-wine);
-  --line: #6a3340;
+  --muted: #cdbba6;
+  --accent: var(--color-champagne);
+  --on-accent: var(--color-espresso);
+  --line: #48392f;
+  --studio: #30251f;
   background-color: var(--page);
   color: var(--ink);
 
   [data-theme="dark"] & {
-    --page: #3b101b;
-    --line: #63303c;
+    --page: #120d0b;
+    --line: #372a23;
+  }
+}
+
+@utility on-wine {
+  --page: var(--color-wine);
+  --ink: var(--color-ivory);
+  --muted: var(--color-rose);
+  --accent: var(--color-champagne);
+  --on-accent: var(--color-wine);
+  --line: #6a3340;
+  --studio: #57202c;
+  background-color: var(--page);
+  color: var(--ink);
+
+  [data-theme="dark"] & {
+    --page: #380e19;
+    --line: #5e2c38;
   }
 }
 
@@ -124,19 +148,19 @@
   color: var(--ink);
 
   [data-theme="dark"] & {
-    --page: #34111b;
-    --line: #5f2c38;
+    --page: #2b1a19;
+    --line: #4d3431;
   }
 }
 
 /* Over film and dark photographs: colours only, the picture is the background */
 @utility on-photo {
-  --page: #22080f;
+  --page: #140c0a;
   --ink: var(--color-ivory);
-  --muted: #ecd5d0;
-  --accent: var(--color-ivory);
-  --on-accent: var(--color-wine);
-  --line: #6a3340;
+  --muted: #e2d5c4;
+  --accent: var(--color-champagne);
+  --on-accent: var(--color-espresso);
+  --line: #48392f;
   color: var(--ink);
 }
 
@@ -158,6 +182,16 @@
   font-size: clamp(1.75rem, 1.5rem + 1vw, 2.5rem);
   line-height: 1.12;
   letter-spacing: -0.008em;
+}
+
+/* A few words in capitals, set wide. Never a whole sentence. */
+@utility eyebrow {
+  font-family: var(--font-sans);
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.5;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
 }
 
 @utility lead {

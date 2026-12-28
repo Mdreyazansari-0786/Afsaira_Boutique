@@ -65,7 +65,7 @@ export function PicturePicker({ form, pictures, open }: { form: Form; pictures: 
   return (
     <div className="grid gap-8">
       <Tick form={asked && !agreed ? { ...form, errors: { ...form.errors, pictureConsent: "Please agree to this before you add pictures." } } : form} name="pictureConsent">
-        I agree to AFSAIRA storing my pictures privately and using them, with any personal information they show, to answer this enquiry. I am allowed to share them.
+        I agree to AFSAIRA storing my pictures privately and using them, with any personal information they show, for this booking. I am allowed to share them.
       </Tick>
       <div>
         <p className="font-medium">Your pictures <span className="text-muted font-normal">(optional)</span></p>

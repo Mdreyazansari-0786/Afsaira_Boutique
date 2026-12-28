@@ -3,6 +3,7 @@
 import { initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 import { FieldValue, getFirestore, Timestamp } from "firebase-admin/firestore";
+import { testTimes } from "./answers.mjs";
 
 const projectId = process.env.GCLOUD_PROJECT ?? "demo-afsaira";
 if (!projectId.startsWith("demo-") || !process.env.FIRESTORE_EMULATOR_HOST || !process.env.FIREBASE_AUTH_EMULATOR_HOST) {
@@ -11,6 +12,30 @@ if (!projectId.startsWith("demo-") || !process.env.FIRESTORE_EMULATOR_HOST || !p
 const app = initializeApp({ projectId });
 export const db = getFirestore(app);
 export const auth = getAuth(app);
+
+/**
+ * Opens the shop and the diary. Every test file writes the same settings, because
+ * they run side by side on one database.
+ */
+export async function openForBusiness() {
+  const save = (name, values) => db.doc(`settings/${name}`).set({ values });
+  const hours = { open: true, days: [0, 1, 2, 3, 4, 5, 6], times: testTimes, atOnce: 20 };
+  await Promise.all([
+    save("booking", { store: hours, home: hours, notice: 24, daysAhead: 90, closed: [] }),
+    save("areas", { areas: [{ name: "Delhi NCR", pins: ["110", "121", "122", "201"] }] }),
+    save("store", { phone: null, whatsapp: null, email: null, address: "Sample Market, New Delhi 110001", hours: "Monday to Saturday, 11 to 7", instagram: null, map: null }),
+    save("shop", { open: true, cod: true, codMost: 20000, deliveryFee: 100, freeFrom: 5000, everywhere: false }),
+  ]);
+}
+
+/** A product as staff save it. The picture is one of the website's own files. */
+export async function addProduct(id, { name = "Sample Kurti", published = true, sizes = ["S", "M"], colours = [], stock = { "S|": 3, "M|": 1 }, picture = "/images/afsaira-hero-poster.webp", pictures, ...rest } = {}) {
+  await db.doc(`products/${id}`).set({
+    name, slug: `${name.toLowerCase().replaceAll(" ", "-")}-${id.slice(0, 6)}`, text: "Soft cotton with a round neck.", description: null, fabric: null, care: null, garment: "kurti", categories: ["kurtis"],
+    pictures: pictures ?? [{ id: "first", publicId: `afsaira/products/${id}`, url: picture, width: 1920, height: 1080, view: "front", colour: null, alt: null }],
+    price: 2000, salePrice: null, sizes, colours, stock, featured: false, isNew: false, published, permission: true, position: Date.now(), createdAt: Timestamp.now(), by: "sample", ...rest,
+  });
+}
 
 /** A date some days from now, as YYYY-MM-DD in India. */
 export const inDays = (days) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date(Date.now() + days * 864e5));

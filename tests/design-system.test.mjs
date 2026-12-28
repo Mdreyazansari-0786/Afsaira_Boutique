@@ -19,12 +19,14 @@ const bandInDark = (name) => {
   return { ...dark, ...block(`@utility ${name} {`), ...Object.fromEntries([...css.slice(from, css.indexOf("\n}", from)).matchAll(/^ {4}(--(?:page|line)):\s*(#\w+);/gm)].map(([, name, value]) => [name, value])) };
 };
 const themes = {
-  "Light Blush": light,
-  Dark: dark,
+  Ivory: light,
+  Espresso: dark,
   "wine band": { ...light, ...block("@utility on-wine {") },
   "wine band in Dark": bandInDark("on-wine"),
-  "silk band": { ...light, ...block("@utility on-blush {") },
-  "silk band in Dark": bandInDark("on-blush"),
+  "blush band": { ...light, ...block("@utility on-blush {") },
+  "blush band in Dark": bandInDark("on-blush"),
+  "campaign band": { ...light, ...block("@utility on-espresso {") },
+  "campaign band in Dark": bandInDark("on-espresso"),
   "film and photograph band": { ...light, ...block("@utility on-photo {") },
 };
 

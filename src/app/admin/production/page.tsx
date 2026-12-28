@@ -17,9 +17,9 @@ const shortDay = (day: string) => new Date(`${day}T00:00:00Z`).toLocaleDateStrin
 
 export default async function ProductionPage() {
   await requireStaff("/admin/production", "orders");
-  const orders = await ordersAt([...rails]);
+  const orders = (await ordersAt([...rails])).filter((o) => !o.shop);
   return (
-    <AdminPage title="Production" lead={<p>Every outfit being made, the most urgent first. Customers see each move at once.</p>}>
+    <AdminPage title="Production" lead={<p>Every outfit being stitched, the most urgent first. Customers see each move at once.</p>}>
       <div className="board mt-8" role="region" aria-label="Production stages" tabIndex={0}>
         {rails.map((stage, i) => {
           const here = orders.filter((o) => o.stage === stage);
@@ -41,7 +41,7 @@ export default async function ProductionPage() {
                       <div className="min-w-0">
                         <h3 className="mb-1.5 font-serif text-lg leading-tight"><Link href={`/admin/orders/${o.id}`} className="stitch-link" data-on="">{o.garment}</Link></h3>
                         <p className="break-words">{o.name}</p>
-                        <p className={o.late ? "text-problem font-medium" : "text-muted"}>{o.late ? "Was due" : "Due"} {shortDay(o.expectedBy)}</p>
+                        <p className={o.late ? "text-problem font-medium" : "text-muted"}>{o.expectedBy ? `${o.late ? "Was due" : "Due"} ${shortDay(o.expectedBy)}` : "No date yet"}</p>
                       </div>
                     </div>
                     {stage === "quality-check" ? (

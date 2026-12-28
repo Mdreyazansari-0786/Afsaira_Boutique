@@ -8,7 +8,7 @@ import { setTheme, useTheme, type Theme } from "@/lib/theme";
 export function ThemeToggle() {
   const dark = useTheme() === "dark";
   return (
-    <IconButton label="Dark theme" aria-pressed={dark} title={dark ? "Change to Light Blush" : "Change to Dark"} onClick={() => setTheme(dark ? "light" : "dark")}>
+    <IconButton label="Dark theme" aria-pressed={dark} title={dark ? "Change to Ivory" : "Change to Espresso"} onClick={() => setTheme(dark ? "light" : "dark")}>
       <span className="col-start-1 row-start-1 transition-[opacity,rotate] duration-(--state) ease-out dark:rotate-45 dark:opacity-0">
         <MoonIcon />
       </span>
@@ -19,7 +19,7 @@ export function ThemeToggle() {
   );
 }
 
-const themes: [Theme, string, string][] = [["light", "Light Blush", "bg-ivory"], ["dark", "Dark", "bg-wine"]];
+const themes: [Theme, string, string][] = [["light", "Ivory", "bg-ivory"], ["dark", "Espresso", "bg-espresso"]];
 
 /** In the menu and the footer: both themes by name. */
 export function ThemeChoice({ className = "" }: { className?: string }) {

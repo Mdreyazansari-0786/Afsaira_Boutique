@@ -1,7 +1,5 @@
 import { z } from "@/lib/zod";
-import { dayTimes } from "@/lib/enquiry/options";
-import { checkDate, indianMobile } from "@/lib/enquiry/schema";
-import { appointmentPurposes } from "./stages";
+import { indianMobile } from "@/lib/enquiry/schema";
 
 /** Checks shared by the browser and the server. Only the server's check counts. */
 
@@ -99,25 +97,16 @@ export const lookupShape = z.strictObject({
   phone: mobile,
 });
 
-export const appointmentShape = z
-  .strictObject({
-    purpose: z.enum(Object.keys(appointmentPurposes) as [keyof typeof appointmentPurposes], "Choose what it is for."),
-    date: z.string().max(10).superRefine((date, ctx) => checkDate(date, "date", (_, message) => ctx.addIssue({ code: "custom", message }))),
-    time: z.enum(Object.keys(dayTimes) as [keyof typeof dayTimes], "Choose a time of day."),
-    /** Where the customer is. Needed to measure someone in person. */
-    where: text(200),
-    phone: mobile,
-    note: text(500),
-  })
-  .refine((value) => value.purpose !== "measurement" || value.where.length >= 4, {
-    path: ["where"], error: "Tell us your area and city.",
-    // Said together with the other messages, not only once they are gone
-    when: ({ value }) => typeof (value as { where?: unknown } | null)?.where === "string",
-  });
-
 /** Messages by field name, the first one for each. */
 export function fieldErrors(error: z.ZodError) {
   const errors: Record<string, string> = {};
-  for (const issue of error.issues) errors[issue.path.join(".") || "form"] ??= issue.message;
+  const note = (issue: z.core.$ZodIssue, before: PropertyKey[]) => {
+    const path = [...before, ...issue.path];
+    // "Empty, or a number": the last choice is the one that explains what is wrong
+    const inner = issue.code === "invalid_union" ? issue.errors.at(-1) : undefined;
+    if (inner?.length) inner.forEach((one) => note(one, path));
+    else errors[path.join(".") || "form"] ??= issue.message;
+  };
+  error.issues.forEach((issue) => note(issue, []));
   return errors;
 }

@@ -44,18 +44,18 @@ export const privacy: Policy = {
       title: "Who we are",
       text: [
         "AFSAIRA Boutique & Fashion Designer is run by [[registered business name]], [[full business address]]. In this policy, \"we\" means that business.",
-        "This policy will apply from the day online booking opens. Until then the custom stitching form can be viewed, but nothing entered in it is sent to us, and accounts cannot be created.",
+        "This policy will apply from the day online booking opens. Until then the booking form can be viewed, but nothing entered in it is sent to us, and accounts cannot be created.",
       ],
     },
     {
       title: "What we collect, and why",
       list: [
         "Your name, mobile number and email, to reply to you and keep you informed about your order.",
-        "The delivery address in your enquiry, to confirm that we deliver there and to send your order. If you ask to be measured in person: where you are and whom to call, to arrange it.",
-        "If you create an account: your name, email and, if you add them, your mobile number and address, to show you your enquiries, quotations and orders. Your password is checked by Google Firebase. We never see it.",
-        "Garment choices, body measurements and fitting notes, to design, price and stitch your outfit.",
-        "Pictures and notes you add, to understand the design you want. A picture is uploaded when you add it, after you agree. If you remove it before sending, we delete it. If you never send the enquiry, we delete it after about a day.",
-        "Scrambled codes made from your internet address, your mobile number and your answers, for up to two days, to stop automated misuse of the form and to notice an enquiry that was sent twice.",
+        "Your delivery address, to send your order. If you ask for a home appointment: the address where we should meet you.",
+        "If you create an account: your name, email and, if you add them, your mobile number and address, to show you your appointments, quotations and orders. Your password is checked by Google Firebase. We never see it.",
+        "The garment and design you ask for, to price and stitch your outfit. We never ask for body measurements on this website. What we need for the fitting is noted down at your appointment.",
+        "Pictures and notes you add, to understand the design you want. A picture is uploaded when you add it, after you agree. If you remove it before sending, we delete it. If you never send the booking, we delete it after about a day.",
+        "Scrambled codes made from your internet address, your mobile number and your answers, for up to two days, to stop automated misuse of the form and to notice a booking that was sent twice.",
         "Order and payment records, to run your order and keep the accounts the law requires.",
       ],
       after: [
@@ -65,14 +65,14 @@ export const privacy: Policy = {
     {
       title: "Your consent",
       text: [
-        "We ask for your consent with a clear action from you, before you upload a picture and before you send an enquiry. Boxes are never ticked for you.",
-        "You can withdraw consent at any time by writing to [[email]]. We then stop using the information, unless the law requires us to keep it. An order in progress may have to stop if we can no longer use your measurements.",
+        "We ask for your consent with a clear action from you, before you upload a picture and before you send a booking, a question or an order. Boxes are never ticked for you.",
+        "You can withdraw consent at any time by writing to [[email]]. We then stop using the information, unless the law requires us to keep it. An order in progress may have to stop if we can no longer use your details.",
       ],
     },
     {
       title: "Girls under 18",
       text: [
-        "Only a parent or guardian may give us a child's measurements or place an order for her. We ask that person to confirm this and to give consent: [[how we will verify the parent or guardian]].",
+        "Only a parent or guardian may book stitching for a child. We ask that person to confirm this and to give consent: [[how we will verify the parent or guardian]].",
         "Please do not send photographs of a child. We do not need them. We do not track children or show them advertising.",
       ],
     },
@@ -82,7 +82,7 @@ export const privacy: Policy = {
       list: [
         "Delivery companies: your name, phone number and address.",
         "Our payment provider: what is needed to take or refund a payment.",
-        "Google Firebase, which runs sign-in and keeps our enquiries and orders, and Cloudinary, which keeps your pictures privately: [[storage locations]].",
+        "Google Firebase, which runs sign-in and keeps our bookings and orders, and Cloudinary, which keeps your pictures privately: [[storage locations]].",
         "The company that hosts our website: [[hosting company]].",
         "Resend, which carries our emails, and WhatsApp, which belongs to Meta, if you have asked for updates there.",
         "Shiprocket and the courier it books, which get your name, address, email and mobile number to deliver your parcel.",
@@ -92,8 +92,8 @@ export const privacy: Policy = {
     {
       title: "How long we keep it",
       list: [
-        "Enquiries that do not become orders: [[period]].",
-        "Measurements and design pictures: [[period]] after your last order, or until you ask us to delete them.",
+        "Bookings and questions that do not become orders: [[period]].",
+        "Fitting notes and design pictures: [[period]] after your last order, or until you ask us to delete them.",
         "Order and payment records: as long as tax law requires.",
       ],
     },
@@ -130,7 +130,7 @@ export const terms: Policy = {
   title: "Terms and Conditions",
   href: "/terms",
   photo: { image: tapeHands },
-  description: "How enquiries, quotations and custom stitching orders work at AFSAIRA.",
+  description: "How buying from the shop and having an outfit stitched work at AFSAIRA.",
   effectiveFrom: null,
   sections: [
     {
@@ -140,10 +140,18 @@ export const terms: Policy = {
       ],
     },
     {
-      title: "From enquiry to order",
+      title: "Buying from the shop",
       list: [
-        "An enquiry is a request. It is not an order, and it costs nothing.",
-        "We review it and send a quotation with the design, the price, any advance payment and the expected date.",
+        "Your order counts once your payment has arrived or, where we offer it, once you have chosen cash on delivery.",
+        "Pieces are kept for you for a short time while you pay. If the payment does not arrive, the order ends and they go back on sale.",
+        "The price you pay is the one shown at checkout, including taxes and any delivery fee.",
+      ],
+    },
+    {
+      title: "From appointment to stitching order",
+      list: [
+        "A booking is a request. It is not an order, and it costs nothing. Your appointment counts once we have confirmed it.",
+        "We meet, talk about your design and send a quotation with the design, the price, any advance payment and the expected date.",
         "It becomes an order when you approve the quotation and pay the advance, if there is one.",
         "Work starts after that.",
       ],
@@ -156,15 +164,15 @@ export const terms: Policy = {
       ],
     },
     {
-      title: "Measurements",
+      title: "Your size",
       text: [
-        "If you send your own measurements, please check them carefully, because we cut to those numbers. If we take them, their accuracy is our responsibility.",
+        "For custom stitching we note your size at the appointment, and its accuracy is our responsibility. For pieces from the shop, choose from the sizes shown.",
       ],
     },
     {
       title: "Fittings and alterations",
       text: [
-        "If the outfit does not match the agreed measurements, we alter it free of charge when you tell us within [[number of days]]. Other changes are charged: [[alteration charges]].",
+        "If the outfit does not fit as agreed, we alter it free of charge when you tell us within [[number of days]]. Other changes are charged: [[alteration charges]].",
       ],
     },
     {
@@ -211,7 +219,7 @@ export const shipping: Policy = {
     {
       title: "How long it takes",
       text: [
-        "Each quotation gives an expected date for your outfit, counted from the day you approve it and we have your fabric and measurements.",
+        "Each quotation gives an expected date for your outfit, counted from the day you approve it and we have your fabric and your size.",
         "Once dispatched, delivery usually takes [[number of days]] in Delhi NCR.",
       ],
     },
@@ -243,11 +251,15 @@ export const refunds: Policy = {
   title: "Cancellation and Refund Policy",
   href: "/refunds",
   photo: { image: fabricStack },
-  description: "When you can cancel a custom order, and how refunds work at AFSAIRA.",
+  description: "When you can cancel an order, and how refunds work at AFSAIRA.",
   effectiveFrom: null,
   sections: [
     {
-      title: "Before you approve a quotation",
+      title: "Pieces from the shop",
+      text: ["Before you pay, you can cancel an order yourself in your account. After that, tell us within [[number of days]]: [[returns and exchanges for ready-made pieces, and who pays for sending them back]]."],
+    },
+    {
+      title: "Custom stitching, before you approve a quotation",
       text: ["There is nothing to cancel. You can walk away at any time, at no cost."],
     },
     {
@@ -256,7 +268,7 @@ export const refunds: Policy = {
     },
     {
       title: "After we cut",
-      text: ["The outfit is being made to your measurements and cannot be sold to anyone else. If you cancel at this stage, [[what is refunded and what is not]]."],
+      text: ["The outfit is being made for you alone and cannot be sold to anyone else. If you cancel at this stage, [[what is refunded and what is not]]."],
     },
     {
       title: "If we cancel",

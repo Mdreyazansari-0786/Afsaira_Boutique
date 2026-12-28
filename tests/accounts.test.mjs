@@ -1,12 +1,12 @@
 // Accounts, quotations, orders, tracking and appointments, against the built
 // website with the Auth and Firestore emulators. Run with: npm run test:backend
-import { appointmentAnswers, enquiryBody, formAnswers } from "./support/answers.mjs";
+import { anySlot, bookingBody, homeAnswers } from "./support/answers.mjs";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, before, test } from "node:test";
 import { newReference, visit } from "./support/client.mjs";
 import { cloudinaryUrl, startCloudinary } from "./support/cloudinary.mjs";
-import { addEnquiry, addOrder, addQuotation, auth, db, inDays } from "./support/sample.mjs";
+import { addEnquiry, addOrder, addQuotation, auth, db, inDays, openForBusiness } from "./support/sample.mjs";
 import { startSite } from "./support/site.mjs";
 
 const PORT = 3189;
@@ -21,6 +21,7 @@ const { call, idTokenFor, person } = visit(site);
 let server;
 let cloud;
 before(async () => {
+  await openForBusiness();
   cloud = await startCloudinary(CLOUD);
   server = await startSite(PORT, services);
 });
@@ -208,90 +209,72 @@ test("tracking shows progress only, and limits guessing", async () => {
   assert.equal(await guess(`${home}:8::1`), 404);
 });
 
-test("appointments are requests, belong to one customer, and are limited", async () => {
-  const [a, b] = [await person(), await person()];
-  const request = { purpose: "fitting", date: inDays(5), time: "morning", where: "", phone: "9876543210", note: "" };
-  assert.ok((await call("POST", "/api/account/appointments", { ...request, purpose: "measurement" }, a)).errors.where);
-  const several = (await call("POST", "/api/account/appointments", { ...request, purpose: "measurement", time: "", date: "" }, a)).errors;
-  assert.deepEqual(Object.keys(several).sort(), ["date", "time", "where"], "everything that is missing is said at once");
-  assert.equal((await call("POST", "/api/account/appointments", { ...request, date: inDays(-2) }, a)).status, 422);
-  assert.equal((await call("POST", "/api/account/appointments", { ...request, status: "confirmed" }, a)).status, 422);
-  const results = [];
-  for (let i = 0; i < 4; i++) results.push((await call("POST", "/api/account/appointments", request, a)).status);
-  assert.deepEqual(results, [201, 201, 201, 409]);
-  const mine = await db.collection("appointments").where("customerUid", "==", a.uid).get();
-  assert.ok(mine.docs.every((d) => d.get("status") === "requested" && d.get("confirmed") === null));
-  const { id } = mine.docs[0];
-  assert.equal((await call("DELETE", "/api/account/appointments", { id }, b)).status, 404);
-  assert.equal((await call("DELETE", "/api/account/appointments", { id }, a)).status, 200);
-  assert.equal((await db.collection("appointments").doc(id).get()).get("status"), "cancelled");
-  assert.match((await call("GET", "/account/appointments", undefined, a)).text, /Waiting for us to confirm/);
-});
-
 let sender = 0;
-test("an enquiry sent while signed in joins the account, with its appointment", async () => {
+async function book(cookie, change = {}) {
+  const body = bookingBody({ ...homeAnswers, ...anySlot(), name: "Asha Sample", phone: `98${String(Date.now()).slice(-6)}${10 + ++sender}`, ...change });
+  const result = await call("POST", "/api/booking", body, { cookie, from: `10.2.0.${sender}` });
+  assert.equal(result.status, 201, result.text);
+  return { id: body.id, ...body.answers, reference: result.reference, inAccount: result.inAccount };
+}
+const visitOf = async (id) => (await db.collection("appointments").doc(id).get()).data();
+const holders = async ({ visit: type, date, time }) => (await db.doc(`slots/${type}_${date}_${time.replace(":", "")}`).get()).get("holders") ?? [];
+
+test("a booking made while signed in joins the account, and a guest's can be added later", async () => {
   const a = await person();
-  const submit = async (cookie) => {
-    const body = enquiryBody({ ...appointmentAnswers, name: "Asha Sample", phone: "9876543210", instructions: `Number ${sender}` });
-    const response = await fetch(`${site}/api/enquiries`, {
-      method: "POST", body: JSON.stringify(body),
-      headers: { "Content-Type": "application/json", Origin: site, "X-Forwarded-For": `10.2.0.${++sender}`, ...(cookie && { Cookie: cookie }) },
-    });
-    return { id: body.id, ...(await response.json()) };
-  };
-  const mine = await submit(a.cookie);
+  const mine = await book(a.cookie);
   assert.equal(mine.inAccount, true);
-  assert.equal((await db.collection("enquiries").doc(mine.id).get()).get("customerUid"), a.uid);
-  assert.equal((await db.collection("appointments").doc(mine.id).get()).get("customerUid"), a.uid);
+  assert.deepEqual([(await db.collection("enquiries").doc(mine.id).get()).get("customerUid"), (await visitOf(mine.id)).customerUid], [a.uid, a.uid]);
   assert.match((await call("GET", "/account", undefined, a)).text, new RegExp(mine.reference));
-  const page = (await call("GET", `/account/enquiries/${mine.id}`, undefined, a)).text;
-  assert.match(page, /Sector 18, near the metro, Noida, 201301/);
-  assert.match(page, /12 Sample Street, Delhi, Delhi, 110001/);
-  const guest = await submit("afsaira-session=nonsense");
+  assert.match((await call("GET", `/account/enquiries/${mine.id}`, undefined, a)).text, /12 Sample Street, Near the metro, Noida, 201301/);
+  const guest = await book("afsaira-session=nonsense");
   assert.equal(guest.inAccount, false);
-  assert.equal((await db.collection("enquiries").doc(guest.id).get()).get("customerUid"), null);
-  const joined = await call("POST", "/api/account/claim", { reference: guest.reference, phone: "9876543210" }, a);
-  assert.equal(joined.status, 200);
-  assert.equal((await db.collection("appointments").doc(guest.id).get()).get("customerUid"), a.uid);
+  assert.equal((await visitOf(guest.id)).customerUid, null);
+  assert.equal((await call("POST", "/api/account/claim", { reference: guest.reference, phone: guest.phone }, a)).status, 200);
+  assert.equal((await visitOf(guest.id)).customerUid, a.uid);
 });
 
-test("a customer sees and deletes only their own measurements", async () => {
+test("customers move, accept and cancel their own appointments, never anybody else's", async () => {
   const [a, b] = [await person(), await person()];
-  const submit = async (change, cookie) => {
-    const body = enquiryBody({ ...formAnswers, phone: "9822200001", ...change });
-    const response = await fetch(`${site}/api/enquiries`, {
-      method: "POST", body: JSON.stringify(body),
-      headers: { "Content-Type": "application/json", Origin: site, "X-Forwarded-For": `10.2.1.${++sender}`, ...(cookie && { Cookie: cookie }) },
-    });
-    assert.equal(response.status, 201);
-    return { id: body.id, ...(await response.json()) };
-  };
-  const records = (id) => db.collection("measurements").where("enquiryId", "==", id).get();
-  assert.match((await call("GET", "/account/measurements", undefined, a)).text, /Nothing here yet/);
-  const first = await submit({}, a.cookie);
-  const newest = await submit({ measurements: { ...formAnswers.measurements, waist: "33.25" } }, a.cookie);
-  const page = (await call("GET", "/account/measurements", undefined, a)).text;
-  assert.match(page, /33\.25 inches/);
-  assert.ok(!page.includes("30.5 inches"), "only the latest is shown");
-  assert.doesNotMatch((await call("GET", "/account/measurements", undefined, b)).text, /33\.25/);
-  assert.equal((await call("GET", "/account/measurements")).status, 307);
-  // Offered again in the form, to this customer only
-  assert.match((await call("GET", "/custom-stitching", undefined, a)).text, /33\.25/);
-  assert.doesNotMatch((await call("GET", "/custom-stitching", undefined, b)).text, /33\.25/);
+  const mine = await book(a.cookie);
+  const say = (who, answer) => call("POST", "/api/account/appointments", { appointment: mine.id, ...answer }, who);
+  const other = anySlot();
+  assert.equal((await say(undefined, { answer: "cancel" })).status, 401);
+  assert.equal((await say(b, { answer: "cancel" })).status, 404);
+  assert.equal((await say(a, { answer: "confirm" })).status, 422);
+  assert.equal((await say(a, { answer: "accept" })).code, "changed", "there is nothing to accept yet");
+  assert.equal((await say(a, { answer: "move", date: inDays(5), time: "11:30" })).code, "slot-taken");
+  assert.equal((await say(a, { answer: "move", ...other })).status, 200);
+  let saved = await visitOf(mine.id);
+  assert.deepEqual([saved.status, saved.preferredDate, saved.preferredTime, saved.confirmed], ["requested", other.date, other.time, null]);
+  assert.ok(!(await holders(mine)).includes(mine.id) && (await holders({ ...mine, ...other })).includes(mine.id));
+  assert.match((await call("GET", "/account/appointments", undefined, a)).text, /Pending/);
+  assert.ok(!(await call("GET", "/account/appointments", undefined, b)).text.includes(mine.reference));
 
-  const id = `${newest.id}-own`;
-  assert.equal((await call("DELETE", "/api/account/measurements", { id })).status, 401);
-  assert.equal((await call("DELETE", "/api/account/measurements", { id }, b)).status, 404);
-  assert.equal((await call("DELETE", "/api/account/measurements", { id: "../x" }, a)).status, 422);
-  assert.equal((await records(newest.id)).size, 1);
-  assert.equal((await call("DELETE", "/api/account/measurements", { id }, a)).status, 200);
-  assert.equal((await records(newest.id)).size + (await records(first.id)).size, 0, "earlier ones go too");
-  assert.equal((await db.collection("enquiries").doc(newest.id).get()).get("measurement.values.waist"), 33.25, "the enquiry keeps its copy");
+  assert.equal((await say(a, { answer: "cancel" })).status, 200);
+  assert.equal((await say(a, { answer: "cancel" })).status, 200, "sent twice, it is still cancelled");
+  saved = await visitOf(mine.id);
+  assert.deepEqual([saved.status, saved.cancelledBy, await holders({ ...mine, ...other })], ["cancelled", "customer", (await holders({ ...mine, ...other })).filter((h) => h !== mine.id)]);
+  assert.equal((await say(a, { answer: "move", ...anySlot() })).code, "changed");
+});
 
-  // Sent as a guest and added to the account later
-  const guest = await submit({ garment: "kurti", measurements: { bust: "36", waist: "31.75", hip: "39", shoulder: "14", sleeve: "17", topLength: "42" } });
-  assert.equal((await call("POST", "/api/account/claim", { reference: guest.reference, phone: "9822200001" }, b)).status, 200);
-  assert.match((await call("GET", "/account/measurements", undefined, b)).text, /31\.75 inches/);
+test("without an account, the reference and the mobile number together answer for an appointment", async () => {
+  const guest = await book();
+  const say = (who, answer = "cancel") => call("POST", "/api/appointments", { who, answer: { appointment: guest.id, answer } });
+  assert.equal((await say({ reference: guest.reference, phone: "9876500000" })).status, 404);
+  assert.equal((await say({ reference: "AF-2222222", phone: guest.phone })).status, 404);
+  assert.equal((await visitOf(guest.id)).status, "requested");
+  assert.equal((await say({ reference: guest.reference, phone: guest.phone })).status, 200);
+  assert.equal((await visitOf(guest.id)).status, "cancelled");
+});
+
+test("what customers once wrote down about their size stays stored, and is shown only with their own old request", async () => {
+  const a = await person();
+  const id = randomUUID();
+  await addEnquiry(id, { customerUid: a.uid, reference: newReference(), measurement: { method: "online", unit: "in", values: { bust: 33.25 }, note: null } });
+  assert.match((await call("GET", `/account/enquiries/${id}`, undefined, a)).text, /33\.25/);
+  for (const path of ["/account", "/custom-stitching"]) assert.ok(!(await call("GET", path, undefined, a)).text.includes("33.25"), path);
+  assert.equal((await db.collection("enquiries").doc(id).get()).get("measurement.values.bust"), 33.25);
+  for (const [method, path] of [["GET", "/account/measurements"], ["DELETE", "/api/account/measurements"]]) assert.ok([307, 308, 404].includes((await call(method, path, undefined, a)).status), path);
 });
 
 test("an account whose registration was cut off has to agree before its details are kept", async () => {

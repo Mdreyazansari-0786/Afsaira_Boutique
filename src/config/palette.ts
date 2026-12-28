@@ -5,10 +5,11 @@
  */
 export const palette = {
   wine: "#45121f",
-  ivory: "#fcf6f3",
-  gold: "#b89a65",
+  ivory: "#f7f3eb",
+  gold: "#b99a64",
+  champagne: "#d6bd91",
   rose: "#e6c8c3",
   blush: "#f3e1dc",
-  garnet: "#3a2126",
+  espresso: "#211916",
   white: "#ffffff",
 } as const;

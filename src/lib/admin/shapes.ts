@@ -1,10 +1,11 @@
 import { z } from "@/lib/zod";
 import { garments, type GarmentId } from "@/content/garments";
-import { occasions as galleryOccasions } from "@/content/gallery-occasions";
-import { measures, type MeasureId } from "@/lib/enquiry/measurements";
-import { units } from "@/lib/enquiry/options";
+import { filedUnder } from "@/content/categories";
+import { galleryCategoryIds } from "@/content/gallery-occasions";
 import { checkDate, todayInIndia } from "@/lib/enquiry/schema";
 import { deliveryMethods, paymentMethods, qualityChecks, reworkStages, stageIds, type OrderStage, type QualityCheck } from "@/lib/orders/stages";
+import { settingShapes } from "@/lib/settings";
+import { views, type View } from "@/lib/shop/product";
 import { areaIds, type Area } from "./areas";
 
 /** Everything staff can send. Forms send plain text; it is checked and converted here, on the server. */
@@ -36,27 +37,48 @@ const pastDay = z
   .refine((value) => !Number.isNaN(Date.parse(value)) && value >= "2020-01-01", "Choose a date.")
   .refine((value) => value <= todayInIndia(), "This day has not come yet.");
 
-const measuredValues = z.partialRecord(z.enum(Object.keys(measures) as [MeasureId]), z.string().max(8));
+const clockTime = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Choose a time.");
 
 const areaList = z.array(z.enum(areaIds as [Area])).max(areaIds.length).transform((list) => [...new Set(list)]);
 
 export const galleryDetails = z.strictObject({
   caption: text(90, 3, "Describe the picture in a few words."),
-  occasion: z.enum(galleryOccasions, "Choose one."),
-});
-export const productDetails = z.strictObject({
-  name: text(60, 3, "Give it a name."),
-  text: text(200, 5, "Describe it in a sentence."),
-  collection: z.enum(["women", "girls"], "Choose one."),
-  garment: z.enum(Object.keys(garments) as [GarmentId], "Choose one."),
-  price: z.union([z.literal("").transform(() => null), rupees(1)]),
+  occasion: z.enum(galleryCategoryIds, "Choose one."),
 });
 
+const slug = (value: string) => value.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40);
+const orNoPrice = z.union([z.literal("").transform(() => null), rupees(1)]);
+export const productDetails = z
+  .strictObject({
+    name: text(60, 3, "Give it a name."),
+    text: text(200, 5, "Describe it in a sentence."),
+    description: optionalText(2000), fabric: optionalText(500), care: optionalText(500),
+    categories: z.array(z.enum(filedUnder)).min(1, "Choose at least one.").max(filedUnder.length).transform((list) => [...new Set(list)]),
+    garment: z.enum(Object.keys(garments) as [GarmentId], "Choose one."),
+    price: orNoPrice, salePrice: orNoPrice,
+    sizes: z.array(text(20, 1).refine((size) => !size.includes("|"), "Leave out the | sign.")).max(15).transform((list) => [...new Set(list)]),
+    colours: z.array(z.strictObject({ name: text(30, 2, "Name the colour."), swatch: z.string().regex(/^#[0-9a-f]{6}$/i, "Choose a colour.") })).max(12),
+    featured: z.boolean(), isNew: z.boolean(),
+  })
+  .transform((value, ctx) => {
+    if (value.salePrice !== null && (value.price === null || value.salePrice >= value.price)) ctx.addIssue({ code: "custom", path: ["salePrice"], message: "A sale price has to be lower than the price." });
+    const colours = value.colours.map((colour) => ({ id: slug(colour.name) || "colour", ...colour }));
+    if (new Set(colours.map((c) => c.id)).size !== colours.length) ctx.addIssue({ code: "custom", path: ["colours"], message: "Two colours have the same name." });
+    if (colours.length && !value.sizes.length) ctx.addIssue({ code: "custom", path: ["sizes"], message: "Add at least one size, such as Free size." });
+    return { ...value, colours };
+  });
+
+const permission = z.literal(true, "Please confirm this first.");
+const pictureWords = { view: z.enum(Object.keys(views) as [View], "Choose one."), colour: optionalText(40), alt: optionalText(120) };
+/** The words that come with one uploaded picture. */
 export const showcaseUpload = z.discriminatedUnion("kind", [
-  z.strictObject({ kind: z.literal("gallery"), id: uuid, permission: z.literal(true, "Please confirm this first."), details: galleryDetails }),
-  z.strictObject({ kind: z.literal("products"), id: uuid, permission: z.literal(true, "Please confirm this first."), details: productDetails }),
+  z.strictObject({ kind: z.literal("gallery"), id: uuid, permission, details: galleryDetails }),
+  z.strictObject({ kind: z.literal("products"), id: uuid, permission, details: z.strictObject({ name: text(60, 3, "Give it a name."), text: text(200, 5, "Describe it in a sentence."), category: z.enum(filedUnder, "Choose one."), garment: z.enum(Object.keys(garments) as [GarmentId], "Choose one.") }) }),
+  z.strictObject({ kind: z.literal("picture"), id: uuid, permission, product: id, details: z.strictObject(pictureWords) }),
+  z.strictObject({ kind: z.literal("poster"), id: uuid, permission, details: z.strictObject({}) }),
 ]);
 
+const order = z.array(id).min(1).max(200).refine((list) => new Set(list).size === list.length, "The order holds something twice.");
 const kind = z.enum(["gallery", "products"]);
 
 export const actionShapes = {
@@ -65,22 +87,6 @@ export const actionShapes = {
   "enquiry.answer": z.strictObject({ enquiry: id, question: id, answer: text(1000, 1, "Write down what they said.") }),
   "enquiry.note": z.strictObject({ enquiry: id, note: optionalText(2000) }),
   "enquiry.no-whatsapp": z.strictObject({ enquiry: id }),
-  "enquiry.measure": z
-    .strictObject({ enquiry: id, unit: keys(units), values: measuredValues, note: optionalText(500) })
-    .transform((value, ctx) => {
-      const scale = value.unit === "cm" ? 2.54 : 1;
-      const values: Partial<Record<MeasureId, number>> = {};
-      for (const [key, typed] of Object.entries(value.values) as [MeasureId, string][]) {
-        if (!typed.trim()) continue;
-        const number = Number(typed.replace(",", "."));
-        const { min, max } = measures[key];
-        const [low, high] = [Math.floor(min * scale), Math.ceil(max * scale)];
-        if (!(number >= low && number <= high)) ctx.addIssue({ code: "custom", path: ["values", key], message: `We expect ${low} to ${high}.` });
-        else values[key] = Math.round(number * 100) / 100;
-      }
-      if (!Object.values(value.values).some((v) => v.trim())) ctx.addIssue({ code: "custom", path: ["form"], message: "Enter at least one measurement." });
-      return { ...value, values };
-    }),
   /** Kept exactly as typed. It is checked when it is sent. */
   "quotation.draft": z.strictObject({
     enquiry: id,
@@ -114,12 +120,8 @@ export const actionShapes = {
     advancePercent: z.union([z.literal("").transform(() => null), z.string().regex(/^(\d{1,2}|100)$/, "Enter 0 to 100.").transform(Number)]),
     validDays: z.string().regex(/^[1-9]\d?$/, "Enter 1 to 99 days.").transform(Number),
   }),
-  "appointment.confirm": z.strictObject({
-    appointment: id,
-    date: futureDay,
-    time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Choose a time."),
-    place: text(200, 3, "Say where to meet."),
-  }),
+  "appointment.confirm": z.strictObject({ appointment: id, date: futureDay, time: clockTime }),
+  "appointment.propose": z.strictObject({ appointment: id, date: futureDay, time: clockTime, note: optionalText(300) }),
   "appointment.finish": z.strictObject({ appointment: id, to: z.enum(["completed", "cancelled"]) }),
   "order.stage": z.strictObject({
     order: id,
@@ -178,6 +180,23 @@ export const actionShapes = {
   "message.drop": z.strictObject({ message: id }),
   "gallery.edit": z.strictObject({ item: id, details: galleryDetails }),
   "products.edit": z.strictObject({ item: id, details: productDetails }),
+  /** `seen` is the number on the screen. If a piece was sold in the meantime, nothing is overwritten. */
+  "products.stock": z.strictObject({ item: id, counts: z.record(z.string().max(64), z.strictObject({ seen: z.number().int().min(0), count: z.coerce.number<string | number>("Enter a number.").int("Enter a whole number.").min(0, "Enter 0 or more.").max(9999, "Enter at most 9999.") })) }),
+  "picture.edit": z.strictObject({ item: id, picture: id, ...pictureWords }),
+  "picture.order": z.strictObject({ item: id, order }),
+  "picture.remove": z.strictObject({ item: id, picture: id }),
+  "showcase.order": z.strictObject({ kind, order }),
+  "homepage.film": z.strictObject({ shape: z.enum(["wide", "tall"]), publicId: z.string().regex(/^afsaira\/film\/[\w-]{1,64}$/).nullable() }),
+  "homepage.poster-off": z.strictObject({}),
+  "settings.homepage": settingShapes.homepage.omit({ film: true, filmTall: true, poster: true }),
+  "settings.gallery": settingShapes.gallery,
+  "settings.booking": settingShapes.booking,
+  "settings.areas": settingShapes.areas,
+  "settings.store": settingShapes.store,
+  "settings.shop": settingShapes.shop,
+  "settings.notifications": settingShapes.notifications,
+  "question.remove": z.strictObject({ question: id }),
+  "question.done": z.strictObject({ question: id, done: z.boolean() }),
   "showcase.publish": z.strictObject({ kind, item: id, published: z.boolean() }),
   "showcase.first": z.strictObject({ kind, item: id }),
   "showcase.remove": z.strictObject({ kind, item: id }),

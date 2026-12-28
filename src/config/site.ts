@@ -9,7 +9,7 @@ export const site = {
   fullName: "AFSAIRA Boutique & Fashion Designer",
   tagline: "Dress, Style, Shine",
   description:
-    "Made-to-measure ethnic, festive and bridal wear for women and girls. Custom stitching with your fabric or ours.",
+    "Designer kurtis, suits, lehengas, festive and bridal wear for women and girls. Ready to wear, or stitched for you by appointment.",
   url: process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
   people: [
     { name: "Naseem Ansari", role: "Designer" },

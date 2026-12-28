@@ -8,7 +8,7 @@ import { database } from "./services";
  * on a paid plan, so we do it: with the scheduled job, and after an enquiry or a
  * sign-in. Uploads are not in this list, because their picture has to go first.
  */
-const shortLived = ["rateLimits", "messages", "uploadPermits", "enquiryKeys", "webhookEvents"];
+const shortLived = ["rateLimits", "messages", "uploadPermits", "enquiryKeys", "webhookEvents", "slots"];
 
 /** Deletes up to `limit` expired records of each kind. Returns how many. */
 export async function clearExpired(limit = 200) {

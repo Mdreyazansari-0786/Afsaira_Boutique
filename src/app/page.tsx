@@ -1,39 +1,47 @@
 import type { Metadata } from "next";
+import { Banner } from "@/components/home/banner";
 import { Bespoke } from "@/components/home/bespoke";
+import { Bridal } from "@/components/home/bridal";
 import { Craft } from "@/components/home/craft";
+import { Featured } from "@/components/home/featured";
 import { Gallery } from "@/components/home/gallery";
 import { Hero } from "@/components/home/hero";
-import { Signature } from "@/components/home/signature";
+import { Runway } from "@/components/home/runway";
 import { Testimonials } from "@/components/home/testimonials";
 import { StructuredData } from "@/components/ui/structured-data";
 import { site } from "@/config/site";
+import { readSettings } from "@/lib/server/site-settings";
+import type { SectionId } from "@/lib/settings";
 
 export const metadata: Metadata = { alternates: { canonical: "/" } };
 
-/** Rebuilt when staff change the gallery, and once a day in any case. */
+/** Rebuilt when staff change something that stands here, and once a day in any case. */
 export const revalidate = 86400;
 
-const { phone, email, address } = site.contact;
-/** For search engines. Details that are not filled in yet are left out. */
-const about = {
-  "@graph": [
-    {
-      "@type": "Organization", "@id": `${site.url}/#afsaira`, name: site.fullName, alternateName: site.name, description: site.description, slogan: site.tagline,
-      url: site.url, logo: `${site.url}/apple-icon.png`, telephone: phone ?? undefined, email: email ?? undefined, address: address ?? undefined, sameAs: site.social.instagram ?? undefined,
-    },
-    { "@type": "WebSite", "@id": `${site.url}/#website`, name: site.name, url: site.url, inLanguage: "en-IN", publisher: { "@id": `${site.url}/#afsaira` } },
-  ],
-};
+/** Staff choose their order, and which of them are shown, under /admin/homepage. */
+const sections: Record<SectionId, React.ComponentType> = { categories: Runway, featured: Featured, bridal: Bridal, craft: Craft, bespoke: Bespoke, gallery: Gallery, testimonials: Testimonials };
 
-export default function HomePage() {
+export default async function HomePage() {
+  const [words, { phone, email, address, instagram }] = await Promise.all([readSettings("homepage"), readSettings("store")]);
+  /** For search engines. Details that are not filled in yet are left out. */
+  const about = {
+    "@graph": [
+      {
+        // A shop people can visit only once the address is known
+        "@type": address ? "ClothingStore" : "Organization", "@id": `${site.url}/#afsaira`, name: site.fullName, alternateName: site.name, description: site.description, slogan: site.tagline,
+        url: site.url, logo: `${site.url}/apple-icon.png`, telephone: phone ?? undefined, email: email ?? undefined, address: address ?? undefined, sameAs: instagram ?? undefined,
+      },
+      { "@type": "WebSite", "@id": `${site.url}/#website`, name: site.name, url: site.url, inLanguage: "en-IN", publisher: { "@id": `${site.url}/#afsaira` } },
+    ],
+  };
   return (
     <>
-      <Hero />
-      <Signature />
-      <Craft />
-      <Bespoke />
-      <Gallery />
-      <Testimonials />
+      <Hero words={words} />
+      <Banner {...words.banner} />
+      {words.sections.filter(({ on }) => on).map(({ id }) => {
+        const Part = sections[id];
+        return <Part key={id} />;
+      })}
       <StructuredData data={about} />
     </>
   );

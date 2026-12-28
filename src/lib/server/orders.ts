@@ -2,17 +2,19 @@ import "server-only";
 import { FieldValue, Timestamp, type DocumentSnapshot, type Transaction } from "firebase-admin/firestore";
 import { privacy, terms } from "@/content/policies";
 import { measures, type MeasureId } from "@/lib/enquiry/measurements";
+import { clock, visitTypes } from "@/lib/booking/slots";
 import { dayTimes, fabrics, fits, garmentLabel, methods, occasions, regions, units, wearers } from "@/lib/enquiry/options";
-import { todayInIndia, type Enquiry } from "@/lib/enquiry/schema";
+import { todayInIndia, type StoredEnquiry } from "@/lib/enquiry/schema";
 import { quotationShape, type Address, type Answer, type Quotation, type Reply } from "@/lib/orders/schema";
 import {
-  appointmentPurposes, appointmentStatuses, deliveryMethods, enquiryStatus, enquiryStatuses, isStage, orderState, orderWords, stageIds,
+  deliveryMethods, enquiryStatus, enquiryStatuses, isStage, orderState, orderWords, shopStageIds, stageIds,
   type EnquiryStatus, type OrderStage, type OrderState,
 } from "@/lib/orders/stages";
 import { parcelStatuses, trackingPage } from "@/lib/orders/parcels";
 import { record, theCustomer } from "./activity";
+import { appointments, readVisit } from "./bookings";
 import { measurementRecords } from "./measurements";
-import { aboutEnquiry, aboutVisit, queue } from "./messages/queue";
+import { aboutEnquiry, queue } from "./messages/queue";
 import { moneyFor } from "./receipts";
 import { pictures as cloudinary, database } from "./services";
 import type { Customer } from "./session";
@@ -25,7 +27,6 @@ import type { Customer } from "./session";
 
 const enquiries = () => database().collection("enquiries");
 const orders = () => database().collection("orders");
-const appointments = () => database().collection("appointments");
 
 export const when = (value: unknown) => (value instanceof Timestamp ? value.toDate().toISOString() : null);
 export const label = (options: object, id: unknown) => {
@@ -91,38 +92,42 @@ export type EnquirySummary = Awaited<ReturnType<typeof listEnquiries>>[number];
 
 /** The customer's own answers, in words. */
 export function describe(doc: DocumentSnapshot): [string, string][] {
-  const e = doc.data() as Enquiry;
+  const e = doc.data() as StoredEnquiry;
   const m = e.measurement;
+  const d = e.delivery;
   const rows: [string, string | null | undefined][] = [
     ["For", label(wearers, e.garment.wearer)],
-    ["Fabric", label(fabrics, e.fabric.source)],
-    ["About the fabric", e.fabric.note],
-    ["Occasion", e.occasion.other || label(occasions, e.occasion.type)],
+    ["Appointment", e.visit && `${visitTypes[e.visit.type].label}, ${formatDay(e.visit.date)} at ${clock(e.visit.time)}`],
+    ["Design chosen", e.design.idea?.caption],
+    // Only on enquiries from the earlier, longer form
+    ["Fabric", label(fabrics, e.fabric?.source)],
+    ["About the fabric", e.fabric?.note],
+    ["Occasion", e.occasion?.other || label(occasions, e.occasion?.type)],
     ["Fit", label(fits, e.design.fit)],
     ["Your design", e.design.notes],
-    ["Measuring", label(methods, m.method)],
-    ...(m.method === "appointment"
+    ["Measuring", label(methods, m?.method)],
+    ...(m?.method === "appointment"
       ? ([
           ["Day asked for", m.preferredDate && `${formatDay(m.preferredDate)}, ${label(dayTimes, m.preferredTime).toLowerCase()}`],
           ["Your location", m.where],
           ["Whom to call", m.contact && `${m.contact.name}, ${m.contact.phone}`],
         ] as [string, string | undefined][])
       : []),
-    ...((Object.entries(m.values ?? {}) as [MeasureId, number][]).map(([id, value]) => [measures[id]?.label ?? id, `${value} ${label(units, m.unit).toLowerCase()}`] as [string, string])),
-    ["About the measurements", m.note],
-    ["Deliver to", [e.delivery.line1, e.delivery.line2, e.delivery.city, e.delivery.state, e.delivery.pincode].filter(Boolean).join(", ")],
-    ["Delivery area", label(regions, e.delivery.region)],
-    ["Needed by", e.delivery.neededBy && formatDay(e.delivery.neededBy)],
-    ["Budget", e.delivery.budgetInRupees ? formatRupees(e.delivery.budgetInRupees) : null],
-    ["Your instructions", e.instructions],
+    ...((Object.entries(m?.values ?? {}) as [MeasureId, number][]).map(([id, value]) => [measures[id]?.label ?? id, `${value} ${label(units, m?.unit).toLowerCase()}`] as [string, string])),
+    ["About the measurements", m?.note],
+    ["Address", d && [d.line1, d.line2, d.city, d.state, d.pincode].filter(Boolean).join(", ")],
+    ["Area", d && (label(regions, d.region) || d.region)],
+    ["Needed by", d?.neededBy && formatDay(d.neededBy)],
+    ["Budget", d?.budgetInRupees ? formatRupees(d.budgetInRupees) : null],
+    [e.visit ? "Your notes" : "Your instructions", e.instructions],
   ];
   return rows.filter((row): row is [string, string] => Boolean(row[1]));
 }
 
 function deliverTo(doc: DocumentSnapshot) {
-  const { customer, delivery: d } = doc.data() as Enquiry;
-  // Enquiries sent before the form asked for a full address have only the city
-  return { name: customer.name, phone: customer.phone, line1: d.line1 ?? "", line2: d.line2 ?? "", city: d.city, state: d.state ?? "", pincode: d.pincode ?? "" };
+  const { customer, delivery: d } = doc.data() as StoredEnquiry;
+  // Someone who came to the store has not given an address yet
+  return { name: customer.name, phone: customer.phone, line1: d?.line1 ?? "", line2: d?.line2 ?? "", city: d?.city ?? "", state: d?.state ?? "", pincode: d?.pincode ?? "" };
 }
 
 export const formatRupees = (amount: number) =>
@@ -140,15 +145,25 @@ export function readQuotation(doc: DocumentSnapshot) {
 }
 export const isExpired = (quotation: Quotation) => quotation.validUntil < todayInIndia();
 
+/** An order for finished pieces rather than a stitched outfit. */
+export const isShop = (order: DocumentSnapshot) => order.get("kind") === "shop";
+
 export function orderProgress(order: DocumentSnapshot) {
   const stage = orderState(order.get("stage"));
+  const shop = isShop(order);
   const history = ((order.get("history") as { stage?: unknown; at?: unknown }[] | undefined) ?? []).map((h) => [h.stage, when(h.at)] as const);
   const at = new Map(history);
   const reached = isStage(stage) ? stageIds.indexOf(stage) : -1;
   return {
     stage,
-    expectedBy: order.get("expectedBy") as string,
-    steps: stageIds.map((id, i) => ({ id, done: i <= reached, at: i <= reached ? (at.get(id) ?? null) : null })),
+    shop,
+    ...orderWords(stage, shop),
+    /** A date only once staff have given one. */
+    expectedBy: (order.get("expectedBy") as string | null | undefined) ?? null,
+    steps: (shop ? shopStageIds : stageIds).map((id) => {
+      const done = stageIds.indexOf(id) <= reached;
+      return { id: id as OrderStage, label: orderWords(id, shop).label, done, at: done ? (at.get(id) ?? null) : null };
+    }),
   };
 }
 /** The history to keep when an order moves to a stage: earlier steps stay, later ones go. */
@@ -168,15 +183,17 @@ export const owesBalance = (order: DocumentSnapshot) =>
 export function dueNow(order: DocumentSnapshot) {
   const stage = orderState(order.get("stage"));
   if (stage === "cancelled") return null;
+  // Cash at the door is counted when it arrives
+  if (order.get("payBy") === "cod") return null;
   const paid = (order.get("paid") as number | undefined) ?? 0;
   const advance = stage === "awaiting-advance";
   // Whole rupees, rounded up, because a refund can leave some paise over
   const amount = Math.ceil(((order.get(advance ? "advance" : "total") as number) ?? 0) - paid);
-  return amount > 0 ? { amount, part: advance ? ("advance" as const) : ("balance" as const) } : null;
+  return amount > 0 ? { amount, part: isShop(order) ? ("order" as const) : advance ? ("advance" as const) : ("balance" as const) } : null;
 }
 
 /** A booked parcel once the courier has it. Trouble is told in general words here; staff see the courier's own. */
-function parcelFor(order: DocumentSnapshot) {
+export function parcelFor(order: DocumentSnapshot) {
   const parcel = order.get("parcel") as { state?: string; awb?: string; status?: number } | undefined;
   const meaning = parcel?.status ? parcelStatuses[parcel.status] : undefined;
   if (parcel?.state !== "booked" || !parcel.awb || !meaning?.moves) return null;
@@ -211,11 +228,7 @@ export async function getEnquiry(uid: string, id: string) {
     id,
     reference: doc.get("reference") as string,
     garment: garmentName(doc),
-    choices: {
-      garment: doc.get("garment.type") as string,
-      fabric: doc.get("fabric.source") as string,
-      occasion: doc.get("occasion.type") as string,
-    },
+    garmentType: doc.get("garment.type") as string,
     sentAt: when(doc.get("createdAt")),
     state: stateOf(status, order),
     whatsapp: doc.get("consent.whatsapp") === true,
@@ -327,7 +340,7 @@ export async function answerQuotation(customer: Customer, answer: Answer): Promi
   });
 }
 
-async function findByReference(reference: string, phone: string) {
+export async function findByReference(reference: string, phone: string) {
   const found = await enquiries().where("reference", "==", reference).limit(1).get();
   const doc = found.docs[0];
   return doc?.get("customer.phone") === phone ? doc : null;
@@ -355,8 +368,8 @@ export async function claimEnquiry(uid: string, reference: string, phone: string
 /** Progress for anyone holding the reference and the mobile number. No names, prices or addresses. */
 export async function trackOrder(reference: string, phone: string) {
   const doc = await findByReference(reference, phone);
-  if (!doc) return null;
-  const order = await orders().doc(doc.id).get();
+  if (!doc) return trackShopOrder(reference, phone);
+  const [order, visit] = await database().getAll(orders().doc(doc.id), appointments().doc(doc.id));
   const status = enquiryStatus(doc.get("status"));
   const { label, text, needsAnswer } = stateOf(status, order);
   return {
@@ -367,82 +380,37 @@ export async function trackOrder(reference: string, phone: string) {
     text,
     /** What to sign in for. The question itself may be personal, so it is not shown here. */
     needsAnswer: needsAnswer ? (status === "needs-info" ? ("question" as const) : ("quotation" as const)) : null,
-    order: order.exists ? orderProgress(order) : null,
+    order: order?.exists ? orderProgress(order) : null,
+    /** An open appointment. Whoever holds the reference and the number may answer it. */
+    visit: visit?.exists ? visitForTracking(visit) : null,
   };
 }
+
+/** Without the address of a home visit: it is theirs, but this page asks for no password. */
+function visitForTracking(doc: DocumentSnapshot) {
+  const { id, type, kind, status, label: state, open, asked, confirmed, proposed, where } = readVisit(doc);
+  const shown = confirmed && { ...confirmed, place: where && confirmed.place === where ? "Your address" : confirmed.place };
+  return open ? { id, type, kind, status, label: state, open, asked, confirmed: shown, proposed } : null;
+}
+
+async function trackShopOrder(reference: string, phone: string) {
+  const found = await orders().where("reference", "==", reference).limit(1).get();
+  const doc = found.docs[0];
+  if (!doc || !isShop(doc) || doc.get("contact.phone") !== phone) return null;
+  const progress = orderProgress(doc);
+  return { reference, garment: "Your order", garmentType: doc.get("garment.type") as string, label: progress.label, text: progress.text, needsAnswer: null, order: progress, visit: null };
+}
 export type Tracking = NonNullable<Awaited<ReturnType<typeof trackOrder>>>;
-
-export async function listAppointments(uid: string) {
-  const found = await appointments().where("customerUid", "==", uid).limit(100).get();
-  return found.docs
-    .map((doc) => {
-      const status = doc.get("status") as keyof typeof appointmentStatuses;
-      const confirmed = doc.get("confirmed") as { date?: string; time?: string; place?: string } | null;
-      return {
-        id: doc.id,
-        purpose: label(appointmentPurposes, doc.get("purpose")),
-        reference: (doc.get("reference") as string | undefined) ?? null,
-        date: confirmed?.date ?? (doc.get("preferredDate") as string),
-        time: confirmed?.time ?? label(dayTimes, doc.get("preferredTime")),
-        place: confirmed?.place ?? null,
-        note: (doc.get("note") as string | null) ?? null,
-        status: label(appointmentStatuses, status),
-        confirmed: status === "confirmed",
-        canCancel: status === "requested" || status === "confirmed",
-      };
-    })
-    .sort((a, b) => Number(b.canCancel) - Number(a.canCancel) || a.date.localeCompare(b.date));
-}
-export type AppointmentView = Awaited<ReturnType<typeof listAppointments>>[number];
-
-const MAX_OPEN_REQUESTS = 3;
-
-/** Saves a request. It is not a booking until staff confirm it. */
-export async function requestAppointment(
-  customer: Customer,
-  request: { purpose: string; date: string; time: string; where: string; phone: string; note: string },
-) {
-  return database().runTransaction(async (t) => {
-    const open = await t.get(appointments().where("customerUid", "==", customer.uid));
-    if (open.docs.filter((doc) => doc.get("status") === "requested").length >= MAX_OPEN_REQUESTS) return false;
-    const visit = appointments().doc();
-    queue(t, "staff-visit", { kind: "visit", id: visit.id, reference: null, garment: "", uid: customer.uid, email: null, whatsapp: false }, { purpose: label(appointmentPurposes, request.purpose), date: formatDay(request.date) });
-    t.create(visit, {
-      customerUid: customer.uid,
-      enquiryId: null,
-      reference: null,
-      customer: { name: customer.name, phone: request.phone },
-      purpose: request.purpose,
-      preferredDate: request.date,
-      preferredTime: request.time,
-      where: request.where || null,
-      note: request.note || null,
-      status: "requested",
-      confirmed: null,
-      createdAt: FieldValue.serverTimestamp(),
-      updatedAt: FieldValue.serverTimestamp(),
-    });
-    return true;
-  });
-}
-
-export async function cancelAppointment(uid: string, id: string) {
-  const ref = appointments().doc(id);
-  return database().runTransaction(async (t) => {
-    const doc = await t.get(ref);
-    if (!doc.exists || doc.get("customerUid") !== uid) return false;
-    if (doc.get("status") === "cancelled") return true;
-    if (doc.get("status") !== "requested" && doc.get("status") !== "confirmed") return false;
-    t.update(ref, { status: "cancelled", cancelledBy: "customer", updatedAt: FieldValue.serverTimestamp() });
-    queue(t, "staff-visit-off", aboutVisit(doc), { date: formatDay((doc.get("confirmed.date") as string | undefined) ?? (doc.get("preferredDate") as string)) });
-    return true;
-  });
-}
 
 /** Turns WhatsApp updates on or off. The enquiry holds the choice; the order keeps a copy. */
 export async function setWhatsApp(id: string, on: boolean, mayChange: (enquiry: DocumentSnapshot, t: Transaction) => boolean) {
   return database().runTransaction(async (t) => {
     const [enquiry, order] = await t.getAll(enquiries().doc(id), orders().doc(id));
+    if (order?.exists && isShop(order)) {
+      if (!mayChange(order, t)) return false;
+      t.update(order.ref, { whatsapp: on });
+      return true;
+    }
     if (!enquiry?.exists || !mayChange(enquiry, t)) return false;
     t.update(enquiry.ref, { "consent.whatsapp": on, "consent.whatsappChangedAt": FieldValue.serverTimestamp() });
     if (order?.exists) t.update(order.ref, { whatsapp: on });

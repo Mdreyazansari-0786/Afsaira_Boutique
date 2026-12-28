@@ -26,10 +26,12 @@ const early: Record<EnquiryStatus, Step | null> = {
 export const enquiryStep = (status: EnquiryStatus) => early[status];
 
 /** `owes` is true while the balance still has to be paid before the outfit may leave. */
-export function orderStep(stage: OrderState, owes: boolean): Step | null {
+export function orderStep(stage: OrderState, owes: boolean, shop = false): Step | null {
   if (stage === "cancelled") return null;
   if (stage === "awaiting-advance") return "advance";
   if (stage === "quality-check") return "quality";
+  // Finished pieces only have to be packed and sent
+  if (shop && stage === "confirmed") return "dispatch";
   if (stage === "ready") return owes ? "balance" : "dispatch";
   if (stage === "dispatched") return "way";
   return stage === "delivered" ? "delivered" : "production";
