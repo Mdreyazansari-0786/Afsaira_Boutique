@@ -6,6 +6,7 @@ import { enquiryStep, orderStep } from "@/lib/admin/workflow";
 import { measurementsOf, measures, type MeasureValues } from "@/lib/enquiry/measurements";
 import { dayTimes, type Unit } from "@/lib/enquiry/options";
 import { indianMobile, todayInIndia } from "@/lib/enquiry/schema";
+import { referenceCode } from "@/lib/orders/schema";
 import { appointmentPurposes, appointmentStatuses, enquiryStatus, enquiryStatuses, orderState, type EnquiryStatus } from "@/lib/orders/stages";
 import { activityAbout, record } from "../activity";
 import { addMeasurementRecord, inWords, listMeasurements, measurementHistory, readMeasurement, measurementRecords } from "../measurements";
@@ -85,7 +86,7 @@ export async function listEnquiriesForStaff(view: EnquiryViewName, after?: strin
 /** By reference or mobile number, typed in any common way. */
 export async function searchEnquiries(typed: string) {
   const phone = indianMobile(typed);
-  const code = typed.toUpperCase().replace(/[^A-Z0-9]/g, "").replace(/^AF/, "");
+  const code = referenceCode(typed);
   const query = phone
     ? enquiries().where("customer.phone", "==", `+91${phone}`)
     : /^[2-9A-Z]{7}$/.test(code) ? enquiries().where("reference", "==", `AF-${code}`) : null;

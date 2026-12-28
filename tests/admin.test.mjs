@@ -527,6 +527,13 @@ test("lists and searches find records, and customer pages keep numbers out of ad
   for (const q of [reference, reference.slice(3).toLowerCase(), phone.slice(3), phone]) {
     assert.ok((await page(owner, `/admin/enquiries?q=${encodeURIComponent(q)}`)).text.includes(id), q);
   }
+  // A reference may itself begin with AF, and is found with and without the AF in front
+  const twice = `AF-AF${reference.slice(5)}`;
+  await db.doc(`enquiries/${id}`).update({ reference: twice });
+  for (const q of [twice, twice.slice(3).toLowerCase(), twice.replace("-", " ")]) {
+    assert.ok((await page(owner, `/admin/enquiries?q=${encodeURIComponent(q)}`)).text.includes(id), q);
+    assert.equal((await call("POST", "/api/track", { reference: q, phone })).status, 200, q);
+  }
   assert.ok((await page(owner, "/admin/enquiries?q=nothing&view=__proto__&after=../x")).text.includes("Nothing found"));
   const guests = (await page(owner, "/admin/customers?view=guests")).text;
   assert.ok(guests.includes(`/admin/customers/guest-${id}`) && !guests.includes(`customers/${phone}`));

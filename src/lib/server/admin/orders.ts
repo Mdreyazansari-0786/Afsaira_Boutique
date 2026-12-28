@@ -4,7 +4,7 @@ import type { ActionData } from "@/lib/admin/shapes";
 import { orderStep } from "@/lib/admin/workflow";
 import { garmentLabel } from "@/lib/enquiry/options";
 import { indianMobile, todayInIndia } from "@/lib/enquiry/schema";
-import type { Address } from "@/lib/orders/schema";
+import { referenceCode, type Address } from "@/lib/orders/schema";
 import { isStage, orderState, orderWords, paymentMethods, deliveryMethods, reworkStages, type OrderState, type QualityCheck } from "@/lib/orders/stages";
 import { activityAbout, record } from "../activity";
 import { tellPaid, tellFinished } from "../messages/orders";
@@ -65,7 +65,7 @@ export async function listOrders(view: OrderViewName, after?: string) {
 
 export async function searchOrders(typed: string) {
   const phone = indianMobile(typed);
-  const code = typed.toUpperCase().replace(/[^A-Z0-9]/g, "").replace(/^AF/, "");
+  const code = referenceCode(typed);
   const query = phone
     ? orders().where("contact.phone", "==", `+91${phone}`)
     : /^[2-9A-Z]{7}$/.test(code) ? orders().where("reference", "==", `AF-${code}`) : null;

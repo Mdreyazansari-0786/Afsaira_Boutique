@@ -83,11 +83,17 @@ export const profileShape = z.strictObject({
   agreed: z.literal(true).optional(),
 });
 
+/**
+ * The seven characters of a reference, typed in any common way. "AF" in front is
+ * dropped only when seven more follow, because the seven can begin with AF too.
+ */
+export const referenceCode = (typed: string) => typed.toUpperCase().replace(/[^A-Z0-9]/g, "").replace(/^AF(?=.{7}$)/, "");
+
 export const lookupShape = z.strictObject({
   reference: z
     .string()
     .max(20)
-    .transform((value) => value.toUpperCase().replace(/[^A-Z0-9]/g, "").replace(/^AF/, ""))
+    .transform(referenceCode)
     .pipe(z.string().regex(/^[2-9A-Z]{7}$/, "A reference looks like AF-2K7MNPQ."))
     .transform((value) => `AF-${value}`),
   phone: mobile,
