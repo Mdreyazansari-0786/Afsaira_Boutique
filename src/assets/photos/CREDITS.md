@@ -12,7 +12,6 @@ Free stock photographs, used as samples. None show AFSAIRA's work.
 | blouse-green.webp | https://www.pexels.com/photo/38995453/ |
 | border-red.webp | https://www.pexels.com/photo/37975932/ |
 | bride-window.webp | https://www.pexels.com/photo/13661845/ |
-| campaign-dupatta.webp | https://www.pexels.com/photo/39299424/ (cropped, with the background below the hem removed) |
 | cutting.webp | https://www.pexels.com/photo/7776115/ |
 | dress-form.webp | https://www.pexels.com/photo/2974113/ |
 | dupatta-burgundy.webp | https://www.pexels.com/photo/39299424/ |

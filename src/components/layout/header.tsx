@@ -53,9 +53,7 @@ export function Header() {
       data-nameless={(opening && pathname === "/") || undefined}
       className={`group/header fixed inset-x-0 top-0 z-40 transition-colors duration-(--state) ${overDark ? "on-photo" : ""}`}
     >
-      {/* The moving cloth passes below this. 99.5%, not solid: Chromium crops a WebGL
-          canvas wrongly when a fully opaque fixed element covers part of it. */}
-      <div className={`bg-page/[99.5%] absolute inset-0 border-b border-transparent transition-[background-color,border-color,opacity] duration-250 ease-out group-data-scrolled/header:border-line ${opening && !scrolled ? "opacity-0" : ""}`} />
+      <div className={`bg-page absolute inset-0 border-b border-transparent transition-[background-color,border-color,opacity] duration-250 ease-out group-data-scrolled/header:border-line ${opening && !scrolled ? "opacity-0" : ""}`} />
       <div className="wrap relative flex h-18 items-center justify-between gap-2 sm:gap-6">
         <Wordmark />
 

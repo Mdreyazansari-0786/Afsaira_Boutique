@@ -1,8 +1,9 @@
 "use client";
 
-import { LazyMotion, m, useReducedMotion } from "motion/react";
+import { LazyMotion, m } from "motion/react";
 import Image, { type StaticImageData } from "next/image";
 import { useEffect, useRef, useState } from "react";
+import { useCalm } from "@/lib/calm";
 
 const features = () => import("@/lib/motion-features").then((file) => file.default);
 const EASE = [0.77, 0, 0.175, 1] as const;
@@ -17,7 +18,7 @@ type Step = { title: string; text: string; photo: { image: StaticImageData; alt:
 export function Journey({ steps }: { steps: Step[] }) {
   const list = useRef<HTMLOListElement>(null);
   const [active, setActive] = useState(0);
-  const still = useReducedMotion();
+  const calm = useCalm();
 
   useEffect(() => {
     const observer = new IntersectionObserver(
@@ -36,8 +37,8 @@ export function Journey({ steps }: { steps: Step[] }) {
             {steps.map(({ title, photo }, i) => (
               <m.div
                 key={title} aria-hidden={i !== active} className="absolute inset-0" initial={false}
-                animate={still ? { opacity: i <= active ? 1 : 0 } : { clipPath: `inset(${i <= active ? 0 : 100}% 0% 0% 0%)` }}
-                transition={{ duration: still ? 0.2 : 0.9, ease: EASE }}
+                animate={{ clipPath: `inset(${i <= active ? 0 : 100}% 0% 0% 0%)` }}
+                transition={{ duration: calm ? 0 : 0.9, ease: EASE }}
               >
                 <Image src={photo.image} alt={photo.alt} fill sizes="(min-width: 64rem) 46vw, 1px" className="object-cover" style={{ objectPosition: photo.position }} />
               </m.div>

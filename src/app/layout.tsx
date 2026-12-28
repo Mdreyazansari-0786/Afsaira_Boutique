@@ -38,7 +38,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         <script dangerouslySetInnerHTML={{ __html: headScript }} />
       </head>
-      <body>
+      {/* Browser extensions add attributes of their own here before React starts */}
+      <body suppressHydrationWarning>
         <a
           href="#main"
           className="bg-accent text-on-accent fixed top-3 left-3 z-50 -translate-y-24 px-5 py-3 focus:translate-y-0"

@@ -66,8 +66,6 @@
   /* Light passing over the emblem, and over a photograph */
   --gleam: rgb(255 246 214 / 0.85);
   --sheen: rgb(255 246 224 / 0.26);
-  /* The deepest fold of the campaign cloth */
-  --fold: #34081a;
   /* How strongly the silk photograph shows through its band */
   --weave: 0.5;
 

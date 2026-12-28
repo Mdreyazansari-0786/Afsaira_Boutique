@@ -25,7 +25,7 @@ The website's own code passed its checks. What is missing lies mostly outside th
 | Security | A visitor with an IPv6 connection could get around the limits on enquiries and tracking by changing address | The whole home network counts as one visitor |
 | Security | A very large request was read in full before being refused | Reading stops at the limit |
 | Security | Other websites' windows were not kept apart from ours | A header separates them |
-| 3D | On a device without a graphics card the moving cloth froze the page for many seconds | Such a device gets the still photograph |
+| 3D | On a device without a graphics card the moving cloth froze the page for many seconds | Such a device got the still photograph. The moving cloth has since been taken off the homepage |
 | Speed | The main picture of several pages loaded late. The About page sent phones a picture 3840 pixels wide | Loaded first, and in a fitting size |
 | Speed | The phone menu brought an animation library to every page, and hidden logo pictures loaded everywhere | The menu needs no library. The logo opening loads only when it plays |
 | Accessibility | Some homepage words were too faint while they faded in | Readable from the start |

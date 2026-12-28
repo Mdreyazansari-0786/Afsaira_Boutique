@@ -1,11 +1,11 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { onCalmChange, prefersCalm } from "./calm";
 
 /** What the visitor chose with a pause or play button. Null until they press one. */
 let choice: boolean | null = null;
 const listeners = new Set<() => void>();
-const CALM = "(prefers-reduced-motion: reduce)";
 
 type NavigatorHints = Navigator & { connection?: { saveData?: boolean; effectiveType?: string } };
 
@@ -13,16 +13,15 @@ type NavigatorHints = Navigator & { connection?: { saveData?: boolean; effective
 function current() {
   if (choice !== null) return choice;
   const { connection } = navigator as NavigatorHints;
-  return !window.matchMedia(CALM).matches && !connection?.saveData && !/2g/.test(connection?.effectiveType ?? "");
+  return !prefersCalm() && !connection?.saveData && !/2g/.test(connection?.effectiveType ?? "");
 }
 
 function subscribe(onChange: () => void) {
-  const calm = window.matchMedia(CALM);
   listeners.add(onChange);
-  calm.addEventListener("change", onChange);
+  const stop = onCalmChange(onChange);
   return () => {
     listeners.delete(onChange);
-    calm.removeEventListener("change", onChange);
+    stop();
   };
 }
 

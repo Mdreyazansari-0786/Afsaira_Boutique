@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { Bespoke } from "@/components/home/bespoke";
 import { Craft } from "@/components/home/craft";
-import { Finale } from "@/components/home/finale";
 import { Gallery } from "@/components/home/gallery";
 import { Hero } from "@/components/home/hero";
 import { Signature } from "@/components/home/signature";
@@ -35,7 +34,6 @@ export default function HomePage() {
       <Bespoke />
       <Gallery />
       <Testimonials />
-      <Finale />
       <StructuredData data={about} />
     </>
   );

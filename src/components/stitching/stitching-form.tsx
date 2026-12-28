@@ -1,8 +1,9 @@
 "use client";
 
-import { AnimatePresence, LazyMotion, domAnimation, m, useReducedMotion } from "motion/react";
+import { AnimatePresence, LazyMotion, domAnimation, m } from "motion/react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { useCalm } from "@/lib/calm";
 import { Notice } from "@/components/ui/notice";
 import { Button } from "@/components/ui/button";
 import { TextButton, TextLink } from "@/components/ui/text-link";
@@ -33,7 +34,7 @@ type Known = Pick<Draft, "name" | "phone" | "email" | "line1" | "line2" | "city"
 
 export function StitchingForm({ open, accounts, updates, customer, saved, garment, girl }: { open: boolean; accounts: boolean; updates: boolean; customer: Known | null; saved: SavedForForm[]; garment?: GarmentChoice; girl?: boolean }) {
   const { draft, pictures, step, reached } = useDraft();
-  const reduced = useReducedMotion();
+  const reduced = useCalm();
   const [direction, setDirection] = useState<1 | -1>(1);
   const [errors, setErrors] = useState<Errors>({});
   const [sending, setSending] = useState(false);

@@ -6,7 +6,6 @@ import heroTall from "@/assets/film/hero-tall.webp";
 import heroWide from "@/assets/film/hero-wide.webp";
 import stitching from "@/assets/film/stitching.webp";
 import brideVeil from "@/assets/photos/bride-veil.webp";
-import campaignDupatta from "@/assets/photos/campaign-dupatta.webp";
 import dressForm from "@/assets/photos/dress-form.webp";
 import threadwork from "@/assets/photos/embroidery.webp";
 import kurtiCourtyard from "@/assets/photos/kurti-courtyard.webp";
@@ -142,30 +141,6 @@ export const testimonials = {
   quotes: [] as Quote[],
   placeholder:
     "Reviews will appear here once customers have worn their outfits and agreed to share their words.",
-};
-
-/** The closing picture, just above the foot of the page. */
-export const finale = {
-  lines: ["Crafted", "Around You."],
-  text: "Personalized fashion, thoughtfully designed and beautifully tailored.",
-  primary: { label: "Book Your Custom Stitching", href: "/custom-stitching" },
-  secondary: { label: "Discover AFSAIRA", href: "/about" },
-  /**
-   * The campaign photograph: a sample, cut out below its embroidered hem.
-   * `cloth` says where the cloth hangs, so that it can move: nine heights from
-   * left to right, where it is held and where it ends (0 is the top of the
-   * picture, 1 the bottom). Leave `cloth` out and the picture stays still. Set
-   * `placeholder` to false once this is AFSAIRA's own campaign.
-   */
-  photo: {
-    image: campaignDupatta,
-    alt: "Woman in a dark studio looking over a wide burgundy dupatta with a gold embroidered hem",
-    placeholder: true,
-    cloth: {
-      top: [0.397, 0.418, 0.445, 0.466, 0.473, 0.456, 0.432, 0.393, 0.346],
-      hem: [0.95, 0.954, 0.958, 0.958, 0.953, 0.94, 0.923, 0.883, 0.848],
-    },
-  },
 };
 
 export const newsletter = {
