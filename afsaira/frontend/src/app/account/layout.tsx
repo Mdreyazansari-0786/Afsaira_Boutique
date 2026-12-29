@@ -1,0 +1,19 @@
+import type { Metadata } from "next";
+import { AccountNav } from "@/components/account/account-nav";
+import { AccountsClosed } from "@/components/account/auth-page";
+import { identify } from "@/lib/api/session";
+import { isOpen } from "@/lib/api/website";
+
+export const metadata: Metadata = { title: "My Account", robots: { index: false } };
+export const dynamic = "force-dynamic";
+
+/** Only the frame. Each page checks for itself who is signed in. */
+export default async function AccountLayout({ children }: LayoutProps<"/account">) {
+  if (!(await isOpen()).accounts) return <AccountsClosed />;
+  return (
+    <div className="wrap pt-28 pb-section lg:pt-32">
+      <AccountNav staff={(await identify()).state === "staff"} />
+      {children}
+    </div>
+  );
+}

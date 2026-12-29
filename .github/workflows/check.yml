@@ -8,17 +8,28 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
+          cache-dependency-path: |
+            afsaira/backend/package-lock.json
+            afsaira/frontend/package-lock.json
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 21
       - run: npm ci
+        working-directory: afsaira/backend
+      - run: npm ci
+        working-directory: afsaira/frontend
       - run: npm run check
-      - run: npm run test:backend
+        working-directory: afsaira/backend
+      - run: npm run check
+        working-directory: afsaira/frontend
+      # Starts both built programs, with local Firebase emulators and stand-ins for every other service
+      - run: npm test
+        working-directory: afsaira/backend
