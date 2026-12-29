@@ -88,7 +88,7 @@ export const onError: ErrorRequestHandler = async (error: unknown, request, resp
 /** The few causes that only the owner can remove, in words that give no secret away. */
 export function explain(error: unknown): { message?: string } {
   const { code, message = "" } = (error ?? {}) as { code?: number | string; message?: string };
-  if (/invalid_grant|invalid_client|DECODER|PEM|private key/i.test(message)) return { message: "The server's Firebase key was not accepted. Check FIREBASE_PRIVATE_KEY in backend/.env, and that this computer's clock is right." };
+  if (code === 16 || /invalid_grant|invalid_client|invalid authentication credentials|OAuth2? access token|DECODER|PEM|private key/i.test(message)) return { message: "The server's Firebase key was not accepted. Check FIREBASE_PRIVATE_KEY in backend/.env, and that this computer's clock is right." };
   if (code === 5 && /database/i.test(message)) return { message: "The Firestore database has not been created yet." };
   if (code === 9 && /index/i.test(message)) return { message: "A database index is missing. Publish firestore.indexes.json." };
   if (code === 8 || /quota/i.test(message)) return { message: "The free daily limit of the database is used up. It starts again tomorrow." };

@@ -23,6 +23,9 @@ const { BACKEND_URL } = process.env;
 const nextConfig: NextConfig = {
   env: { NEXT_PUBLIC_SITE_URL: address.replace(/\/+$/, "") },
   poweredByHeader: false,
+  // Next.js would write files with advice for programming assistants into this folder
+  agentRules: false,
+  experimental: { agentUpgrade: false },
   images: { formats: ["image/avif", "image/webp"] },
   async redirects() {
     return [
