@@ -3,15 +3,13 @@
 import Link from "next/link";
 import { Photo } from "@/components/ui/photo";
 import type { Photograph } from "@/content/gallery";
-import { useStopped } from "@/lib/film";
 import { away, useTurning } from "@/lib/turning";
 
 export type Look = { id: string; href: string; name: string; image: Photograph };
 
 /** Pieces from the shop turning past in the corner of the opening film, one behind the other. */
 export function HeroLooks({ looks }: { looks: Look[] }) {
-  const stopped = useStopped();
-  const { box, at } = useTurning<HTMLDivElement>({ count: looks.length, seconds: 3.6, on: !stopped });
+  const { box, at } = useTurning<HTMLDivElement>({ count: looks.length, seconds: 3.6 });
   const now = looks[at];
   if (!now) return null;
   return (

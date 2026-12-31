@@ -78,8 +78,8 @@ The page of each is `https://www.pexels.com/photo/NUMBER/`.
 
 `public/videos/afsaira-fashion-campaign.mp4`, its phone version and the stills in
 `public/images` are cut from four free Pexels clips by VENTARA FILMS: 35764324, 35764316,
-35764317 and 35764328 (`https://www.pexels.com/video/NUMBER/`). They are marked "Sample film"
-on the website, until AFSAIRA's own film is uploaded under Admin > Homepage.
+35764317 and 35764328 (`https://www.pexels.com/video/NUMBER/`). They stay
+until AFSAIRA's own film is uploaded under Admin > Homepage.
 
 ## Films
 

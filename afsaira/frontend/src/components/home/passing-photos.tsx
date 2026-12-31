@@ -2,13 +2,11 @@
 
 import { Photo } from "@/components/ui/photo";
 import type { Photograph } from "@/content/gallery";
-import { useStopped } from "@/lib/film";
 import { useTurning } from "@/lib/turning";
 
 /** Photographs that melt into one another without end. `late` changes them out of step with a neighbour. */
 export function PassingPhotos({ photos, late }: { photos: Photograph[]; late: boolean }) {
-  const stopped = useStopped();
-  const { box, at } = useTurning<HTMLDivElement>({ count: photos.length, seconds: late ? 4.4 : 3.6, on: !stopped });
+  const { box, at } = useTurning<HTMLDivElement>({ count: photos.length, seconds: late ? 4.4 : 3.6 });
   return (
     <div ref={box} aria-hidden="true" className="passing">
       {photos.map((photo, i) => (

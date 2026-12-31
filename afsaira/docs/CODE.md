@@ -28,7 +28,7 @@ After changing anything in `backend/src/shared`, run `npm run share` in `backend
 - `frontend/src/app`: pages.
 - `frontend/src/components/home`: one file per homepage section.
 - `frontend/src/components/three-d`: the turning gold logo (`emblem`), the floating photographs (`photo-stack`) and an order's progress (`stage-flow`) use CSS 3D, so they work without WebGL. `silk` is flowing cloth and `sequins` are the sequins drifting over the opening film, both in WebGL (React Three Fiber). They are fetched only when they are near the screen and the page has settled, stopped when it is out of sight and thrown away afterwards. Phones, slow devices, devices without a graphics card, and visitors who asked for less movement or data see a still picture of the silk and no sequins.
-- `frontend/src/lib/turning.ts`: pictures that go on by themselves, used by the gallery slideshow and the pieces in the opening. They never wait for the mouse or a click. Only the button that keyboard users find stops them.
+- `frontend/src/lib/turning.ts`: pictures that go on by themselves, used by the gallery slideshow and the pieces in the opening. They never wait for the mouse or a click. In the gallery, a button that keyboard users find stops them.
 - `frontend/src/components/shop/product-tile.tsx` with `.product-grid`: the one product card. Use both for every list of products, so that cards have the same size on all pages.
 - `data-tilt` on an element makes it lean towards the pointer (`frontend/src/components/motion/tilt-effects.tsx`).
 - `frontend/src/components/shop`, `backend/src/shared/shop`: shop, bag, wishlist and checkout. The bag and the wishlist stay in the visitor's browser and hold no prices. `backend/src/services/shop.ts` prices every order itself and takes the pieces from the stock in one step, so the last one is sold once.
@@ -46,8 +46,8 @@ After changing anything in `backend/src/shared`, run `npm run share` in `backend
 - `frontend/src/proxy.ts`: tells browsers which other websites our pages may use.
 - `backend/src/services/showcase.ts`: products and the gallery. Public pages are rebuilt after each change.
 - `firestore.rules`: no browser may read or write the database, staff included. Everything goes through the server. [DATA-MODEL.md](DATA-MODEL.md) lists every collection, its fields, and who may reach it.
-- `frontend/src/components/motion/film.tsx`: the films. A still picture shows first; the film is fetched after the page has loaded, plays only while it is on the screen, and stays a picture for visitors who prefer less movement or save data. Phones get a smaller, upright film. While films run, the button that stops them shows itself only to people who use a keyboard.
-- **AFSAIRA's own campaign film**: upload it under Admin > Homepage. Or replace `frontend/public/videos/afsaira-fashion-campaign.mp4` (1920 × 1080), `afsaira-fashion-campaign-mobile.mp4` (720 × 1280) and their stills in `frontend/public/images`. Silent MP4 (H.264), 10 to 20 seconds, under about 7 MB and 3.5 MB. The films there now are stock and are marked "Sample film".
+- `frontend/src/components/motion/film.tsx`: the films. A still picture shows first; the film is fetched after the page has loaded, plays only while it is on the screen, and stays a picture for visitors who prefer less movement or save data. Phones get a smaller, upright film. There is no button to stop them, as AFSAIRA asked.
+- **AFSAIRA's own campaign film**: upload it under Admin > Homepage. Or replace `frontend/public/videos/afsaira-fashion-campaign.mp4` (1920 × 1080), `afsaira-fashion-campaign-mobile.mp4` (720 × 1280) and their stills in `frontend/public/images`. Silent MP4 (H.264), 10 to 20 seconds, under about 7 MB and 3.5 MB. The films there now are stock.
 - `frontend/src/styles/home.css`: the layout of the homepage, section by section.
 - `frontend/src/components/motion/scroll-effects.tsx`: every scroll effect, switched on with `data-*` attributes.
 

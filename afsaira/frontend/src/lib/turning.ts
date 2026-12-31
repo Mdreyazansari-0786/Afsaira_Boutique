@@ -2,14 +2,14 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
-type Options = { count: number; seconds: number; on: boolean };
+type Options = { count: number; seconds: number; on?: boolean };
 
 /**
  * A row of pictures that goes on by itself for as long as it is on the screen.
  * Neither the mouse nor a click holds it up: after a click it simply counts from
  * the start again. Only `on` stops it.
  */
-export function useTurning<T extends HTMLElement>({ count, seconds, on }: Options) {
+export function useTurning<T extends HTMLElement>({ count, seconds, on = true }: Options) {
   const box = useRef<T>(null);
   const [at, setAt] = useState(0);
   const [seen, setSeen] = useState(false);

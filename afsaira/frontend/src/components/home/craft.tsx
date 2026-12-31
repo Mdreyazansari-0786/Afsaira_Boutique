@@ -1,4 +1,4 @@
-import { Film, FilmButton } from "@/components/motion/film";
+import { Film } from "@/components/motion/film";
 import { Silk } from "@/components/three-d/silk";
 import { TextLink } from "@/components/ui/text-link";
 import { site } from "@/shared/site";
@@ -33,10 +33,7 @@ export function Craft() {
             </li>
           ))}
         </ol>
-        <div className="text-muted caption flex flex-wrap items-center justify-between gap-4 pt-4 pb-6">
-          <p>{craft.note}</p>
-          <FilmButton className="-mr-2.5" />
-        </div>
+        <p className="text-muted caption pt-4 pb-6">{craft.note}</p>
       </div>
     </section>
   );

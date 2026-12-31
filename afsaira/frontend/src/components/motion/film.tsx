@@ -2,10 +2,8 @@
 
 import { getImageProps } from "next/image";
 import { useEffect, useRef, useState } from "react";
-import { IconButton } from "@/components/ui/icon-button";
-import { PauseIcon, PlayIcon } from "@/components/ui/icons";
 import type { Photograph } from "@/content/gallery";
-import { setFilms, useFilms } from "@/lib/film";
+import { useFilms } from "@/lib/film";
 
 /** A picture from this project goes through the resizer. One that Cloudinary made has its size already. */
 const picture = ({ src, width, height }: Photograph) => ({ src, width, height, unoptimized: src.startsWith("http") });
@@ -29,8 +27,9 @@ type Props = {
 /**
  * A silent film that behaves like a photograph. The still picture is there at
  * once; the film is fetched when it comes near the screen, after the page itself
- * has loaded, and fades in over the picture. It rests while it is out of sight,
- * and stays a picture for visitors who prefer less movement or are saving data.
+ * has loaded, and fades in over the picture. It has no controls and runs without
+ * end while it is on the screen. It stays a picture only where the visitor's
+ * device asks for less movement or for saving data.
  *
  * A parent marked data-film-area is watched in place of the film itself, and
  * carries data-near while it is close to the screen.
@@ -84,7 +83,6 @@ export function Film({ src, still, sizes, first }: Props) {
   useEffect(() => {
     const element = video.current;
     if (!element) return;
-    // A browser may refuse, for example to save battery. The still picture remains.
     if (!near || !running) return element.pause();
     const play = () => {
       if (element.paused && !document.hidden) element.play().catch(() => {});
@@ -93,9 +91,12 @@ export function Film({ src, still, sizes, first }: Props) {
     // Browsers stop films by themselves, for example in a tab that is not looked at
     element.addEventListener("pause", play);
     document.addEventListener("visibilitychange", play);
+    // One that saves battery may refuse until the visitor touches the page
+    window.addEventListener("pointerup", play);
     return () => {
       element.removeEventListener("pause", play);
       document.removeEventListener("visibilitychange", play);
+      window.removeEventListener("pointerup", play);
     };
   }, [near, running, wanted, file]);
 
@@ -114,18 +115,5 @@ export function Film({ src, still, sizes, first }: Props) {
         <video key={file} ref={video} src={file} muted loop playsInline disablePictureInPicture preload="auto" aria-hidden="true" tabIndex={-1} onPlaying={() => setLive(true)} onEmptied={() => setLive(false)} />
       )}
     </div>
-  );
-}
-
-/**
- * Stops or starts every film on the website. While they run it is there for the
- * keyboard only; where they do not start by themselves, everybody sees it.
- */
-export function FilmButton({ className = "" }: { className?: string }) {
-  const running = useFilms();
-  return (
-    <IconButton label={running ? "Pause the film" : "Play the film"} className={`${className} ${running ? "keys-only" : ""}`} onClick={() => setFilms(!running)}>
-      {running ? <PauseIcon /> : <PlayIcon />}
-    </IconButton>
   );
 }
