@@ -5,7 +5,7 @@ export function Testimonials() {
   const { title, quotes, placeholder } = testimonials;
   if (!quotes.length) {
     return (
-      <section className="on-blush">
+      <section className="on-lilac">
         <div className="wrap quotes-later">
           <span aria-hidden="true" className="quote-mark">“</span>
           <h2 className="display-3">{title}</h2>
@@ -18,7 +18,7 @@ export function Testimonials() {
     );
   }
   return (
-    <section className="on-blush">
+    <section className="on-lilac">
       <div className="wrap py-band">
         <h2 className="display-3">{title}</h2>
         <ul className="mt-6 grid gap-x-column gap-y-12 lg:grid-cols-2">

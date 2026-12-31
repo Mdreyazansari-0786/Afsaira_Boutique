@@ -78,7 +78,7 @@
 
   @media (hover: hover) and (pointer: fine) {
     .btn:not(:disabled):hover {
-      color: var(--color-espresso);
+      color: var(--color-plum);
     }
 
     .btn:not(:disabled):hover::before {

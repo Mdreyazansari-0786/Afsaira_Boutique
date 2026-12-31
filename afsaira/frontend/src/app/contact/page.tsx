@@ -36,7 +36,7 @@ export default async function ContactPage() {
         </div>
       </SplitPage>
 
-      <Section tone="blush" className="grid gap-x-column gap-y-12 lg:grid-cols-12">
+      <Section tone="lilac" className="grid gap-x-column gap-y-12 lg:grid-cols-12">
         <div className="lg:col-span-6">
           <SectionHeading title={contact.formTitle} />
           <div className="relative mt-9">

@@ -7,7 +7,7 @@ import { bridal } from "@/content/home";
 export function Bridal() {
   const { title, text, link, second, cloth, photos } = bridal;
   return (
-    <section data-dark className="campaign on-espresso">
+    <section data-dark className="campaign on-plum">
       <div className="campaign-back" aria-hidden="true">
         <div data-parallax className="absolute -inset-y-[6%] inset-x-0"><Image src={cloth} alt="" fill sizes="100vw" className="object-cover" /></div>
       </div>

@@ -2,22 +2,23 @@
  * AFSAIRA design tokens: every colour, size, space and speed used on the website.
  * Change a value here and it changes everywhere. Pages and components never
  * contain colours of their own. The same brand colours, for places that CSS cannot
- * reach (emails, the payment window), are in src/config/palette.ts.
+ * reach (emails, the payment window), are in src/shared/palette.ts.
  *
- * The rhythm: warm ivory to shop in, espresso for campaigns, burgundy for the
- * house's own story. Champagne and antique gold are ornament.
+ * The rhythm: rose petal to shop in, lilac for the fitting room, plum for
+ * campaigns, berry wine for the house's own story. Rose gold is ornament.
  */
 
-/* 1. Brand colours: Royal Wine, Warm Ivory, Antique Gold, Champagne, Soft Rose,
-   Blush, Dark Espresso */
+/* 1. Brand colours: Berry Wine, Rose Petal, Ivory, Rose Gold, Champagne, Rose,
+   Lilac, Dark Plum */
 @theme {
-  --color-wine: #45121f;
-  --color-ivory: #f7f3eb;
-  --color-gold: #b99a64;
-  --color-champagne: #d6bd91;
-  --color-rose: #e6c8c3;
-  --color-blush: #f3e1dc;
-  --color-espresso: #211916;
+  --color-wine: #6b1238;
+  --color-petal: #fadde3;
+  --color-ivory: #fff7f5;
+  --color-gold: #bf9560;
+  --color-champagne: #ecc9a5;
+  --color-rose: #f2b6c4;
+  --color-lilac: #e8d8f0;
+  --color-plum: #2c0d1d;
   --color-white: #ffffff;
 
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
@@ -47,34 +48,34 @@
   --spacing-column: var(--space-column);
 }
 
-/* 3. Ivory, the default theme. Gold and champagne are ornament only: on ivory they are too pale for text.
+/* 3. Rose, the default theme. Gold and champagne are ornament only: on rose they are too pale for text.
    A receipt is paper, so it keeps these colours in every theme. */
 .receipt,
 :root {
   color-scheme: light;
-  --page: var(--color-ivory);
-  --ink: var(--color-espresso);
-  --muted: #6d5a4f;
+  --page: var(--color-petal);
+  --ink: var(--color-plum);
+  --muted: #6e3d50;
   --accent: var(--color-wine);
   --on-accent: var(--color-ivory);
-  --line: #e0d6c5;
-  --field: var(--color-white);
-  --field-line: #8d7766;
-  --problem: #b3141f;
+  --line: #ecb9c6;
+  --field: var(--color-ivory);
+  --field-line: #94506a;
+  --problem: #a30b18;
   /* The wall behind a product photograph */
-  --studio: #ebe3d5;
+  --studio: #f3c9d3;
   /* A product card */
-  --card: #fffdf9;
+  --card: #fff1f2;
 
-  /* Shadows are brown, never grey */
-  --shadow: rgb(33 25 22 / 0.4);
-  --shadow-soft: rgb(33 25 22 / 0.16);
+  /* Shadows are plum, never grey */
+  --shadow: rgb(74 14 43 / 0.36);
+  --shadow-soft: rgb(74 14 43 / 0.15);
   --shadow-lift: 0 1.5rem 3rem -1.25rem var(--shadow);
   /* Light passing over the emblem, and over a photograph */
   --gleam: rgb(255 246 214 / 0.85);
   --sheen: rgb(255 246 224 / 0.26);
-  /* How strongly the silk photograph shows through its band */
-  --weave: 0.5;
+  /* The folds of satin behind the top of a page */
+  --satin: #f5bccb;
 
   /* Space grows smoothly from phone to wide screen */
   --gutter: clamp(1.25rem, 5vw, 5rem);
@@ -90,40 +91,40 @@
   --reveal: 700ms;
 }
 
-/* 4. Dark: the lights go down in the same house */
+/* 4. Plum, the dark theme: the lights go down in the same house */
 [data-theme="dark"] {
   color-scheme: dark;
-  --page: #1a1310;
+  --page: #210a17;
   --ink: var(--color-ivory);
-  --muted: #cbb9a6;
+  --muted: #dcb4c2;
   --accent: var(--color-champagne);
-  --on-accent: var(--color-espresso);
-  --line: #3f3028;
-  --field: #261c18;
-  --field-line: #94806f;
+  --on-accent: var(--color-plum);
+  --line: #4f2438;
+  --field: #321323;
+  --field-line: #a9748a;
   --problem: #ffaea6;
-  --studio: #2c211c;
-  --card: #251b17;
-  --shadow: rgb(6 3 2 / 0.6);
-  --shadow-soft: rgb(6 3 2 / 0.4);
-  --weave: 0.07;
+  --studio: #3a182a;
+  --card: #301222;
+  --shadow: rgb(10 2 7 / 0.6);
+  --shadow-soft: rgb(10 2 7 / 0.4);
+  --satin: #481a33;
 }
 
-/* 5. Bands. Espresso is the campaign, wine the house's own story, blush the fitting room. */
-@utility on-espresso {
-  --page: var(--color-espresso);
+/* 5. Bands. Plum is the campaign, wine the house's own story, lilac the fitting room. */
+@utility on-plum {
+  --page: var(--color-plum);
   --ink: var(--color-ivory);
-  --muted: #cdbba6;
+  --muted: #dfb9c6;
   --accent: var(--color-champagne);
-  --on-accent: var(--color-espresso);
-  --line: #48392f;
-  --studio: #30251f;
+  --on-accent: var(--color-plum);
+  --line: #56283d;
+  --studio: #3f182b;
   background-color: var(--page);
   color: var(--ink);
 
   [data-theme="dark"] & {
-    --page: #120d0b;
-    --line: #372a23;
+    --page: #160610;
+    --line: #43192d;
   }
 }
 
@@ -133,37 +134,38 @@
   --muted: var(--color-rose);
   --accent: var(--color-champagne);
   --on-accent: var(--color-wine);
-  --line: #6a3340;
-  --studio: #57202c;
+  --line: #933a60;
+  --studio: #7d1f47;
   background-color: var(--page);
   color: var(--ink);
 
   [data-theme="dark"] & {
-    --page: #380e19;
-    --line: #5e2c38;
+    --page: #500c29;
+    --line: #7c2f50;
   }
 }
 
-@utility on-blush {
-  --page: var(--color-blush);
-  --line: #dcc0b9;
+@utility on-lilac {
+  --page: var(--color-lilac);
+  --line: #cfb4de;
+  --studio: #d9c3e6;
   background-color: var(--page);
   color: var(--ink);
 
   [data-theme="dark"] & {
-    --page: #2b1a19;
-    --line: #4d3431;
+    --page: #2a1433;
+    --line: #4d2f5a;
   }
 }
 
 /* Over film and dark photographs: colours only, the picture is the background */
 @utility on-photo {
-  --page: #140c0a;
+  --page: #17060f;
   --ink: var(--color-ivory);
-  --muted: #e2d5c4;
+  --muted: #f3d9dc;
   --accent: var(--color-champagne);
-  --on-accent: var(--color-espresso);
-  --line: #48392f;
+  --on-accent: var(--color-plum);
+  --line: #56283d;
   color: var(--ink);
 }
 

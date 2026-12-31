@@ -38,9 +38,10 @@ async function ask(question, { secret = false } = {}) {
   return secret ? typed : typed.trim();
 }
 const goodPassword = (value) => value.length >= 8 && value.length <= 200 && /\p{L}/u.test(value) && /[^\p{L}]/u.test(value);
-async function newPassword() {
+async function newPassword({ optional = false } = {}) {
   const ready = process.env.ADMIN_PASSWORD;
-  const password = ready || (await ask("Password (not shown while you type): ", { secret: true }));
+  const password = ready || (await ask(optional ? "New password (not shown while you type), or only Enter to keep the old one: " : "Password (not shown while you type): ", { secret: true }));
+  if (optional && !password) return null;
   if (!goodPassword(password)) stop("Use at least 8 characters, letters together with a number or a sign. Nothing was changed.");
   if (!ready && password !== (await ask("The same password again: ", { secret: true }))) stop("The two passwords are not the same. Nothing was changed.");
   return password;
@@ -63,8 +64,16 @@ try {
   } else {
     if (user.disabled) stop("This account is blocked in Firebase. Nothing was changed.");
     name = (await db.collection("customers").doc(user.uid).get()).get("name") || env("ADMIN_NAME") || user.displayName || email;
-    if (user.emailVerified) said.push("The account existed already. Its password was not changed.");
-    else {
+    if (user.emailVerified) {
+      // Somebody at the keyboard with the Firebase key may set a new one, for when it was forgotten
+      if (process.stdin.isTTY) console.log("\nThis account exists already.");
+      const password = process.stdin.isTTY && !process.env.ADMIN_PASSWORD ? await newPassword({ optional: true }) : null;
+      if (password) {
+        await getAuth().updateUser(user.uid, { password });
+        await getAuth().revokeRefreshTokens(user.uid);
+      }
+      said.push(password ? "The new password replaced the old one." : "The account existed already. Its password was not changed.");
+    } else {
       // Whoever registered it never proved that the email is theirs, so their password must not open the admin area
       console.log("\nThis account exists, but its email was never confirmed. Choose a new password for it. The old one stops working.");
       await getAuth().updateUser(user.uid, { password: await newPassword(), emailVerified: true });

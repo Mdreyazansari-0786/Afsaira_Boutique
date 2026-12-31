@@ -12,7 +12,7 @@ const photos: Record<VisitType, StackPhoto> = bespoke.photos;
 /** Custom stitching: the two ways to meet AFSAIRA, and what follows. */
 export function Bespoke() {
   return (
-    <section className="on-blush">
+    <section className="on-lilac">
       <div className="wrap py-band">
         <div className="spread items-end">
           <h2 data-lines className="display-1 col-span-full lg:col-span-8">{bespoke.title}</h2>

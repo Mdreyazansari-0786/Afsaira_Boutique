@@ -76,7 +76,7 @@ export default function AboutPage() {
         </ul>
       </Section>
 
-      <Section tone="blush">
+      <Section tone="lilac">
         <SectionHeading title={about.makesTitle}>
           <div className="flex flex-wrap gap-x-8">
             <TextLink href="/shop">The shop</TextLink>

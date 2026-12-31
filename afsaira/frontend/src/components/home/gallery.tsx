@@ -7,7 +7,7 @@ export async function Gallery() {
   const [items, { rotate, seconds }] = await Promise.all([galleryForVisitors(), readSettings("gallery")]);
   if (!items.length) return null;
   return (
-    <section data-dark className="on-espresso overflow-x-clip">
+    <section data-dark className="on-plum overflow-x-clip">
       <div className="py-band">
         <div className="wrap mb-6 flex flex-wrap items-end justify-between gap-x-column gap-y-4">
           <h2 data-lines className="display-1">{gallery.title}</h2>

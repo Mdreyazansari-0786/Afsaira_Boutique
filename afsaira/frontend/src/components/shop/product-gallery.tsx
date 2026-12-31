@@ -71,7 +71,7 @@ export function ProductGallery({ pictures, name }: { pictures: ProductPicture[];
         className="lightbox bg-page text-ink m-0 h-dvh max-h-none w-screen max-w-none"
       >
         {picture && large !== null && (
-          <div className="on-espresso flex h-full flex-col">
+          <div className="on-plum flex h-full flex-col">
             <div className="relative min-h-0 flex-1 overflow-auto"><Photo key={picture.src} photo={picture} alt={words(picture, large)} fill sizes="100vw" className="object-contain" /></div>
             <div className="wrap flex items-center justify-between gap-4 py-4">
               <p aria-live="polite" className="caption">{words(picture, large)}</p>

@@ -10,7 +10,7 @@ const current = (): Theme => (root().dataset.theme === "dark" ? "dark" : "light"
 
 function apply(theme: Theme) {
   root().dataset.theme = theme;
-  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "dark" ? palette.espresso : palette.ivory);
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "dark" ? palette.plum : palette.petal);
 }
 
 /** The visitor changed the theme in another tab of this website. */
@@ -28,7 +28,7 @@ function subscribe(onChange: () => void) {
   };
 }
 
-/** The theme in use. Ivory until the visitor chooses otherwise. */
+/** The theme in use. Rose until the visitor chooses otherwise. */
 export const useTheme = () => useSyncExternalStore(subscribe, current, () => "light" as Theme);
 
 export function setTheme(theme: Theme) {

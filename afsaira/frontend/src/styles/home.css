@@ -59,14 +59,14 @@
   mix-blend-mode: luminosity;
 }
 
+/* The folds, cut out of a photograph of satin and dyed in the theme's rose */
 .cloth-satin {
-  background: var(--page);
-  opacity: var(--weave);
-  mask-image: linear-gradient(black 30%, transparent 85%);
-}
-
-.cloth-satin img {
-  mix-blend-mode: luminosity;
+  bottom: auto;
+  height: min(100%, 52rem);
+  background: var(--satin);
+  mask-image: url("../assets/photos/satin-folds.webp"), linear-gradient(black 40%, transparent);
+  mask-size: cover, 100% 100%;
+  mask-composite: intersect;
 }
 
 /*
@@ -80,7 +80,7 @@
   justify-content: flex-end;
   min-height: 100svh;
   overflow: clip;
-  background: var(--color-espresso);
+  background: var(--color-plum);
 }
 
 /* A little larger than the screen, so that it can move with the mouse */
@@ -102,8 +102,8 @@
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(to top, rgb(20 12 10 / 0.95), rgb(20 12 10 / 0.82) 44%, rgb(20 12 10 / 0.66) 62%, transparent 80%),
-    linear-gradient(to bottom, rgb(20 12 10 / 0.55), transparent 9rem);
+    linear-gradient(to top, rgb(24 6 16 / 0.95), rgb(24 6 16 / 0.82) 44%, rgb(24 6 16 / 0.66) 62%, transparent 80%),
+    linear-gradient(to bottom, rgb(24 6 16 / 0.55), transparent 9rem);
 }
 
 .sequins {
@@ -174,7 +174,7 @@
     inset: 0;
     z-index: calc(5 - var(--far));
     overflow: hidden;
-    box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-champagne) 75%, transparent), 0 2rem 3rem -1rem rgb(6 3 2 / 0.7);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-champagne) 75%, transparent), 0 2rem 3rem -1rem rgb(10 2 7 / 0.7);
     transform: translateX(calc(var(--o) * 66%)) translateZ(calc(var(--far) * -190px)) rotateY(calc(var(--o) * -30deg));
     transition: transform 1100ms var(--ease-in-out), opacity 700ms ease;
   }
@@ -183,7 +183,7 @@
     content: "";
     position: absolute;
     inset: 0;
-    background: #140c0a;
+    background: #17060f;
     opacity: calc(min(var(--far), 1) * 0.5);
     transition: opacity 900ms ease;
   }
@@ -310,9 +310,9 @@
 @media (orientation: landscape) and (width >= 48rem) {
   .hero-shade {
     background:
-      linear-gradient(to right, rgb(20 12 10 / 0.84), rgb(20 12 10 / 0.52) 34%, transparent 58%),
-      linear-gradient(to top, rgb(20 12 10 / 0.7), transparent 30%),
-      linear-gradient(to bottom, rgb(20 12 10 / 0.5), transparent 9rem);
+      linear-gradient(to right, rgb(24 6 16 / 0.84), rgb(24 6 16 / 0.52) 34%, transparent 58%),
+      linear-gradient(to top, rgb(24 6 16 / 0.7), transparent 30%),
+      linear-gradient(to bottom, rgb(24 6 16 / 0.5), transparent 9rem);
   }
 }
 
@@ -591,7 +591,7 @@
 .doors {
   display: grid;
   overflow: clip;
-  background: var(--color-espresso);
+  background: var(--color-plum);
   perspective: 1600px;
 }
 
@@ -618,7 +618,7 @@
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(to top, rgb(20 12 10 / 0.94), rgb(20 12 10 / 0.74) 38%, rgb(20 12 10 / 0.1) 72%);
+  background: linear-gradient(to top, rgb(24 6 16 / 0.94), rgb(24 6 16 / 0.74) 38%, rgb(24 6 16 / 0.1) 72%);
 }
 
 .passing > div {
@@ -874,7 +874,7 @@
   position: absolute;
   inset: auto 0 0;
   padding: 5rem clamp(0.75rem, 1.4vw, 1.5rem) clamp(0.75rem, 1.4vw, 1.25rem);
-  background: linear-gradient(to top, rgb(20 12 10 / 0.9), rgb(20 12 10 / 0.68) 55%, transparent);
+  background: linear-gradient(to top, rgb(24 6 16 / 0.9), rgb(24 6 16 / 0.68) 55%, transparent);
   color: var(--color-ivory);
   font-family: var(--font-serif);
   font-size: clamp(1.125rem, 1rem + 0.5vw, 1.5rem);

@@ -73,7 +73,7 @@ export function PolicyPage({ policy }: { policy: Policy }) {
           </div>
         </div>
       </article>
-      <Section tone="blush" space="band" className="grid gap-x-column gap-y-12 lg:grid-cols-12">
+      <Section tone="lilac" space="band" className="grid gap-x-column gap-y-12 lg:grid-cols-12">
         <div className="lg:col-span-6">
           <SectionHeading title="Something unclear?" />
           <p className="text-muted lead mt-4 max-w-[40ch]">Ask us before you order. We would rather explain it twice.</p>

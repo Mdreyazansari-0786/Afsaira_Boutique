@@ -49,6 +49,7 @@ Free stock photographs, used as samples. None show AFSAIRA's work.
 
 All photographs carry one quiet grade: softer pinks and blues, warm light. The two
 cloths, `satin-champagne` and `silk-aubergine`, are toned to the brand colours.
+`satin-folds` holds only the folds of `satin-champagne`, for the top of the pages.
 
 ## Product photographs
 

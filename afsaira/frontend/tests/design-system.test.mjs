@@ -19,14 +19,14 @@ const bandInDark = (name) => {
   return { ...dark, ...block(`@utility ${name} {`), ...Object.fromEntries([...css.slice(from, css.indexOf("\n}", from)).matchAll(/^ {4}(--(?:page|line)):\s*(#\w+);/gm)].map(([, name, value]) => [name, value])) };
 };
 const themes = {
-  Ivory: light,
-  Espresso: dark,
+  Rose: light,
+  Plum: dark,
   "wine band": { ...light, ...block("@utility on-wine {") },
   "wine band in Dark": bandInDark("on-wine"),
-  "blush band": { ...light, ...block("@utility on-blush {") },
-  "blush band in Dark": bandInDark("on-blush"),
-  "campaign band": { ...light, ...block("@utility on-espresso {") },
-  "campaign band in Dark": bandInDark("on-espresso"),
+  "lilac band": { ...light, ...block("@utility on-lilac {") },
+  "lilac band in Dark": bandInDark("on-lilac"),
+  "campaign band": { ...light, ...block("@utility on-plum {") },
+  "campaign band in Dark": bandInDark("on-plum"),
   "film and photograph band": { ...light, ...block("@utility on-photo {") },
 };
 
@@ -46,7 +46,9 @@ test("text and controls are readable in every theme and band", () => {
   const pairs = [["--ink", "--page", 7], ["--muted", "--page", 4.5], ["--accent", "--page", 4.5], ["--on-accent", "--accent", 4.5]];
   const formPairs = [["--ink", "--field", 7], ["--muted", "--field", 4.5], ["--problem", "--page", 4.5], ["--field-line", "--field", 3], ["--field-line", "--page", 3]];
   for (const [name, theme] of Object.entries(themes)) {
-    for (const [front, back, least] of name.includes("band") ? pairs : [...pairs, ...formPairs]) {
+    // The first words of a page and its forms stand on folds of satin
+    const onSatin = [...pairs, ...formPairs].filter(([, back]) => back === "--page").map(([front, , least]) => [front, "--satin", least]);
+    for (const [front, back, least] of name.includes("band") ? pairs : [...pairs, ...formPairs, ...onSatin]) {
       const found = contrast(colour(theme, front), colour(theme, back));
       assert.ok(found >= least, `${name}: ${front} on ${back} is ${found.toFixed(2)}, needs ${least}`);
     }

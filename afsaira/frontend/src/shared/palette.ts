@@ -5,12 +5,13 @@
  * and a test makes sure that both agree.
  */
 export const palette = {
-  wine: "#45121f",
-  ivory: "#f7f3eb",
-  gold: "#b99a64",
-  champagne: "#d6bd91",
-  rose: "#e6c8c3",
-  blush: "#f3e1dc",
-  espresso: "#211916",
+  wine: "#6b1238",
+  petal: "#fadde3",
+  ivory: "#fff7f5",
+  gold: "#bf9560",
+  champagne: "#ecc9a5",
+  rose: "#f2b6c4",
+  lilac: "#e8d8f0",
+  plum: "#2c0d1d",
   white: "#ffffff",
 } as const;

@@ -99,7 +99,7 @@ export function makeSilk() {
   const geometry = new PlaneGeometry(1, 1, 96, 64);
   const uniforms = {
     uTime: { value: 20 }, uStir: { value: 0 }, uPoint: { value: new Vector2() }, uAspect: { value: 1.8 },
-    uDeep: { value: ink(palette.wine, 0.42) }, uSilk: { value: ink(palette.wine, 1.75) }, uShine: { value: ink(palette.champagne) }, uLight: { value: new Vector3(0.45, 0.6, 0.75) },
+    uDeep: { value: ink(palette.wine, 0.42) }, uSilk: { value: ink(palette.wine, 1.45) }, uShine: { value: ink(palette.champagne) }, uLight: { value: new Vector3(0.45, 0.6, 0.75) },
   };
   const material = new ShaderMaterial({ vertexShader, fragmentShader, uniforms, blending: NoBlending, depthTest: false, depthWrite: false });
   return {

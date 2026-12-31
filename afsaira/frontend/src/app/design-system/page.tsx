@@ -16,7 +16,7 @@ import { TextButton, TextLink } from "@/components/ui/text-link";
 
 export const metadata: Metadata = { title: "Design system", robots: { index: false } };
 
-const brand = [["Royal Wine", "bg-wine"], ["Warm Ivory", "bg-ivory"], ["Dark Espresso", "bg-espresso"], ["Champagne Gold", "bg-champagne"], ["Antique Gold", "bg-gold"], ["Soft Rose", "bg-rose"], ["Blush", "bg-blush"], ["White", "bg-white"]];
+const brand = [["Berry Wine", "bg-wine"], ["Rose Petal", "bg-petal"], ["Ivory", "bg-ivory"], ["Dark Plum", "bg-plum"], ["Champagne", "bg-champagne"], ["Rose Gold", "bg-gold"], ["Rose", "bg-rose"], ["Lilac", "bg-lilac"]];
 const roles = [
   ["Page", "bg-page"], ["Surface", "bg-surface"], ["Ink", "bg-ink"], ["Muted text", "bg-muted"],
   ["Accent", "bg-accent"], ["On accent", "bg-on-accent"], ["Line", "bg-line"], ["Problem", "bg-problem"],
@@ -95,7 +95,7 @@ export default function DesignSystemPage() {
         <FormSample />
       </Section>
 
-      <Section tone="blush" space="band">
+      <Section tone="lilac" space="band">
         <SectionHeading title="Space" />
         <ul className="mt-head grid gap-6">
           {spaces.map(([name, width]) => (

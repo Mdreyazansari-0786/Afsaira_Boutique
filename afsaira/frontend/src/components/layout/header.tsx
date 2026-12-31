@@ -70,7 +70,8 @@ export function Header() {
       data-scrolled={scrolled || undefined}
       className={`group/header fixed inset-x-0 top-0 z-40 transition-colors duration-(--state) ${overDark ? "on-photo" : ""}`}
     >
-      <div className={`bg-page absolute inset-0 border-b border-transparent transition-[background-color,border-color,opacity] duration-250 ease-out group-data-scrolled/header:border-line ${opening && !scrolled ? "opacity-0" : ""}`} />
+      {/* A layer of its own: Chrome otherwise paints part of it too tall, beside the turning emblem */}
+      <div className={`bg-page absolute inset-0 will-change-[opacity] border-b border-transparent transition-[background-color,border-color,opacity] duration-250 ease-out group-data-scrolled/header:border-line ${opening && !scrolled ? "opacity-0" : ""}`} />
       <div className="wrap relative flex h-18 items-center justify-between gap-2 sm:gap-6">
         <Wordmark />
 

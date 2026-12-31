@@ -1,7 +1,7 @@
 type SectionProps = {
   id?: string;
-  /** "page" follows the theme, blush is a shade warmer, wine is the deep one. */
-  tone?: "page" | "blush" | "wine";
+  /** "page" follows the theme, lilac is the fitting room, wine is the deep one. */
+  tone?: "page" | "lilac" | "wine";
   /** "section" for a chapter of the page, "band" for a short one. */
   space?: "section" | "band";
   /** A stitched line above. */
@@ -11,7 +11,7 @@ type SectionProps = {
   children: React.ReactNode;
 };
 
-const tones = { page: "", blush: "on-blush", wine: "on-wine" };
+const tones = { page: "", lilac: "on-lilac", wine: "on-wine" };
 
 /** Every chapter of a page: the same edges and the same air above and below. */
 export function Section({ id, tone = "page", space = "section", seam, className = "", children }: SectionProps) {

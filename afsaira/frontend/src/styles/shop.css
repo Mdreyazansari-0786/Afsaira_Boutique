@@ -49,7 +49,7 @@
   inset: auto 0.625rem 0.625rem;
   padding: 0.8rem 1rem;
   background: var(--color-champagne);
-  color: var(--color-espresso);
+  color: var(--color-plum);
   font-size: 0.875rem;
   font-weight: 500;
   text-align: center;
@@ -118,7 +118,7 @@
   top: 0.75rem;
   right: 0.75rem;
   background: color-mix(in srgb, var(--color-ivory) 90%, transparent);
-  color: var(--color-espresso);
+  color: var(--color-plum);
   border-radius: 50%;
 }
 
@@ -190,7 +190,7 @@
   left: 0.75rem;
   padding: 0.25rem 0.625rem;
   background: var(--color-ivory);
-  color: var(--color-espresso);
+  color: var(--color-plum);
   font-family: var(--font-sans);
   font-size: 0.8125rem;
   line-height: 1.35;
@@ -310,9 +310,14 @@
 
 .shop-sort select {
   min-height: 2.75rem;
-  background: var(--page);
+  background: transparent;
   font-weight: 500;
   cursor: pointer;
+}
+
+.shop-sort option {
+  background: var(--field);
+  color: var(--ink);
 }
 
 /* Every list of products uses this, so a card has one size on all pages */
@@ -342,7 +347,7 @@
   position: absolute;
   z-index: -1;
   inset: 0;
-  background: linear-gradient(to top, rgb(20 12 10 / 0.9), rgb(20 12 10 / 0.6) 40%, transparent 85%);
+  background: linear-gradient(to top, rgb(24 6 16 / 0.9), rgb(24 6 16 / 0.6) 40%, transparent 85%);
 }
 
 .filler-words {
@@ -490,12 +495,12 @@
   width: 2.75rem;
   height: 2.75rem;
   background: var(--swatch);
-  box-shadow: inset 0 0 0 1px rgb(33 25 22 / 0.25), 0 0 0 3px var(--page), 0 0 0 4px var(--line);
+  box-shadow: inset 0 0 0 1px rgb(44 13 29 / 0.25), 0 0 0 3px var(--page), 0 0 0 4px var(--line);
   transition: box-shadow var(--press) ease;
 }
 
 .swatch:has(:checked) {
-  box-shadow: inset 0 0 0 1px rgb(33 25 22 / 0.25), 0 0 0 3px var(--page), 0 0 0 5px var(--accent);
+  box-shadow: inset 0 0 0 1px rgb(44 13 29 / 0.25), 0 0 0 3px var(--page), 0 0 0 5px var(--accent);
 }
 
 .swatch:has(:focus-visible) {
@@ -698,7 +703,7 @@
 }
 
 .drawer::backdrop {
-  background: rgb(20 12 10 / 0.55);
+  background: rgb(24 6 16 / 0.55);
   opacity: 0;
   transition: opacity 240ms ease;
 }
@@ -1037,7 +1042,7 @@
   right: 0;
   left: 0;
   height: 3px;
-  background: linear-gradient(var(--color-champagne), var(--color-gold) 55%, #6f5733);
+  background: linear-gradient(var(--color-champagne), var(--color-gold) 55%, #7a4f3a);
   box-shadow: 0 0.5rem 0.75rem rgb(0 0 0 / 0.35);
 }
 
@@ -1067,8 +1072,8 @@
   flex: 1;
   flex-direction: column;
   background: var(--color-ivory);
-  color: var(--color-espresso);
-  --muted: #6d5a4f;
+  color: var(--color-plum);
+  --muted: #6e3d50;
   box-shadow: 0 2rem 2.75rem -1.25rem rgb(0 0 0 / 0.55);
   transform-style: preserve-3d;
 }
@@ -1263,7 +1268,7 @@
 @media (hover: hover) and (pointer: fine) {
   .invite-copy:hover {
     background: var(--color-champagne);
-    color: var(--color-espresso);
+    color: var(--color-plum);
   }
 }
 

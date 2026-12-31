@@ -20,7 +20,7 @@ export default async function GalleryPage() {
   const [items, { rotate, seconds }] = await Promise.all([galleryForVisitors(), readSettings("gallery")]);
   return (
     <>
-      <section data-hero data-dark className="on-espresso overflow-x-clip">
+      <section data-hero data-dark className="on-plum overflow-x-clip">
         <div className="wrap pt-28">
           <Breadcrumbs trail={[{ label: "Gallery", href: "/gallery" }]} />
           <PageHeading title={gallery.title} lead={items.some((item) => item.placeholder) ? gallery.text : gallery.ownText} className="mt-8 mb-6 lg:mt-10" />
