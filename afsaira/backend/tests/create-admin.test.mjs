@@ -5,7 +5,7 @@ import { randomUUID } from "node:crypto";
 import { test } from "node:test";
 import { addUser, auth, db } from "./support/sample.mjs";
 
-const run = (settings) => spawnSync(process.execPath, ["scripts/create-admin.mjs"], { encoding: "utf8", input: "", env: { ...process.env, FIREBASE_PROJECT_ID: "demo-afsaira", ...settings } });
+const run = (settings, ...words) => spawnSync(process.execPath, ["scripts/create-admin.mjs", ...words], { encoding: "utf8", input: "", env: { ...process.env, FIREBASE_PROJECT_ID: "demo-afsaira", ...settings } });
 const newEmail = () => `admin-${randomUUID()}@example.com`;
 const staff = async (uid) => (await db.collection("staff").doc(uid).get()).data();
 async function signsIn(email, password) {
@@ -22,6 +22,10 @@ test("a new administrator gets an account that works at once", async () => {
   assert.equal(user.emailVerified, true);
   assert.deepEqual([(await staff(user.uid)).role, (await staff(user.uid)).name], ["owner", "First Owner"]);
   assert.ok(await signsIn(email, "Sample-pass-1"));
+
+  const other = newEmail();
+  assert.equal(run({ ADMIN_NAME: "Second Owner", ADMIN_PASSWORD: "Sample-pass-2" }, other).status, 0, "the email can follow the command");
+  assert.ok(await signsIn(other, "Sample-pass-2"));
 });
 
 test("a confirmed account keeps its password, an unconfirmed one must get a new one", async () => {

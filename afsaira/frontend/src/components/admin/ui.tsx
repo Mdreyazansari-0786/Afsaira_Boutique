@@ -13,7 +13,7 @@ import { formatDay, formatMoment } from "@/shared/format";
 
 export function AdminPage({ title, lead, aside, children }: { title: string; lead?: React.ReactNode; aside?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <div className="mx-auto max-w-[84rem] px-(--gutter) pt-8 pb-24 [--gutter:1.25rem] sm:[--gutter:2rem] lg:pt-12 lg:[--gutter:3rem]">
+    <div className="admin-page">
       <header className="flex flex-wrap items-start justify-between gap-x-12 gap-y-6 lg:flex-nowrap">
         <div className="min-w-0">
           <h1 className="admin-title break-words">{title}</h1>
@@ -28,7 +28,7 @@ export function AdminPage({ title, lead, aside, children }: { title: string; lea
 
 export function Panel({ title, id, children, className = "" }: { title: string; id?: string; children: React.ReactNode; className?: string }) {
   return (
-    <section id={id} className={`border-line border-t pt-8 ${className}`}>
+    <section id={id} className={`admin-sheet ${className}`}>
       <h2 className="admin-heading mb-5">{title}</h2>
       {children}
     </section>
@@ -54,7 +54,7 @@ export function Views({ label, items }: { label: string; items: { label: string;
       {items.map((item) => (
         <Link
           key={item.href} href={item.href} aria-current={item.on ? "true" : undefined}
-          className="border-line aria-[current]:bg-accent aria-[current]:text-on-accent aria-[current]:border-accent hoverable:hover:border-accent flex min-h-11 items-center border px-4"
+          className="admin-view"
         >
           {item.label}
         </Link>
@@ -87,7 +87,7 @@ export function Rows({ label, children }: { label?: string; children: React.Reac
   return (
     <>
       {label && <h2 className="sr-only">{label}</h2>}
-      <ul className={`admin-rows ${label ? "mt-8" : ""}`}>{children}</ul>
+      <ul className={`admin-rows ${label ? "admin-sheet mt-8" : ""}`}>{children}</ul>
     </>
   );
 }

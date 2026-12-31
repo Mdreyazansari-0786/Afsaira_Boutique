@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRef, useState } from "react";
 import { emailShape, loginShape, registerShape } from "@/shared/account";
 import { Button } from "@/components/ui/button";
+import { Notice } from "@/components/ui/notice";
 import { Checkbox, Field, Problem } from "@/components/ui/field";
 import { explain, focusFirstError, send } from "./send";
 
@@ -28,6 +29,8 @@ export function AuthForm({ mode, next }: { mode: Mode; next: string }) {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [sentTo, setSentTo] = useState("");
+  /** The password was right, but this email belongs to a customer. */
+  const [outsider, setOutsider] = useState("");
   const form = useRef<HTMLFormElement>(null);
   const registering = mode === "register";
 
@@ -60,6 +63,7 @@ export function AuthForm({ mode, next }: { mode: Mode; next: string }) {
       return focusFirstError(form.current);
     }
     setErrors({});
+    setOutsider("");
     setBusy(true);
     const result = await send(mode === "reset" ? "/auth/forgot-password" : registering ? "/auth/register" : "/auth/login", "POST", body);
     if (result.ok && mode === "reset") {
@@ -69,6 +73,7 @@ export function AuthForm({ mode, next }: { mode: Mode; next: string }) {
     // A full page load, so nothing from before signing in is shown again
     if (result.ok) return window.location.assign(registering && result.data.signedIn === false ? "/login" : next);
     setBusy(false);
+    if (mode === "admin" && result.code === "not-staff") return setOutsider(values.email.trim());
     setErrors({ ...result.errors, form: explain(result, offline) });
     focusFirstError(form.current);
   };
@@ -120,7 +125,21 @@ export function AuthForm({ mode, next }: { mode: Mode; next: string }) {
       )}
       <div>
         <Button type="submit" busy={busy}>{buttons[mode][busy ? 1 : 0]}</Button>
-        <div role="alert"><Problem name="form" message={errors.form} /></div>
+        <div role="alert">
+          <Problem name="form" message={errors.form} />
+          {outsider && (
+            <Notice className="mt-6">
+              <p className="font-medium">Your password is right, but <span className="break-words">{outsider}</span> is a customer account.</p>
+              {process.env.NODE_ENV === "development" ? (
+                <>
+                  <p className="mt-2">To make it an administrator, open PowerShell in the <strong className="font-medium">backend</strong> folder of this project, and run:</p>
+                  <code className="bg-field border-line mt-3 block overflow-x-auto border px-3 py-2.5 select-all">npm run create-admin {outsider}</code>
+                  <p className="mt-3">Then sign in here again.</p>
+                </>
+              ) : <p className="mt-2">Ask the owner to give you access under Staff.</p>}
+            </Notice>
+          )}
+        </div>
       </div>
     </form>
   );

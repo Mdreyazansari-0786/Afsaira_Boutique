@@ -89,13 +89,13 @@ export function NewProductForm({ categories }: { categories: Choice[] }) {
 
   return (
     <form
-      ref={form} noValidate className="mt-10 grid gap-x-16 gap-y-14 xl:grid-cols-[1.5fr_1fr]"
+      ref={form} noValidate className="mt-8 grid items-start gap-6 xl:grid-cols-[1.5fr_1fr]"
       onSubmit={(event) => {
         event.preventDefault();
         if (!busy) void submit();
       }}
     >
-      <section className="border-line border-t pt-8 xl:col-span-2" data-invalid={errors.pictures ? "" : undefined} tabIndex={errors.pictures ? -1 : undefined}>
+      <section className="admin-sheet xl:col-span-2" data-invalid={errors.pictures ? "" : undefined} tabIndex={errors.pictures ? -1 : undefined}>
         <h2 className="admin-heading mb-2">Pictures</h2>
         <p className="text-muted mb-6 max-w-[62ch]">The first picture stands in every list, and the second appears when somebody points at it. Real photographs of this piece: front, back and a detail.</p>
         <ul className="grid grid-cols-2 gap-x-6 gap-y-10 md:grid-cols-3 xl:grid-cols-5">
@@ -129,13 +129,13 @@ export function NewProductForm({ categories }: { categories: Choice[] }) {
         <Problem name="pictures" message={errors.pictures} />
       </section>
 
-      <section className="border-line grid max-w-2xl content-start gap-7 border-t pt-8">
+      <section className="admin-sheet grid content-start gap-7">
         <h2 className="admin-heading">Details</h2>
         <ProductFields values={values} set={(to) => { setValues((now) => ({ ...now, ...to })); setErrors({}); }} categories={categories} problem={problem} />
       </section>
 
-      <div className="grid content-start gap-14">
-        <section className="border-line border-t pt-8">
+      <div className="grid content-start gap-6">
+        <section className="admin-sheet">
           <h2 className="admin-heading mb-3">Stock</h2>
           {variants.length === 0 ? <p className="max-w-[48ch]">Choose the sizes first. Then you can say how many pieces of each you have.</p> : (
             <>
@@ -154,7 +154,7 @@ export function NewProductForm({ categories }: { categories: Choice[] }) {
             </>
           )}
         </section>
-        <section className="border-line grid gap-5 border-t pt-8">
+        <section className="admin-sheet grid gap-5">
           <h2 className="admin-heading">Save</h2>
           <Checkbox name="published" checked={published} onChange={setPublished}>Put it on the website straight away. Leave this empty to look at it first.</Checkbox>
           <Checkbox name="permission" checked={permission} error={errors.permission} onChange={(on) => { setPermission(on); setErrors({}); }}>AFSAIRA made this and may use the pictures. Any adult in them has agreed to be shown here, and they show no child.</Checkbox>

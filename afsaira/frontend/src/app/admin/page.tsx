@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { AdminPage, History, Panel, Row, Rows } from "@/components/admin/ui";
+import { NavIcon } from "@/components/admin/nav-icon";
+import { History, Panel, Row, Rows } from "@/components/admin/ui";
+import { ButtonLink } from "@/components/ui/button";
+import { Cloth } from "@/components/ui/cloth";
 import { PhotoStack, type StackPhoto } from "@/components/three-d/photo-stack";
 import { overviewPhotos, stepPhotos } from "@/content/admin";
 import { workflow, type Step } from "@/shared/admin/workflow";
@@ -12,12 +15,13 @@ import { formatDay, formatRupees } from "@/shared/format";
 export const metadata: Metadata = { title: "Overview" };
 
 type Task = { count: number; one: string; many: string; href: string };
+type Figure = { label: string; value: number; note: string | null | false; href: string };
 type Station = { step: Step; count: number; href: string; note?: string | false };
 
 /** One part of the workflow, with how many enquiries or orders stand at each step right now. */
 function Stations({ title, stations, wide }: { title: string; stations: Station[]; wide?: boolean }) {
   return (
-    <section className="mt-12">
+    <section className="admin-sheet mt-6">
       <h2 className="admin-heading">{title}</h2>
       <ol className={`mt-5 grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-4 ${wide ? "xl:grid-cols-7" : "gap-x-5"}`}>
         {stations.map(({ step, count, href, note }) => {
@@ -29,7 +33,7 @@ function Stations({ title, stations, wide }: { title: string; stations: Station[
               </div>
               <h3 className="mt-2.5">
                 <Link href={href} className="flex flex-col after:absolute after:inset-0">
-                  <span className={`font-serif text-4xl leading-none ${count === 0 ? "text-muted" : ""}`}>{count}</span>
+                  <span className={`admin-number text-4xl ${count === 0 ? "text-muted" : ""}`}>{count}</span>
                   <span className="mt-1 font-sans leading-snug"><span className="stitch-link">{workflow[step]}</span></span>
                 </Link>
               </h3>
@@ -87,19 +91,21 @@ export default async function OverviewPage() {
     { count: failed ?? 0, one: "message was not sent", many: "messages were not sent", href: "/admin/messages?show=failed" },
   ].filter((task) => task.count > 0);
 
-  const figures = [
-    ...(products ? [{ label: "Products", value: products.total, note: `${products.published} on the website`, href: "/admin/products" }] : []),
-    ...(sold ? [
-      { label: "Orders", value: sold.total, note: sold.cancelled > 0 && `${sold.cancelled} cancelled`, href: "/admin/orders" },
-      { label: "Pending orders", value: sold.pending, note: "Waiting for a payment", href: list("advance") },
-      { label: "Confirmed orders", value: sold.confirmed, note: "Paid, or cash on delivery", href: "/admin/orders" },
-    ] : []),
-    ...(stitching ? [
+  const figures: Figure[][] = [
+    [
+      ...(products ? [{ label: "Products", value: products.total, note: `${products.published} on the website`, href: "/admin/products" }] : []),
+      ...(sold ? [
+        { label: "Orders", value: sold.total, note: sold.cancelled > 0 && `${sold.cancelled} cancelled`, href: "/admin/orders" },
+        { label: "Pending orders", value: sold.pending, note: "Waiting for a payment", href: list("advance") },
+        { label: "Confirmed orders", value: sold.confirmed, note: "Paid, or cash on delivery", href: "/admin/orders" },
+      ] : []),
+    ],
+    stitching ? [
       { label: "Stitching bookings", value: stitching.total, note: null, href: "/admin/appointments" },
       { label: "Pending bookings", value: stitching.pending, note: "Waiting for an answer", href: "/admin/appointments" },
       { label: "Confirmed appointments", value: stitching.confirmed, note: null, href: "/admin/appointments" },
-    ] : []),
-  ];
+    ] : [],
+  ].filter((row) => row.length > 0);
   const money = revenue && [
     { label: "Paid online", note: "Confirmed by Razorpay", amount: revenue.online },
     { label: "Cash on delivery", note: "Parcels that have arrived", amount: revenue.codDelivered },
@@ -107,40 +113,43 @@ export default async function OverviewPage() {
   ];
 
   return (
-    <AdminPage
-      title={`Hello, ${staff.name.split(/\s+/)[0]}`}
-      lead={
-        requests || orders || products ? (
-          tasks.length === 0 ? <p className="lead">Nothing is waiting for you.</p> : (
+    <div className="admin-page">
+      <header data-tilt="scene" className="admin-hello on-wine">
+        <Cloth kind="silk" />
+        <div aria-hidden="true" className="foot-light" />
+        <div className="min-w-0">
+          <p className="eyebrow">{new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", timeZone: "Asia/Kolkata" })}</p>
+          <h1 className="admin-title mt-3 break-words">Hello, {staff.name.split(/\s+/)[0]}</h1>
+          {!(requests || orders || products) ? <p className="text-muted mt-3">Choose where to go from the menu.</p> : tasks.length === 0 ? <p className="text-muted mt-3">Nothing is waiting for you.</p> : (
             <>
-              <h2 className="sr-only">Needs you</h2>
-              <ul className="mt-2 grid gap-x-10 sm:grid-cols-2">
+              <h2 className="text-muted mt-3">Waiting for you</h2>
+              <ul className="mt-4 flex flex-wrap gap-2.5">
                 {tasks.map(({ count, one, many, href }) => (
-                  <li key={one}><Link href={href} className="flex min-h-11 items-center"><span className="stitch-link" data-on=""><strong className="font-medium">{count}</strong> {count === 1 ? one : many}</span></Link></li>
+                  <li key={one}><Link href={href} className="admin-task"><strong className="admin-number">{count}</strong> {count === 1 ? one : many}</Link></li>
                 ))}
               </ul>
             </>
-          )
-        ) : <p className="lead">Choose where to go from the menu.</p>
-      }
-      aside={<PhotoStack photos={overviewPhotos} sizes="16rem" className="mr-10 w-44 max-lg:hidden" />}
-    >
-      {figures.length > 0 && (
-        <dl className="border-line mt-12 grid grid-cols-2 gap-x-8 gap-y-8 border-y py-8 md:grid-cols-4 2xl:grid-cols-7">
-          {figures.map(({ label, value, note, href }) => (
-            <div key={label} className="group relative flex flex-col-reverse justify-end">
+          )}
+          {may(staff, "website") && <ButtonLink href="/admin/products/new" size="small" className="mt-6">Add a product</ButtonLink>}
+        </div>
+        <PhotoStack photos={overviewPhotos} sizes="16rem" className="mr-8 w-44 shrink-0 max-xl:hidden" />
+      </header>
+      {figures.map((row) => (
+        <dl key={row[0]?.label} className={`mt-6 grid grid-cols-2 gap-4 lg:gap-6 ${row.length === 3 ? "md:grid-cols-3" : "md:grid-cols-4"}`}>
+          {row.map(({ label, value, note, href }) => (
+            <div key={label} className="admin-tile group">
               {note && <dd className="text-muted caption">{note}</dd>}
-              <dt className="mt-1.5 leading-snug"><Link href={href} className="after:absolute after:inset-0"><span className="stitch-link">{label}</span></Link></dt>
-              <dd className="font-serif text-4xl leading-none tabular-nums">{value}</dd>
+              <dt className="mt-2 leading-snug"><Link href={href} className="after:absolute after:inset-0"><span className="stitch-link">{label}</span></Link></dt>
+              <dd className="flex items-start justify-between"><span className="admin-number text-5xl">{value}</span><span className="admin-tile-icon"><NavIcon href={href.split("?")[0] ?? href} /></span></dd>
             </div>
           ))}
         </dl>
-      )}
+      ))}
       {revenue && money && (
-        <section aria-labelledby="revenue" className="mt-12 grid items-start gap-x-14 gap-y-8 lg:grid-cols-[1fr_1.6fr]">
+        <section aria-labelledby="revenue" className="admin-sheet mt-6 grid items-start gap-x-14 gap-y-8 lg:grid-cols-[1fr_1.6fr]">
           <div>
             <h2 id="revenue" className="admin-heading">Revenue</h2>
-            <p className="mt-3 font-serif text-5xl leading-none tabular-nums">{formatRupees(revenue.total)}</p>
+            <p className="admin-number mt-3 text-5xl">{formatRupees(revenue.total)}</p>
             <p className="text-muted mt-3 max-w-[44ch]">
               Only money that has really arrived, less refunds. {received !== null && <>This month: {formatRupees(received)} in recorded payments. </>}
               {revenue.partial && "Counted from the latest 5,000 payments and orders. "}
@@ -158,7 +167,7 @@ export default async function OverviewPage() {
       )}
       {requests && <Stations title="Designs and quotations" stations={before} />}
       {orders && <Stations title="Orders" stations={after} wide />}
-      <div className="mt-16 grid gap-x-12 gap-y-14 xl:grid-cols-2">
+      <div className="mt-6 gap-6 *:mb-6 *:break-inside-avoid xl:columns-2">
         {requests && (
           <Panel title="Next appointments">
             {requests.nextVisits.length === 0 && <p className="text-muted">No confirmed appointments ahead.</p>}
@@ -185,6 +194,6 @@ export default async function OverviewPage() {
           </Panel>
         )}
       </div>
-    </AdminPage>
+    </div>
   );
 }

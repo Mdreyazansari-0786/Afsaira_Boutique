@@ -51,22 +51,22 @@ export default async function ReportsPage({ searchParams }: PageProps<"/admin/re
     <AdminPage title="Reports" lead={<p>Counted from your own records, including this month so far.</p>}>
       <Views label="Time" items={Object.entries(ranges).map(([n, label]) => ({ label, href: `/admin/reports?months=${n}`, on: Number(n) === months }))} />
       {r.partial && <Notice className="mt-6">There are more records than one report can count, so these figures are too low. Choose a shorter time.</Notice>}
-      <dl className="mt-10 grid gap-x-10 gap-y-7 sm:grid-cols-2 xl:grid-cols-4">
+      <dl className="admin-sheet mt-8 grid gap-x-10 gap-y-7 sm:grid-cols-2 xl:grid-cols-4">
         {headline.map(([label, value, text]) => (
           <div key={label}>
             <dt className="text-muted">{label}</dt>
-            <dd className="font-serif text-4xl leading-tight">{value}</dd>
+            <dd className="admin-number text-4xl">{value}</dd>
             <dd className="text-muted caption">{text}</dd>
           </div>
         ))}
       </dl>
-      <div className="mt-14 grid gap-x-14 gap-y-14 xl:grid-cols-2">
+      <div className="admin-sheet mt-6 grid gap-x-14 gap-y-12 xl:grid-cols-2">
         <Bars caption="Money received" head="Month" rows={by((m) => m.received, formatRupees)} />
         <Bars caption="Value of orders" head="Month" rows={by((m) => m.value, formatRupees)} />
         <Bars caption="Enquiries" head="Month" rows={by((m) => m.enquiries)} />
         {r.garments.length > 0 ? <Bars caption="What people ask for" head="Garment" rows={r.garments.map((g) => ({ name: g.name, value: g.count, words: String(g.count) }))} /> : <Empty>No enquiries in this time.</Empty>}
       </div>
-      <Panel title="For your accountant" className="mt-14">
+      <Panel title="For your accountant" className="mt-6">
         <p>All payments from these months as a file for Excel or Google Sheets. It has customers&apos; names in it, so keep it safe.</p>
         <p className="mt-2"><a href={apiUrl(`/admin/payments.csv?since=${r.months[0]?.key}-01`)} download className="stitch-link font-medium" data-on="">Download payments</a></p>
       </Panel>

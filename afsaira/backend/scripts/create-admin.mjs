@@ -1,6 +1,7 @@
 // Makes an administrator (owner). The only way to get the first one: nobody can
 // become an administrator by registering on the website.
 //   npm run create-admin
+//   npm run create-admin name@example.com
 // It asks for name, email and password. ADMIN_NAME, ADMIN_EMAIL and ADMIN_PASSWORD
 // answer instead, for a server without a keyboard. Remove them afterwards.
 import { cert, initializeApp } from "firebase-admin/app";
@@ -48,8 +49,9 @@ async function newPassword({ optional = false } = {}) {
 }
 
 try {
-  const email = (env("ADMIN_EMAIL") ?? (await ask("Email of the administrator: "))).toLowerCase();
+  const email = (process.argv[2]?.trim() || env("ADMIN_EMAIL") || (await ask("Email of the administrator: "))).toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) stop("Check the email address. Nothing was changed.");
+  if (process.argv[2]) console.log(`\nMaking ${email} an administrator.`);
   let user = await getAuth().getUserByEmail(email).catch((error) => {
     if (error.code === "auth/user-not-found") return null;
     throw error;

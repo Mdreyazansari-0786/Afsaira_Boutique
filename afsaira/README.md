@@ -101,7 +101,7 @@ After changing a `.env` file, stop the program with Ctrl+C and start it again.
 | "could not reach Firebase" | Internet connection, firewall or antivirus |
 | "The free daily limit of the database is used up" | It starts again the next day. The Blaze plan has no such limit |
 | "The email or password is not right" at `/admin/login` | There is no such account yet, or its password is another one. Run `npm run create-admin` in `backend` and type the email and a new password |
-| "no access to the admin area" | You are signed in as a customer. Sign in at `/admin/login`, or run `npm run create-admin` for this email |
+| "no access to the admin area" | This email is a customer account. In `backend`, run `npm run create-admin name@example.com` with your own email, then sign in again |
 | PowerShell says that running scripts is disabled | Use `npm.cmd` in place of `npm` |
 
 ### See it with sample data
@@ -116,7 +116,7 @@ It opens the whole website with an invented customer, three pieces for sale with
 
 ## The first administrator
 
-Nobody can become an administrator by registering. The only way to the first one is `npm run create-admin`, on a computer that has `backend\.env`.
+Nobody can become an administrator by registering. The only way to the first one is `npm run create-admin`, on a computer that has `backend\.env`. You can also give the email at once: `npm run create-admin name@example.com`.
 
 - A new email gets an account that works at once.
 - A customer's confirmed email becomes an administrator. You may type a new password for it, or press Enter to keep the old one.

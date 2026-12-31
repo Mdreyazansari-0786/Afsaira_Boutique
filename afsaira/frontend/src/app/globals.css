@@ -731,6 +731,287 @@
   line-height: 1.2;
 }
 
+.admin-number {
+  font-family: var(--font-serif);
+  font-variant-numeric: lining-nums tabular-nums;
+  line-height: 1;
+}
+
+.admin-page {
+  --gutter: 1.25rem;
+  margin-inline: auto;
+  max-width: 86rem;
+  padding: 1.5rem var(--gutter) 5rem;
+}
+
+/* A sheet of paper on the satin: one subject, with room around it */
+.admin-sheet {
+  padding: 1.25rem;
+  background: var(--card);
+  box-shadow: 0 0 0 1px var(--line), 0 1.25rem 2.5rem -1.75rem var(--shadow);
+}
+
+/* A list with nothing in it leaves no empty paper behind */
+.admin-sheet:empty {
+  display: none;
+}
+
+.admin-sheet .admin-sheet {
+  padding: 1.25rem 0 0;
+  background: none;
+  box-shadow: none;
+}
+
+@media (width >= 40rem) {
+  .admin-page {
+    --gutter: 2rem;
+  }
+
+  .admin-sheet {
+    padding: 1.75rem 2rem;
+  }
+}
+
+@media (width >= 64rem) {
+  .admin-page {
+    --gutter: 2.5rem;
+    padding-top: 2.25rem;
+  }
+}
+
+/* The menu */
+.admin-side {
+  border-right: 1px solid color-mix(in srgb, var(--color-gold) 55%, transparent);
+}
+
+@media (width >= 64rem) {
+  .admin-side {
+    display: flex;
+    flex-direction: column;
+  }
+}
+
+.admin-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0.5rem 1rem 1rem;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+
+.admin-group {
+  padding-left: 0.75rem;
+  margin-bottom: 0.125rem;
+  font-size: 0.8125rem;
+  color: var(--color-champagne);
+}
+
+.admin-link {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 2.75rem;
+  padding-inline: 0.75rem;
+  font-size: 0.9375rem;
+  color: var(--muted);
+  transition: background-color 180ms ease, color 180ms ease;
+}
+
+.admin-link::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 3px;
+  background: var(--color-champagne);
+  transform: scaleY(0);
+  transition: transform 220ms var(--ease-out);
+}
+
+.admin-link svg {
+  transition: transform 220ms var(--ease-out);
+}
+
+.admin-link[aria-current] {
+  background: color-mix(in srgb, var(--color-rose) 18%, transparent);
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.admin-link[aria-current]::before {
+  transform: none;
+}
+
+.admin-link .nav-count {
+  margin-left: auto;
+}
+
+@media (width >= 64rem) and (pointer: fine) {
+  .admin-link {
+    min-height: 2.125rem;
+  }
+}
+
+.admin-initial {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 1px solid var(--color-champagne);
+  color: var(--color-champagne);
+  font-size: 1.375rem;
+  line-height: 1;
+}
+
+/* The greeting on the overview */
+.admin-hello {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2.5rem;
+  padding: 1.75rem 1.25rem;
+  box-shadow: var(--shadow-lift);
+}
+
+.admin-hello[data-tilting] .foot-light {
+  opacity: 1;
+}
+
+@media (width >= 40rem) {
+  .admin-hello {
+    padding: 2.5rem;
+  }
+}
+
+.admin-task {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 2.75rem;
+  border: 1px solid color-mix(in srgb, var(--color-champagne) 55%, transparent);
+  padding: 0.375rem 1rem;
+  background: color-mix(in srgb, var(--color-plum) 35%, transparent);
+  transition: background-color 180ms ease, color 180ms ease, transform var(--press) var(--ease-out);
+}
+
+.admin-task strong {
+  color: var(--color-champagne);
+  font-size: 1.5rem;
+  font-weight: 500;
+  transition: color 180ms ease;
+}
+
+.admin-task:active,
+.admin-view:active {
+  transform: scale(0.97);
+}
+
+/* One number */
+.admin-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  padding: 1.25rem;
+  background: var(--card);
+  box-shadow: 0 0 0 1px var(--line), 0 1.25rem 2.5rem -1.75rem var(--shadow);
+  transition: transform 240ms var(--ease-out), box-shadow 240ms ease;
+}
+
+.admin-tile::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 2px;
+  background: var(--color-gold);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 280ms var(--ease-out);
+}
+
+.admin-tile-icon {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  background: var(--page);
+  color: var(--ink);
+  transition: background-color 180ms ease, color 180ms ease;
+}
+
+/* One of several ways to look at a list */
+.admin-view {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+  border: 1px solid var(--line);
+  padding-inline: 1rem;
+  background: var(--card);
+  transition: border-color 180ms ease, transform var(--press) var(--ease-out);
+}
+
+.admin-view[aria-current] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .admin-link:hover {
+    background: color-mix(in srgb, var(--color-rose) 11%, transparent);
+    color: var(--ink);
+  }
+
+  .admin-link:hover svg {
+    transform: translateX(2px) scale(1.1);
+  }
+
+  .admin-task:hover {
+    background: var(--color-champagne);
+    color: var(--color-wine);
+  }
+
+  .admin-task:hover strong {
+    color: inherit;
+  }
+
+  .admin-view:hover {
+    border-color: var(--accent);
+  }
+
+  .admin-tile:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 0 0 1px var(--line), var(--shadow-lift);
+  }
+
+  .admin-tile:hover::before {
+    transform: none;
+  }
+
+  .admin-tile:hover .admin-tile-icon {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+
+  .admin-rows > li:hover {
+    background: linear-gradient(to right, transparent, var(--page) 12% 88%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-tile:hover,
+  .admin-link:hover svg,
+  .admin-task:active,
+  .admin-view:active {
+    transform: none;
+  }
+}
+
 .admin-money > div {
   display: flex;
   align-items: baseline;
@@ -761,8 +1042,8 @@
   padding-block: 1rem;
 }
 
-.admin-rows > li:last-child {
-  border-bottom: 1px solid var(--line);
+.admin-rows > li:first-child {
+  border-top: 0;
 }
 
 @media (width >= 40rem) {

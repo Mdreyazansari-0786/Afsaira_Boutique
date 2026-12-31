@@ -27,7 +27,7 @@ export default async function AdminLoginPage({ searchParams }: PageProps<"/admin
   if (staff) redirect(next);
   const customer = state === "not-staff" ? await getCustomer() : null;
   return (
-    <AuthPage title="AFSAIRA admin" lead="Sign in with your staff account. You are asked again each day." photos={adminSignInPhotos} other={{ text: "Not part of the team?", label: "Go to the website", href: "/" }}>
+    <AuthPage mark title="Welcome back" lead="Sign in to run AFSAIRA. You are asked again each day." photos={adminSignInPhotos} other={{ text: "Not part of the team?", label: "Go to the website", href: "/" }}>
       {customer && <Notice className="mb-8">You are signed in as {customer.email}, which has no access here. Sign in with a staff account instead.</Notice>}
       <AuthForm mode="admin" next={next} />
     </AuthPage>
