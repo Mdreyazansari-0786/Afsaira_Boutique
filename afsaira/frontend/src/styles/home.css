@@ -151,9 +151,10 @@
 
 @media (width >= 80rem) and (height >= 40rem) {
   .looks {
-    --w: clamp(9.5rem, 12.5vw, 14.5rem);
+    --w: clamp(6.5rem, 8vw, 10rem);
     position: absolute;
-    right: calc(var(--gutter) + 2.5rem);
+    /* In the corner of the screen, clear of the woman in the film */
+    right: calc((100vw - 100%) / -2 + var(--w) * 0.55 + 1.5rem);
     bottom: 0;
     display: block;
     width: var(--w);
@@ -196,9 +197,9 @@
     position: relative;
     z-index: 6;
     display: block;
-    margin-top: 1rem;
+    margin-top: 0.75rem;
     font-family: var(--font-serif);
-    font-size: 1.375rem;
+    font-size: 1.125rem;
     line-height: 1.15;
     min-height: 2.3em;
     text-align: center;
@@ -208,7 +209,7 @@
   .look-name::before {
     content: "";
     position: absolute;
-    inset: calc(var(--w) * -4 / 3 - 1rem) 0 0;
+    inset: calc(var(--w) * -4 / 3 - 0.75rem) 0 0;
   }
 
   .look-word {
@@ -256,6 +257,14 @@
   justify-content: space-between;
   height: clamp(4.5rem, 13svh, 7.5rem);
   padding-bottom: 0.75rem;
+}
+
+.hero-play {
+  align-self: center;
+  min-height: 2.75rem;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 0.4em;
 }
 
 /* A needle's thread, drawn down again and again */

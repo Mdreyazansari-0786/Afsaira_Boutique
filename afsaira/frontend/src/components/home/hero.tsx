@@ -6,6 +6,7 @@ import { filmAt, filmStill } from "@/shared/film";
 import type { Settings } from "@/shared/settings";
 import { featuredProducts } from "./featured";
 import { HeroLooks } from "./hero-looks";
+import { PlayFilm } from "./play-film";
 
 const index = (i: number) => ({ "--i": i }) as React.CSSProperties;
 /** Cloudinary's picture of an uploaded film: only its shape matters here, it is cut to fit the screen. */
@@ -66,6 +67,7 @@ export async function Hero({ words }: { words: Settings["homepage"] }) {
       </div>
       <div className="hero-foot wrap settle" style={index(11)}>
         <a href="#collection" className="hero-scroll eyebrow">Scroll</a>
+        <PlayFilm />
       </div>
     </section>
   );

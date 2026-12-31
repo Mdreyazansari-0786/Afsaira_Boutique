@@ -42,11 +42,17 @@ export async function findCategory(id: string): Promise<Pick<Category, "id" | "n
 
 /** A product together with the names of its categories, for its card and the search. */
 export type Piece = Product & { filed: string[] };
-/** The whole shop, newest first. Samples show how it looks until AFSAIRA has published its first piece. */
+/** Samples show how the shop looks until AFSAIRA has published a piece of its own. One that is on sale as a trial leaves the samples. */
+function withSamples(products: Product[]) {
+  if (products.some((product) => !product.trial)) return products;
+  const taken = new Set(products.map(({ name }) => name));
+  return [...products, ...sampleProducts.filter(({ name }) => !taken.has(name))];
+}
+/** The whole shop, newest first. */
 export const productsForVisitors = cache(async (): Promise<Piece[]> => {
   const [{ products }, list] = await Promise.all([askForAll<{ products: Product[] }>("/products", "products", { products: [] }), shownCategories()]);
   const name = (id: string) => list.find((category) => category.id === id)?.name ?? (isBuiltIn(id) ? builtIn[id].name : null);
-  return (products.length ? products : sampleProducts).map((product) => ({ ...product, filed: product.categories.flatMap((id) => name(id) ?? []) }));
+  return withSamples(products).map((product) => ({ ...product, filed: product.categories.flatMap((id) => name(id) ?? []) }));
 });
 
 type OwnPicture = { id: string; picture: { src: string; width: number; height: number }; caption: string; occasion: GalleryCategory };

@@ -1,9 +1,10 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
 import { ProductTile } from "@/components/shop/product-tile";
 import { ProductView } from "@/components/shop/product-view";
 import { SectionHeading } from "@/components/ui/section";
 import { StructuredData } from "@/components/ui/structured-data";
+import { sampleProducts } from "@/content/sample-products";
 import { site } from "@/shared/site";
 import { pageMetadata } from "@/lib/page-metadata";
 import { availability, priceNow, type Product } from "@/shared/shop/product";
@@ -41,7 +42,13 @@ export default async function ProductPage({ params }: PageProps<"/product/[slug]
   const { slug } = await params;
   const all = await productsForVisitors();
   const product = all.find((other) => other.slug === slug);
-  if (!product) notFound();
+  if (!product) {
+    // The page of a sample that has been put on sale leads to the piece itself
+    const name = sampleProducts.find((sample) => sample.slug === slug)?.name;
+    const onSale = name && all.find((other) => other.trial && other.name === name);
+    if (onSale) redirect(`/product/${onSale.slug}`);
+    notFound();
+  }
   const [category] = product.categories;
   const [filed] = product.filed;
   const more = related(product, all);

@@ -47,7 +47,7 @@ import type { GarmentId } from "@/shared/content/garments";
  * Stand-ins, shown only while AFSAIRA has published nothing of its own. Each is
  * marked "Sample" on the page, has no price, no sizes and no stock, and cannot be
  * bought. The words describe the photograph and claim nothing more. Publish the
- * first piece under /admin/products and all of these disappear.
+ * first piece of AFSAIRA's own under /admin/products and all of these disappear.
  */
 
 type Shot = [View, StaticImageData, string];

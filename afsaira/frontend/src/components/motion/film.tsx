@@ -3,15 +3,15 @@
 import { getImageProps } from "next/image";
 import { useEffect, useRef, useState } from "react";
 import type { Photograph } from "@/content/gallery";
-import { useFilms } from "@/lib/film";
+import { useAsked, useFilms } from "@/lib/film";
 
 /** A picture from this project goes through the resizer. One that Cloudinary made has its size already. */
 const picture = ({ src, width, height }: Photograph) => ({ src, width, height, unoptimized: src.startsWith("http") });
 
-/** The opening film lets the page settle first, so that the words are never held up by it. */
-const SETTLE = 1200;
-/** On a first visit the logo opens the page, and the film waits behind it. */
-const AFTER_LOGO = 2800;
+/** The opening film starts almost at once: its still picture and the words are there before it. */
+const SETTLE = 250;
+/** A film that did not arrive is asked for again, this many times. */
+const TRIES = 4;
 const UPRIGHT = "(orientation: portrait)";
 
 type Props = {
@@ -26,16 +26,20 @@ type Props = {
 
 /**
  * A silent film that behaves like a photograph. The still picture is there at
- * once; the film is fetched when it comes near the screen, after the page itself
- * has loaded, and fades in over the picture. It has no controls and runs without
- * end while it is on the screen. It stays a picture only where the visitor's
- * device asks for less movement or for saving data.
+ * once; the film is fetched when it comes near the screen and fades in over the
+ * picture. The opening film does not wait for the rest of the page. A film has no
+ * controls and runs without end while it is on the screen. It stays a picture
+ * only where the visitor's device asks for less movement or for saving data; the
+ * opening film then has a button (components/home/play-film.tsx).
  *
  * A parent marked data-film-area is watched in place of the film itself, and
  * carries data-near while it is close to the screen.
  */
 export function Film({ src, still, sizes, first }: Props) {
-  const running = useFilms();
+  const allowed = useFilms();
+  const asked = useAsked();
+  const running = allowed || (first === true && asked);
+  const tries = useRef(0);
   const frame = useRef<HTMLDivElement>(null);
   const video = useRef<HTMLVideoElement>(null);
   const [near, setNear] = useState(false);
@@ -64,13 +68,11 @@ export function Film({ src, still, sizes, first }: Props) {
       }, { rootMargin: first ? "0px" : "40% 0px" });
       observer.observe(element);
     };
-    const wait = () => {
-      timer = window.setTimeout(begin, !first ? 0 : document.documentElement.dataset.intro ? AFTER_LOGO : SETTLE);
-    };
-    if (document.readyState === "complete") wait();
-    else window.addEventListener("load", wait, { once: true });
+    if (first) timer = window.setTimeout(begin, SETTLE);
+    else if (document.readyState === "complete") begin();
+    else window.addEventListener("load", begin, { once: true });
     return () => {
-      window.removeEventListener("load", wait);
+      window.removeEventListener("load", begin);
       window.clearTimeout(timer);
       observer?.disconnect();
     };
@@ -93,12 +95,24 @@ export function Film({ src, still, sizes, first }: Props) {
     document.addEventListener("visibilitychange", play);
     // One that saves battery may refuse until the visitor touches the page
     window.addEventListener("pointerup", play);
+    window.addEventListener("keydown", play);
     return () => {
       element.removeEventListener("pause", play);
       document.removeEventListener("visibilitychange", play);
       window.removeEventListener("pointerup", play);
+      window.removeEventListener("keydown", play);
     };
   }, [near, running, wanted, file]);
+
+  const again = () => {
+    setLive(false);
+    if (tries.current >= TRIES) return;
+    tries.current += 1;
+    window.setTimeout(() => {
+      video.current?.load();
+      video.current?.play().catch(() => {});
+    }, 1500 * tries.current);
+  };
 
   const common = { alt: still.alt, sizes, quality: 75 };
   const { props: wide } = getImageProps({ ...common, ...picture(still.wide), ...(first ? { fetchPriority: "high" as const, loading: "eager" as const } : {}) });
@@ -112,7 +126,7 @@ export function Film({ src, still, sizes, first }: Props) {
         <img {...wide} />
       </picture>
       {wanted && (
-        <video key={file} ref={video} src={file} muted loop playsInline disablePictureInPicture preload="auto" aria-hidden="true" tabIndex={-1} onPlaying={() => setLive(true)} onEmptied={() => setLive(false)} />
+        <video key={file} ref={video} src={file} muted loop playsInline disablePictureInPicture preload="auto" aria-hidden="true" tabIndex={-1} onPlaying={() => setLive(true)} onEmptied={() => setLive(false)} onError={again} />
       )}
     </div>
   );

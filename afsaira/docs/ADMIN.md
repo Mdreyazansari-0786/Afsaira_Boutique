@@ -16,7 +16,7 @@ No code is needed for these. Sign in and open `/admin`.
 | Whether the shop takes orders, cash on delivery, delivery fee, where you deliver, service areas | Settings |
 | Which automatic messages go out | Settings |
 
-Products, gallery and homepage start with sample photographs. Samples have no price and cannot be bought, and a line on the page says that they are samples. The samples in the shop disappear when the first product is published.
+Products, gallery and homepage start with sample photographs. Samples have no price and cannot be bought, and a line on the page says that they are samples. They leave the shop when the first product of your own is published. A sample that you put on sale as a trial does not take the others away.
 
 ## The shop
 
@@ -29,7 +29,7 @@ Your pieces go online under Admin > Products: add a photograph, then its price, 
 3. Razorpay is connected (step 8), or you allow cash on delivery under Settings.
 4. "The shop takes orders" is ticked under Settings, after the policies are in force.
 
-To try an order before your own pieces are photographed, open Admin > Products > "Try the shop with sample pieces". Type a price for the samples you want, choose the sizes and how many of each, and press "Put them on sale". They are then ordinary products that can be ordered, marked "Trial piece" in the list and on their page. Their pictures are stock photographs, so delete them before you invite real customers.
+To try an order before your own pieces are photographed, open Admin > Products > "Try the shop with sample pieces". Type a price for the samples you want, choose the sizes and how many of each, and press "Put them on sale". They are then ordinary products that can be ordered, marked "Trial piece" in the list and on their page. Their pictures are stock photographs, so delete them before you invite real customers. While you build the website on your own computer, the page of each sample also has the button "Put it on sale". It prices that one piece and can open the shop for orders with cash on delivery.
 
 How an order goes: bag → address → payment → confirmed → packed → on its way → delivered. An order paid online is confirmed only when Razorpay tells our server that the money is there. Its pieces are kept for 40 minutes; if no payment arrives they go back on sale. A cash order stays unpaid until somebody with Money access records the cash.
 

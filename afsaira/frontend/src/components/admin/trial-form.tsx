@@ -5,28 +5,37 @@ import { useRef, useState } from "react";
 import { focusFirstError, send } from "@/components/account/send";
 import { shrinkPicture } from "@/components/stitching/shrink-picture";
 import { Button } from "@/components/ui/button";
-import { Field, Problem } from "@/components/ui/field";
+import { Checkbox, Field, Problem } from "@/components/ui/field";
 import { Photo } from "@/components/ui/photo";
+import { TextLink } from "@/components/ui/text-link";
 import { usualSizes } from "@/shared/content/categories";
+import type { Settings } from "@/shared/settings";
 import { variantKey, type Product } from "@/shared/shop/product";
 import { Group, Toggles } from "./save-form";
 import { explainToStaff, refreshWebsite } from "./use-action";
 
 const whole = (text: string, most: number) => (/^\d{1,6}$/.test(text.trim()) && Number(text) >= 1 && Number(text) <= most ? Number(text) : null);
 
+type Props = {
+  samples: Product[];
+  /** For a page about one piece: where it is shown, and the shop's settings if nobody can order yet and this person may change that. */
+  one?: { page: string; shop: Settings["shop"] | null };
+};
+
 /**
  * Puts sample pieces on sale, so that the way from the shop to a finished order
  * can be tried before AFSAIRA's own pieces are photographed. Prices and stock are
  * the owner's. Each piece is an ordinary product, marked as a trial.
  */
-export function TrialForm({ samples }: { samples: Product[] }) {
+export function TrialForm({ samples, one }: Props) {
   const router = useRouter();
   const form = useRef<HTMLFormElement>(null);
   /** The same id for another try, so a lost answer never makes a piece twice. */
   const ids = useRef(new Map<string, string>());
   const [prices, setPrices] = useState<Record<string, string>>({});
   const [sizes, setSizes] = useState<string[]>(["S", "M", "L"]);
-  const [each, setEach] = useState("");
+  const [each, setEach] = useState(one ? "5" : "");
+  const [opening, setOpening] = useState(true);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState("");
   const [saved, setSaved] = useState<string[]>([]);
@@ -81,9 +90,15 @@ export function TrialForm({ samples }: { samples: Product[] }) {
       done += 1;
       setSaved((now) => [...now, sample.id]);
     }
+    if (done && !Object.keys(found).length && one?.shop && opening) {
+      setSaving("Opening the shop…");
+      const result = await send("/admin/actions", "POST", { action: "settings.shop", ...one.shop, open: true, cod: true });
+      if (!result.ok) found.shop = `The piece is on sale, but the shop is still closed. ${explainToStaff(result)}`;
+    }
     if (done) await refreshWebsite();
     setSaving("");
-    if (!Object.keys(found).length) return router.push("/admin/products");
+    if (found.shop) return setErrors({ form: found.shop });
+    if (!Object.keys(found).length) return router.push(one?.page ?? "/admin/products");
     setErrors({ ...found, form: done ? `${done} ${done === 1 ? "piece is" : "pieces are"} on sale. The next one was not saved: see above.` : "Nothing was saved: see above." });
     focusFirstError(form.current);
   };
@@ -97,23 +112,28 @@ export function TrialForm({ samples }: { samples: Product[] }) {
       }}
     >
       <div className="border-line grid max-w-3xl gap-8 border-t pt-8">
-        <Group legend="Sizes" hint="The same for every piece here. You can change each one later." problem={errors.sizes}>
+        <Group legend="Sizes" hint={one ? "You can change them later." : "The same for every piece here. You can change each one later."} problem={errors.sizes}>
           <Toggles options={usualSizes.map((size) => ({ value: size, label: size }))} chosen={sizes} onChange={(chosen) => setSizes(usualSizes.filter((size) => chosen.includes(size)))} />
         </Group>
         <Field name="each" label="How many of each size" inputMode="numeric" maxLength={3} value={each} error={errors.each} onChange={setEach} className="max-w-xs" />
       </div>
-      <h2 className="admin-heading border-line mt-12 border-t pt-8">Prices</h2>
-      <p className="text-muted mt-2 mb-7 max-w-[60ch]">Type a price in rupees for the pieces you want to sell. Leave the others empty.</p>
-      <ul className="grid grid-cols-2 gap-x-6 gap-y-10 md:grid-cols-3 xl:grid-cols-5">
+      {!one && <><h2 className="admin-heading border-line mt-12 border-t pt-8">Prices</h2>
+      <p className="text-muted mt-2 mb-7 max-w-[60ch]">Type a price in rupees for the pieces you want to sell. Leave the others empty.</p></>}
+      <ul className={one ? "mt-10 max-w-64" : "grid grid-cols-2 gap-x-6 gap-y-10 md:grid-cols-3 xl:grid-cols-5"}>
         {waiting.map((sample) => (
           <li key={sample.id} className="grid grid-rows-[auto_1fr] gap-4">
             <span className="relative block aspect-4/5 overflow-hidden"><Photo photo={sample.pictures[0]} alt="" fill sizes="(min-width: 80rem) 15rem, 45vw" className="object-cover" /></span>
-            <Field name={`price-${sample.id}`} label={sample.name} inputMode="numeric" maxLength={6} placeholder="Price" value={prices[sample.id] ?? ""} error={errors[sample.id]} onChange={(price) => { setPrices((now) => ({ ...now, [sample.id]: price })); setErrors({}); }} className="self-end" />
+            <Field name={`price-${sample.id}`} label={one ? "Price in rupees" : sample.name} inputMode="numeric" maxLength={6} placeholder={one ? undefined : "Price"} value={prices[sample.id] ?? ""} error={errors[sample.id]} onChange={(price) => { setPrices((now) => ({ ...now, [sample.id]: price })); setErrors({}); }} className="self-end" />
           </li>
         ))}
       </ul>
       <div className="border-line mt-12 border-t pt-8">
-        <Button type="submit" busy={saving !== ""}>{saving || "Put them on sale"}</Button>
+        {one?.shop && (
+          <div className="mb-8">
+            <Checkbox id="open-shop" checked={opening} onChange={setOpening}>Open the shop for orders, with cash on delivery. Nobody can order while this is off. You can change it under Settings.</Checkbox>
+          </div>
+        )}
+        {waiting.length > 0 ? <Button type="submit" busy={saving !== ""}>{saving || (one ? "Put it on sale" : "Put them on sale")}</Button> : <TextLink href="/admin/settings">Open the shop under Settings</TextLink>}
         <div role="alert"><Problem name="form" message={errors.form} /></div>
       </div>
     </form>

@@ -35,6 +35,7 @@ export function ProductView({ product: printed, head, children }: { product: Pro
 
   const state = gone ? "sold-out" : availability(product);
   const selling = state === "in-stock";
+  const forSale = state === "sample" && process.env.NODE_ENV === "development" && !product.categories.includes("girls");
   const pictures = product.pictures.filter((picture) => !colour || !picture.colour || picture.colour === colour);
   const left = size === null ? null : piecesLeft(product, size, colour);
   const most = Math.min(MOST_OF_ONE, left ?? MOST_OF_ONE);
@@ -107,8 +108,13 @@ export function ProductView({ product: printed, head, children }: { product: Pro
           <>
             <Notice className="mt-7">{gone ? "This piece is no longer in the shop. We can make one like it for you." : states[state]}</Notice>
             {/* Seen only on the computer where the website is being built */}
-            {state === "sample" && process.env.NODE_ENV === "development" && <Notice className="mt-4">For AFSAIRA: to order this piece, give it a price first. <TextLink href="/admin/products/samples">Try the shop</TextLink></Notice>}
-            <ButtonLink href={`/custom-stitching?idea=${product.id}&garment=${product.garment}`} className="mt-7 w-full sm:w-auto">Have one made for you</ButtonLink>
+            {forSale && (
+              <Notice className="mt-4">
+                <p>For AFSAIRA: this piece has no price yet, so nobody can order it. Give it one, and the bag and the checkout open for it.</p>
+                <ButtonLink href={`/admin/products/samples/${product.id}`} size="small" className="mt-4">Put it on sale</ButtonLink>
+              </Notice>
+            )}
+            <ButtonLink href={`/custom-stitching?idea=${product.id}&garment=${product.garment}`} variant={forSale ? "outline" : undefined} className="mt-7 w-full sm:w-auto">Have one made for you</ButtonLink>
           </>
         )}
         <div className="border-line mt-8 flex flex-wrap items-center gap-x-6 gap-y-1 border-t pt-4">

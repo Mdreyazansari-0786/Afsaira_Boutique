@@ -46,7 +46,7 @@ After changing anything in `backend/src/shared`, run `npm run share` in `backend
 - `frontend/src/proxy.ts`: tells browsers which other websites our pages may use.
 - `backend/src/services/showcase.ts`: products and the gallery. Public pages are rebuilt after each change.
 - `firestore.rules`: no browser may read or write the database, staff included. Everything goes through the server. [DATA-MODEL.md](DATA-MODEL.md) lists every collection, its fields, and who may reach it.
-- `frontend/src/components/motion/film.tsx`: the films. A still picture shows first; the film is fetched after the page has loaded, plays only while it is on the screen, and stays a picture for visitors who prefer less movement or save data. Phones get a smaller, upright film. There is no button to stop them, as AFSAIRA asked.
+- `frontend/src/components/motion/film.tsx`: the films. A still picture shows first; the opening film starts at once, the others after the page has loaded. A film plays while it is on the screen, and stays a picture for visitors who prefer less movement or save data. They get a button to play the opening film. Phones get a smaller, upright film. For everybody else there is no button to stop it, as AFSAIRA asked.
 - **AFSAIRA's own campaign film**: upload it under Admin > Homepage. Or replace `frontend/public/videos/afsaira-fashion-campaign.mp4` (1920 × 1080), `afsaira-fashion-campaign-mobile.mp4` (720 × 1280) and their stills in `frontend/public/images`. Silent MP4 (H.264), 10 to 20 seconds, under about 7 MB and 3.5 MB. The films there now are stock.
 - `frontend/src/styles/home.css`: the layout of the homepage, section by section.
 - `frontend/src/components/motion/scroll-effects.tsx`: every scroll effect, switched on with `data-*` attributes.
