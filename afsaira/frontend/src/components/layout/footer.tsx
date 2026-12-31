@@ -2,59 +2,55 @@ import Link from "next/link";
 import { Emblem } from "@/components/three-d/emblem";
 import { Cloth } from "@/components/ui/cloth";
 import { ContactList } from "@/components/ui/contact-list";
-import { exploreNav, policyNav, type NavLink } from "@/config/navigation";
+import { exploreNav, policyNav } from "@/config/navigation";
+import { categoryPhoto } from "@/content/home";
 import { shownCategories } from "@/lib/api/website";
 import { site } from "@/shared/site";
-import { newsletter } from "@/content/home";
+import { FootShop } from "./foot-shop";
 import { ThemeChoice } from "./theme-toggle";
 
-function LinkColumn({ title, links }: { title: string; links: NavLink[] }) {
-  return (
-    <nav aria-label={title}>
-      <h2 className="text-2xl">{title}</h2>
-      <ul className="mt-4">
-        {links.map((link) => (
-          <li key={link.href}>
-            <Link href={link.href} className="group text-muted inline-flex min-h-10 items-center">
-              <span className="stitch-link">{link.label}</span>
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </nav>
-  );
-}
-
+/**
+ * Low enough to leave most of the screen to the page. Light follows the mouse over
+ * the silk, the letters of the name turn, and each category shows its photograph.
+ * Placing and movement are in styles/components.css, under "Foot of the website".
+ */
 export async function Footer() {
   const categories = await shownCategories();
+  const shop = [{ label: "Everything", href: "/shop", id: "new-arrivals" }, ...categories.slice(0, 9).map(({ id, name }) => ({ label: name, href: `/shop/${id}`, id }))];
   return (
-    <footer data-dark className="site-foot on-wine relative isolate overflow-hidden">
+    <footer data-dark data-tilt="scene" className="site-foot on-wine relative isolate overflow-hidden">
       <Cloth kind="silk" />
-      <div className="wrap grid gap-x-column gap-y-14 pt-section pb-band md:grid-cols-2 lg:grid-cols-[1.2fr_1fr_1fr_1.2fr_1.2fr]">
-        <div>
-          <div className="w-44 lg:w-52">
-            <Emblem width={240} alt={site.fullName} />
-          </div>
+      <div aria-hidden="true" className="foot-light" />
+      <div className="wrap foot-grid">
+        <div className="foot-brand">
+          <Link href="/" data-emblem aria-label={`${site.name}, homepage`} className="foot-mark">
+            <Emblem width={140} />
+            <span aria-hidden="true" className="foot-name font-serif">{[...site.name].map((letter, i) => <span key={i}>{letter}</span>)}</span>
+          </Link>
+          <p className="text-muted caption">{site.people.map((p) => `${p.role}: ${p.name}`).join("  ·  ")}</p>
         </div>
-        <LinkColumn title="Ready to Wear" links={[{ label: "Everything", href: "/shop" }, ...categories.slice(0, 9).map(({ id, name }) => ({ label: name, href: `/shop/${id}` }))]} />
-        <LinkColumn title="Explore" links={exploreNav} />
-        <LinkColumn title="Policies" links={policyNav} />
-        <div className="space-y-10">
-          <section>
-            <h2 className="text-2xl">Contact</h2>
-            <ContactList className="mt-5" />
-          </section>
-          <section>
-            <h2 className="text-2xl">{newsletter.title}</h2>
-            <p className="text-muted mt-3 max-w-[38ch]">{newsletter.text}</p>
-          </section>
-        </div>
+        <FootShop title="Ready to Wear" links={shop.map(({ id, ...link }) => ({ ...link, photo: categoryPhoto(id) }))} />
+        <nav aria-label="Explore">
+          <h2 className="text-2xl">Explore</h2>
+          <ul className="foot-links foot-links-two foot-links-one">
+            {exploreNav.map(({ href, label }) => <li key={href}><Link href={href} className="foot-link"><span>{label}</span></Link></li>)}
+          </ul>
+        </nav>
+        <section>
+          <h2 className="text-2xl">Contact</h2>
+          <ContactList short className="mt-3" />
+        </section>
       </div>
-      <p aria-hidden="true" className="foot-name wrap font-serif">{[...site.name].map((letter, i) => <span key={i}>{letter}</span>)}</p>
-      <div className="wrap border-line text-muted caption flex flex-wrap items-center justify-between gap-x-8 gap-y-2 border-t py-6">
-        <p>© {new Date().getFullYear()} {site.fullName}</p>
-        <p>{site.people.map((p) => `${p.role}: ${p.name}`).join("  ·  ")}</p>
-        <ThemeChoice />
+      <div className="wrap">
+        <div className="foot-end border-line text-muted caption">
+          <p>© {new Date().getFullYear()} {site.fullName}</p>
+          <nav aria-label="Policies">
+            <ul className="flex flex-wrap gap-x-6">
+              {policyNav.map(({ href, label }) => <li key={href}><Link href={href} className="group inline-flex min-h-11 items-center"><span className="stitch-link">{label}</span></Link></li>)}
+            </ul>
+          </nav>
+          <ThemeChoice />
+        </div>
       </div>
     </footer>
   );

@@ -135,8 +135,3 @@ export const testimonials = {
   placeholder:
     "Reviews will appear here once customers have worn their outfits and agreed to share their words.",
 };
-
-export const newsletter = {
-  title: "Letters from AFSAIRA",
-  text: "Email sign-up is not open yet. New collections will be announced here first.",
-};

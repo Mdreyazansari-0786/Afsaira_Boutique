@@ -603,20 +603,210 @@
   }
 }
 
-/* The foot of the website: the name once more, sinking into the last line */
+/* Foot of the website */
 .site-foot {
-  container-type: inline-size;
+  border-top: 1px solid var(--color-gold);
+}
+
+/* Light on the silk, wherever the mouse is */
+.foot-light {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: radial-gradient(26rem circle at var(--gx, 50%) var(--gy, 50%), color-mix(in srgb, var(--color-rose) 20%, transparent), transparent 70%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 500ms ease;
+}
+
+.site-foot[data-tilting] .foot-light {
+  opacity: 1;
+}
+
+.foot-grid {
+  display: grid;
+  gap: 1.75rem var(--space-column);
+  padding-block: 2.25rem 1.5rem;
+}
+
+.foot-brand {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 0.75rem;
+}
+
+.foot-mark {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  perspective: 600px;
+}
+
+.foot-mark .emblem {
+  flex: none;
+  width: 5.5rem;
 }
 
 .foot-name {
   display: flex;
+  font-size: clamp(2.5rem, 1.9rem + 1.6vw, 3.25rem);
+  line-height: 1;
+  letter-spacing: 0.06em;
+  color: var(--color-champagne);
+}
+
+.foot-name span {
+  display: block;
+  transform-origin: 50% 85%;
+  transition: transform 260ms var(--ease-out), color 200ms ease;
+}
+
+.foot-links {
+  margin-top: 0.5rem;
+}
+
+.foot-links-two {
+  display: grid;
+  grid-template-columns: repeat(2, max-content);
+  column-gap: 2rem;
+}
+
+.foot-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.5rem;
+  color: var(--muted);
+  transition: color 200ms ease, opacity 200ms ease;
+}
+
+/* A gold thread that pulls the word along */
+.foot-link::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  width: 0.875rem;
+  height: 1px;
+  background: var(--color-champagne);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 240ms var(--ease-out);
+}
+
+.foot-link span {
+  transition: transform 240ms var(--ease-out);
+}
+
+.foot-photo {
+  display: none;
+}
+
+.foot-end {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
-  margin-bottom: -0.02em;
-  font-size: min(21cqw, 21rem);
-  line-height: 0.72;
-  color: var(--color-gold);
-  opacity: 0.9;
-  user-select: none;
+  gap: 0 1.5rem;
+  padding-block: 0.625rem;
+  border-top-width: 1px;
+}
+
+@media (width >= 48rem) {
+  .foot-grid {
+    grid-template-columns: 1fr 1.3fr;
+  }
+}
+
+@media (width >= 80rem) {
+  .foot-grid {
+    grid-template-columns: auto auto auto minmax(10rem, 15rem);
+    justify-content: space-between;
+  }
+
+  .foot-mark {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.75rem;
+  }
+
+  .foot-links-one {
+    grid-template-columns: max-content;
+  }
+
+  .foot-shop {
+    display: flex;
+    gap: 2rem;
+    perspective: 900px;
+  }
+
+  .foot-photo {
+    position: relative;
+    display: block;
+    flex: none;
+    align-self: center;
+    width: 9.5rem;
+    aspect-ratio: 4 / 5;
+    overflow: hidden;
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-champagne) 70%, transparent), 0 1.5rem 2.5rem -1rem rgb(10 2 7 / 0.7);
+  }
+
+  .foot-photo img {
+    object-fit: cover;
+    opacity: 0;
+    transform: scale(1.08);
+    transition: opacity 260ms ease, transform 700ms var(--ease-out);
+  }
+
+  .foot-photo img[data-on] {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .foot-link {
+    min-height: 2.25rem;
+  }
+
+  .foot-links:hover .foot-link:not(:hover) {
+    opacity: 0.82;
+  }
+
+  .foot-link:hover {
+    color: var(--color-champagne);
+  }
+
+  .foot-link:hover::before {
+    transform: none;
+  }
+
+  .foot-link:hover span {
+    transform: translateX(1.375rem);
+  }
+
+  .foot-name span:hover {
+    color: var(--color-ivory);
+    transform: translateY(-0.12em) rotateY(-24deg) scale(1.1);
+  }
+
+  .foot-name span:hover + span,
+  .foot-name span:has(+ span:hover) {
+    transform: translateY(-0.05em) scale(1.04);
+  }
+}
+
+.foot-link:focus-visible {
+  color: var(--color-champagne);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .foot-link span,
+  .foot-name span,
+  .foot-photo img {
+    transition: none;
+    transform: none !important;
+  }
 }
 
 /* A gold thread along the top edge while the next page is on its way */
