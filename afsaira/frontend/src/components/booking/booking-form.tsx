@@ -1,22 +1,21 @@
 "use client";
 
 import { AnimatePresence, LazyMotion, m } from "motion/react";
-import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { explain, send as sendToServer } from "@/components/account/send";
 import { clearDraft, saveDraft, useDraft } from "@/components/stitching/draft-store";
 import { markMissing, removePicture } from "@/components/stitching/upload-pictures";
-import { Emblem } from "@/components/three-d/emblem";
 import { PhotoStack } from "@/components/three-d/photo-stack";
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
-import { TextButton, TextLink } from "@/components/ui/text-link";
+import { TextButton } from "@/components/ui/text-link";
 import { asidePhotos, bookingPage, visitPhotos } from "@/content/booking";
 import { garmentPhotos } from "@/content/garment-photos";
 import { checkPart, parts, type BookingDraft, type Errors } from "@/shared/booking/schema";
 import { clock, isVisitType, visitTypes, type VisitType } from "@/shared/booking/slots";
 import { useCalm } from "@/lib/calm";
 import { garmentLabel, type GarmentChoice } from "@/shared/enquiry/options";
+import { RequestSent, type Sent } from "./request-sent";
 import { BookingPart, type Idea, type Store } from "./booking-parts";
 
 const easeOut = [0.23, 1, 0.32, 1] as const;
@@ -42,12 +41,14 @@ type Props = {
 
 const longDay = (date: string) => new Date(`${date}T00:00:00Z`).toLocaleDateString("en-IN", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long" });
 
+const outfitOf = ({ garment, garmentOther }: BookingDraft) => (garment === "other" ? garmentOther : garment && garmentLabel(garment));
+
 /** What has been chosen so far, in one line each. */
 function Summary({ draft }: { draft: BookingDraft }) {
   const rows = [
     ["Where", isVisitType(draft.visit) && visitTypes[draft.visit].label],
     ["When", draft.date && `${longDay(draft.date)}${draft.time ? `, ${clock(draft.time)}` : ""}`],
-    ["Outfit", draft.garment && (draft.garment === "other" ? draft.garmentOther : garmentLabel(draft.garment))],
+    ["Outfit", outfitOf(draft)],
   ].filter((row): row is [string, string] => Boolean(row[1]));
   if (!rows.length) return null;
   return <dl className="mt-10">{rows.map(([label, value]) => <div key={label} className="border-line grid grid-cols-[5rem_1fr] gap-4 border-t py-2.5"><dt className="text-muted">{label}</dt><dd>{value}</dd></div>)}</dl>;
@@ -59,7 +60,7 @@ export function BookingForm({ open, accounts, updates, customer, store, areas, o
   const [direction, setDirection] = useState<1 | -1>(1);
   const [errors, setErrors] = useState<Errors>({});
   const [sending, setSending] = useState(false);
-  const [done, setDone] = useState<{ reference: string; inAccount: boolean; when: string } | null>(null);
+  const [done, setDone] = useState<Sent | null>(null);
   const [turn, setTurn] = useState(0);
   const top = useRef<HTMLDivElement>(null);
   const attempt = useRef<{ id: string; content: string } | null>(null);
@@ -149,7 +150,7 @@ export function BookingForm({ open, accounts, updates, customer, store, areas, o
     // A reference exists only once the database has confirmed that the request is saved
     if (result.ok && answer.reference) {
       moved.current = true;
-      setDone({ reference: answer.reference, inAccount: answer.inAccount === true, when: `${longDay(draft.date)} at ${clock(draft.time)}` });
+      setDone({ reference: answer.reference, inAccount: answer.inAccount === true, date: draft.date, time: draft.time, where: isVisitType(draft.visit) ? visitTypes[draft.visit].label : "", outfit: outfitOf(draft) });
       return clearDraft();
     }
     if (answer.pictures) markMissing(answer.pictures);
@@ -174,22 +175,7 @@ export function BookingForm({ open, accounts, updates, customer, store, areas, o
     if ((top.current?.getBoundingClientRect().top ?? 0) < 72) top.current?.scrollIntoView({ block: "start" });
   };
 
-  if (done) {
-    return (
-      <div ref={top} className="grid scroll-mt-28 items-center gap-x-16 gap-y-12 lg:grid-cols-12">
-        <div className="lg:col-span-7">
-          <h2 ref={arrive} tabIndex={-1} className="display-2 outline-none">We have your request</h2>
-          <p className="mt-5 lead">You asked for {done.when}. This is not confirmed yet: we look at it and confirm the time, or propose another one.</p>
-          <p className="mt-5">Your reference is <strong className="font-medium whitespace-nowrap">{done.reference}</strong>. Please note it down. With it and your mobile number you can see the answer under <Link href="/track-order" className="stitch-link font-medium" data-on="">order tracking</Link>.</p>
-          <div className="mt-8 flex flex-wrap gap-x-8">
-            {accounts && done.inAccount && <TextLink href="/account/appointments">See it in your account</TextLink>}
-            <TextLink href="/gallery">Look through the gallery</TextLink>
-          </div>
-        </div>
-        <div className="mx-auto w-full max-w-sm lg:col-span-5"><Emblem width={380} /></div>
-      </div>
-    );
-  }
+  if (done) return <div ref={top} className="scroll-mt-28"><RequestSent sent={done} account={accounts} heading={arrive} /></div>;
 
   const current = parts[step] ?? parts[0];
   const slide = (sign: number) => `translateX(${sign * 48}px)`;

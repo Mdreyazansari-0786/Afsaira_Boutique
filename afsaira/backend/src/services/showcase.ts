@@ -47,7 +47,7 @@ export function readProduct(doc: DocumentSnapshot): Product | null {
     categories: (doc.get("categories") as string[] | undefined) ?? [doc.get("collection") === "girls" ? "girls" : earlierCategory[garment]],
     garment, pictures: [first, ...rest], price: (doc.get("price") as number | null | undefined) ?? null, salePrice: (doc.get("salePrice") as number | null | undefined) ?? null,
     sizes: (doc.get("sizes") as string[] | undefined) ?? [], colours: ((doc.get("colours") as Colour[] | undefined) ?? []).filter((c) => colourId.test(c.id)),
-    stock: (doc.get("stock") as Record<string, number> | undefined) ?? {}, featured: doc.get("featured") === true, isNew: doc.get("isNew") === true, sample: false,
+    stock: (doc.get("stock") as Record<string, number> | undefined) ?? {}, featured: doc.get("featured") === true, isNew: doc.get("isNew") === true, sample: false, trial: doc.get("trial") === true,
   };
 }
 const productRow = (doc: DocumentSnapshot) => {
@@ -159,7 +159,7 @@ export async function knowsCategories(ids: string[]) {
 }
 
 /** A whole product in one step: its words, prices, pictures and stock. Hidden unless `published`. */
-export async function createProduct(staff: Staff, { id, details, stock: counts, published, pictures }: z.output<typeof newProduct>, files: Buffer[]) {
+export async function createProduct(staff: Staff, { id, details, stock: counts, published, pictures, permission, trial }: z.output<typeof newProduct>, files: Buffer[]) {
   const ref = from("products").doc(id);
   if ((await ref.get()).exists) return "saved";
   if (!(await knowsCategories(details.categories))) return "no-category";
@@ -171,8 +171,8 @@ export async function createProduct(staff: Staff, { id, details, stock: counts, 
     const stock = Object.fromEntries(variantsOf(details).map((key) => [key, counts[key] ?? 0]));
     await database().runTransaction(async (t) => {
       const now = Timestamp.now();
-      t.create(ref, { ...details, stock, slug: slugFor(details.name, id), pictures: stored, published, permission: true, position: now.toMillis(), createdAt: now, updatedAt: now, by: staff.name });
-      record(t, staff, `Added a product: ${details.name}${published ? "" : ", hidden"}`);
+      t.create(ref, { ...details, stock, slug: slugFor(details.name, id), pictures: stored, published, permission, trial, position: now.toMillis(), createdAt: now, updatedAt: now, by: staff.name });
+      record(t, staff, `Added a ${trial ? "trial " : ""}product: ${details.name}${published ? "" : ", hidden"}`);
     });
   } catch (error) {
     // Two copies of one request can race. The pictures have the same names in both, so keep them if either was saved.

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Frame } from "@/components/layout/frame";
 import { BagDrawer } from "@/components/shop/bag-drawer";
+import { WishToast } from "@/components/shop/wish-toast";
 import { Footer } from "@/components/layout/footer";
 import { Header } from "@/components/layout/header";
 import { TiltEffects } from "@/components/motion/tilt-effects";
@@ -48,7 +49,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         >
           Skip to content
         </a>
-        <Frame header={<><LogoReveal /><Header /></>} footer={<><Footer /><BagDrawer /></>}>{children}</Frame>
+        <Frame header={<><LogoReveal /><Header /></>} footer={<><Footer /><BagDrawer /><WishToast /></>}>{children}</Frame>
         <TiltEffects />
         <Suspense><RouteThread /></Suspense>
       </body>

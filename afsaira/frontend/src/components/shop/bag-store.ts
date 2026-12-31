@@ -72,9 +72,20 @@ export const removeLine = (line: Line) => bag.save(bag.read().filter((other) => 
 export const emptyBag = () => bag.save([]);
 
 export const useWishes = wishes.use;
-export function toggleWish(id: string) {
+const WISHED = "afsaira-wished";
+export type Wished = { name: string; kept: boolean };
+/** Keeps a piece or lets it go, and says so at the foot of the screen. */
+export function toggleWish(id: string, name: string) {
   const now = wishes.read();
-  wishes.save(now.includes(id) ? now.filter((other) => other !== id) : [id, ...now].slice(0, 60));
+  const kept = !now.includes(id);
+  wishes.save(kept ? [id, ...now].slice(0, 60) : now.filter((other) => other !== id));
+  window.dispatchEvent(new CustomEvent<Wished>(WISHED, { detail: { name, kept } }));
+}
+export const forgetWishes = (ids: string[]) => wishes.save(wishes.read().filter((id) => !ids.includes(id)));
+export function onWished(listener: (wished: Wished) => void) {
+  const hear = (event: Event) => listener((event as CustomEvent<Wished>).detail);
+  window.addEventListener(WISHED, hear);
+  return () => window.removeEventListener(WISHED, hear);
 }
 
 const OPEN = "afsaira-open-bag";

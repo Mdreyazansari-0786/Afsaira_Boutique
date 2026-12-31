@@ -35,6 +35,8 @@ export type Product = {
   featured: boolean; isNew: boolean;
   /** A stand-in photograph. It can be looked at, never bought. */
   sample: boolean;
+  /** Put on sale only to try the shop, with a sample photograph. It can be ordered like any other. */
+  trial: boolean;
 };
 
 /** The key of one size in one colour. Products without colours leave the second part empty. */

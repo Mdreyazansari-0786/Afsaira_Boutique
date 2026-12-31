@@ -3,7 +3,7 @@ import type { Area } from "@/shared/admin/areas";
 import { fieldErrors } from "@/shared/orders/schema";
 import type { z } from "@/shared/zod";
 import { identify, may, type Need } from "../services/admin/staff";
-import { withinLimits } from "../services/rate-limit";
+import { withinLimits, withinLooks } from "../services/rate-limit";
 import { logFailure, ourWebsites, readJson, visitor } from "../services/request";
 import { accountsAreOpen, firebaseIsSetUp } from "../services/services";
 import { getCustomer } from "../services/session";
@@ -76,6 +76,11 @@ export async function limit(kind: string, perPerson: number, together: number, w
 /** Turns the word that a service gives back into an answer. */
 export const outcome = (result: string, done: Record<string, unknown> = {}, status = 200): Answer =>
   result === "saved" ? reply(status, done) : reply(result === "not-found" ? 404 : 409, { code: result });
+
+/** The same for requests that only read, without touching the database. */
+export function limitLooks(kind: string, perPerson: number) {
+  if (!withinLooks(kind, visitor(), perPerson)) refuse(429, "too-many");
+}
 
 /** The last stop. The visitor never sees what went wrong inside. */
 export const onError: ErrorRequestHandler = async (error: unknown, request, response, _next) => {

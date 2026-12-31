@@ -106,11 +106,13 @@ export function ProductView({ product: printed, head, children }: { product: Pro
         {!selling && (
           <>
             <Notice className="mt-7">{gone ? "This piece is no longer in the shop. We can make one like it for you." : states[state]}</Notice>
+            {/* Seen only on the computer where the website is being built */}
+            {state === "sample" && process.env.NODE_ENV === "development" && <Notice className="mt-4">For AFSAIRA: to order this piece, give it a price first. <TextLink href="/admin/products/samples">Try the shop</TextLink></Notice>}
             <ButtonLink href={`/custom-stitching?idea=${product.id}&garment=${product.garment}`} className="mt-7 w-full sm:w-auto">Have one made for you</ButtonLink>
           </>
         )}
         <div className="border-line mt-8 flex flex-wrap items-center gap-x-6 gap-y-1 border-t pt-4">
-          <span className="flex items-center"><WishButton id={product.id} name={product.name} className="-ml-3" /><span aria-hidden="true" className="caption">Wishlist</span></span>
+          <WishButton id={product.id} name={product.name} words />
           {selling && <TextLink href={`/custom-stitching?idea=${product.id}&garment=${product.garment}`}>Have it made in your own fit</TextLink>}
         </div>
         {children}

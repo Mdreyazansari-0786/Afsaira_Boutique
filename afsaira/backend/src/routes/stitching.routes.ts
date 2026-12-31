@@ -5,7 +5,7 @@ import { pictureLimits } from "@/shared/enquiry/options";
 import { UUID } from "@/shared/enquiry/schema";
 import { lookupShape } from "@/shared/orders/schema";
 import { z } from "@/shared/zod";
-import { check, limit, outcome, readBody, refuse, requireCustomer } from "../http/checks";
+import { check, limit, limitLooks, outcome, readBody, refuse, requireCustomer } from "../http/checks";
 import { after } from "../http/context";
 import { reply } from "../http/reply";
 import { route } from "../http/route";
@@ -32,7 +32,7 @@ stitching.use((_request, _response, next) => {
 stitching.get("/slots", route(async ({ query }) => {
   const type = query.get("type");
   if (!isVisitType(type)) return refuse(400, "unreadable");
-  await limit("slots", 200, 8000);
+  limitLooks("slots", 200);
   return reply(200, { days: await freeTimes(type) });
 }));
 

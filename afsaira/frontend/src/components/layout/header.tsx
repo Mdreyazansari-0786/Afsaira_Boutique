@@ -3,7 +3,7 @@
 import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { openBag, useBag } from "@/components/shop/bag-store";
+import { openBag, useBag, useWishes } from "@/components/shop/bag-store";
 import { AccountIcon, BagIcon, HeartIcon, SearchIcon } from "@/components/ui/icons";
 import { MainNav } from "./main-nav";
 import { MobileMenu } from "./mobile-menu";
@@ -26,6 +26,16 @@ function BagButton() {
       <BagIcon />
       {count > 0 && <span key={count} aria-hidden="true" className="bag-count">{count}</span>}
     </button>
+  );
+}
+
+function WishlistLink() {
+  const count = useWishes().length;
+  return (
+    <Link href="/wishlist" aria-label={count ? `Wishlist, ${count === 1 ? "1 piece" : `${count} pieces`}` : "Wishlist"} className="icon-btn relative max-[26rem]:hidden">
+      <Mark><HeartIcon /></Mark>
+      {count > 0 && <span key={count} aria-hidden="true" className="bag-count">{count}</span>}
+    </Link>
   );
 }
 
@@ -68,7 +78,7 @@ export function Header() {
 
         <div className="-mr-2.5 flex items-center">
           <Link href="/shop#search" aria-label="Search the shop" className="icon-btn max-[22.5rem]:hidden"><Mark><SearchIcon /></Mark></Link>
-          <Link href="/wishlist" aria-label="Wishlist" className="icon-btn max-sm:hidden"><Mark><HeartIcon /></Mark></Link>
+          <WishlistLink />
           <Link href="/account" aria-label="My account" className="icon-btn max-sm:hidden"><Mark><AccountIcon /></Mark></Link>
           {/* Elsewhere the choice is in the menu and the footer */}
           <span className="hidden xl:block"><ThemeToggle /></span>

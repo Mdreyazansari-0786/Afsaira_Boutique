@@ -4,7 +4,7 @@ import { pictureLimits } from "@/shared/enquiry/options";
 import { checkoutShape, MOST_LINES } from "@/shared/shop/bag";
 import { inCategory } from "@/shared/shop/product";
 import { z } from "@/shared/zod";
-import { check, databaseReady, limit, outcome, readBody, refuse, requireCustomer, requireStaff } from "../http/checks";
+import { check, databaseReady, limitLooks, outcome, readBody, refuse, requireCustomer, requireStaff } from "../http/checks";
 import { after } from "../http/context";
 import { reply } from "../http/reply";
 import { route } from "../http/route";
@@ -63,7 +63,7 @@ export const cart = Router();
 const cartShape = z.strictObject({ products: z.array(id).max(Math.max(60, MOST_LINES)) });
 cart.post("/check", databaseReady, route(async ({ request }) => {
   const body = await readBody(request, cartShape);
-  await limit("shop-look", 600, 20_000);
+  limitLooks("shop-look", 600);
   const [found, terms] = await Promise.all([lookUp([...new Set(body.products)]), shopTerms()]);
   return reply(200, { products: found, terms });
 }));

@@ -62,6 +62,7 @@ export default async function ProductPage({ params }: PageProps<"/product/[slug]
               <p className="text-muted max-w-[56ch] pb-5 whitespace-pre-line">{text}</p>
             </details>
           ))}
+          {product.trial && <p className="text-muted caption">A trial piece with a sample photograph, here while the shop is being tested.</p>}
           {product.sample && <p className="text-muted caption">Fabric, care, sizes and price will stand here for AFSAIRA’s own pieces.</p>}
         </div>
       </ProductView>

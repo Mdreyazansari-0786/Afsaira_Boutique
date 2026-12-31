@@ -55,7 +55,7 @@ function sample(id: string, name: string, text: string, garment: GarmentId, cate
   const pictures = shots.map(([view, { src, width, height, blurDataURL }, alt]) => ({ src, width, height, blurDataURL, view, alt, colour: null })) as [ProductPicture, ...ProductPicture[]];
   return {
     id: `sample-${id}`, slug: `sample-${id}`, name, text, description: null, fabric: null, care: null, garment, categories, pictures,
-    price: null, salePrice: null, sizes: [], colours: [], stock: {}, featured: false, isNew: false, sample: true, ...marks,
+    price: null, salePrice: null, sizes: [], colours: [], stock: {}, featured: false, isNew: false, sample: true, trial: false, ...marks,
   };
 }
 

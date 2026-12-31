@@ -9,7 +9,7 @@ export default async function WishlistPage() {
   return (
     <div className="wrap min-h-[80svh] pt-32 pb-section">
       <h1 className="display-1 mb-head">Wishlist</h1>
-      <WishlistView samples={(await productsForVisitors()).filter((product) => product.sample)} />
+      <WishlistView products={await productsForVisitors()} />
     </div>
   );
 }

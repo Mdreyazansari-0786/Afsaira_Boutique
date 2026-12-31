@@ -1,7 +1,7 @@
 import { BookingForm } from "@/components/booking/booking-form";
+import { NextSteps } from "@/components/booking/next-steps";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
 import { NextPage } from "@/components/layout/next-page";
-import { PhotoFrame } from "@/components/ui/card";
 import { Notice } from "@/components/ui/notice";
 import { PageHeading, Section, SectionHeading } from "@/components/ui/section";
 import { bookingPage } from "@/content/booking";
@@ -55,15 +55,7 @@ export default async function CustomStitchingPage({ searchParams }: PageProps<"/
       </div>
       <Section tone="wine">
         <SectionHeading title={after.title} />
-        <ol className="mt-head grid gap-x-column gap-y-14 sm:grid-cols-3">
-          {after.steps.map(({ title, text, photo }, i) => (
-            <li key={title} className={["", "sm:mt-16", "sm:mt-32"][i]}>
-              <PhotoFrame photo={photo.image} position={photo.position} sizes="(min-width: 40rem) 30vw, 100vw" turn={i % 2 ? "right" : "left"} />
-              <h3 className="display-3 mt-5">{title}</h3>
-              <p className="text-muted mt-2 max-w-[38ch]">{text}</p>
-            </li>
-          ))}
-        </ol>
+        <NextSteps steps={after.steps} label={after.title} />
       </Section>
       <NextPage title={ideas.title} href={ideas.href} photo={ideas.photo} />
     </>

@@ -958,3 +958,331 @@
 .stock-table .field {
   width: 6rem;
 }
+
+.wish-words {
+  display: inline-flex;
+  min-height: 2.75rem;
+  cursor: pointer;
+  align-items: center;
+  gap: 0.625rem;
+  font-weight: 500;
+}
+
+/* A line of news at the foot of the screen: a piece was kept */
+.toast {
+  position: fixed;
+  z-index: 45;
+  right: 50%;
+  bottom: clamp(1rem, 3vw, 2rem);
+  display: flex;
+  width: min(30rem, 100vw - 2rem);
+  align-items: center;
+  gap: 0.875rem;
+  padding: 1rem 1.25rem;
+  border-top: 1px solid var(--color-gold);
+  box-shadow: var(--shadow-lift);
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(50%, 0.75rem);
+  transition: opacity 160ms ease, transform 160ms var(--ease-out);
+}
+
+.toast[data-open] {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translate(50%, 0);
+  transition-duration: 240ms;
+}
+
+.toast svg {
+  color: var(--color-champagne);
+}
+
+.toast[data-kept] svg {
+  fill: currentColor;
+}
+
+/*
+ * Rail: what happens after a request. Three cards hang side by side from one gold
+ * rail, at one height, and swing a little, each in its own time.
+ */
+.rail {
+  margin-top: var(--space-head);
+  margin-inline: calc(var(--gutter) * -1);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.rail:focus-visible {
+  outline-offset: -4px;
+}
+
+.rail-line {
+  position: relative;
+  display: grid;
+  width: max-content;
+  grid-auto-columns: min(78vw, 20rem);
+  grid-auto-flow: column;
+  gap: 1.25rem;
+  /* Room for the hooks above, and for cards that swing */
+  padding: 0.75rem var(--gutter) 2.5rem;
+}
+
+.rail-line::before {
+  content: "";
+  position: absolute;
+  top: 1.05rem;
+  right: 0;
+  left: 0;
+  height: 3px;
+  background: linear-gradient(var(--color-champagne), var(--color-gold) 55%, #6f5733);
+  box-shadow: 0 0.5rem 0.75rem rgb(0 0 0 / 0.35);
+}
+
+.rail-item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  scroll-snap-align: center;
+  transform-origin: 50% 0.5rem;
+}
+
+.rail-hanger {
+  position: relative;
+  z-index: 1;
+  width: 62%;
+  margin: 0 auto -1px;
+  fill: none;
+  stroke: var(--color-champagne);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2.25;
+  filter: drop-shadow(0 0.35rem 0.35rem rgb(0 0 0 / 0.35));
+}
+
+.rail-card {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  background: var(--color-ivory);
+  color: var(--color-espresso);
+  --muted: #6d5a4f;
+  box-shadow: 0 2rem 2.75rem -1.25rem rgb(0 0 0 / 0.55);
+  transform-style: preserve-3d;
+}
+
+.rail-photo {
+  position: relative;
+  aspect-ratio: 4 / 4.4;
+  overflow: hidden;
+}
+
+.rail-photo img {
+  transition: transform 900ms var(--ease-out);
+}
+
+.rail-words {
+  position: relative;
+  flex: 1;
+  padding: 2.25rem clamp(1.25rem, 2vw, 2rem) clamp(1.5rem, 2vw, 2rem);
+}
+
+.rail-words::after {
+  content: "";
+  position: absolute;
+  inset: auto 0.625rem 0.625rem;
+  border-bottom: 1px dashed var(--color-gold);
+}
+
+/* A button sewn on where the photograph meets the words */
+.rail-number {
+  position: absolute;
+  top: -1.5rem;
+  left: clamp(1.25rem, 2vw, 2rem);
+  display: grid;
+  width: 3rem;
+  height: 3rem;
+  place-items: center;
+  border: 1px solid var(--color-champagne);
+  border-radius: 50%;
+  background: var(--color-wine);
+  box-shadow: 0 0 0 3px var(--color-wine);
+  color: var(--color-ivory);
+  font-family: var(--font-serif);
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+@media (width >= 48rem) {
+  .rail {
+    overflow: visible;
+  }
+
+  .rail-line {
+    width: auto;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: clamp(1.5rem, 3vw, 3.5rem);
+    padding-bottom: 0;
+  }
+
+  /* A whole card fits on a laptop screen */
+  .rail-photo {
+    aspect-ratio: 5 / 4;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .rail-card:hover img {
+    transform: scale(1.05);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .rail-item {
+    animation: sway 6.5s ease-in-out calc(var(--i) * -2.3s) infinite alternate;
+  }
+}
+
+@keyframes sway {
+  from {
+    transform: perspective(2400px) rotate(-0.25deg) rotateY(-4deg);
+  }
+  to {
+    transform: perspective(2400px) rotate(0.25deg) rotateY(4deg);
+  }
+}
+
+/* A request that has been sent: the words, and an invitation card on dark silk */
+.sent {
+  display: grid;
+  align-items: center;
+  gap: 3.5rem var(--space-column);
+}
+
+.sent-stage {
+  perspective: 1200px;
+}
+
+.invite {
+  position: relative;
+  isolation: isolate;
+  max-width: 27rem;
+  margin-inline: auto;
+  padding: 0 clamp(1.5rem, 5vw, 2.5rem) 1.5rem;
+  box-shadow: 0 2.5rem 4rem -1.75rem var(--shadow);
+  text-align: center;
+}
+
+.invite::before {
+  content: "";
+  position: absolute;
+  inset: 0.75rem;
+  border: 1px dashed var(--color-gold);
+  pointer-events: none;
+}
+
+.invite-emblem {
+  width: 8.25rem;
+  margin: 0 auto;
+  padding-top: 2.25rem;
+}
+
+.invite-day {
+  margin-top: 1.25rem;
+  color: var(--color-champagne);
+  font-size: 1.0625rem;
+}
+
+.invite-date {
+  font-family: var(--font-serif);
+  font-size: clamp(2.5rem, 2rem + 2.2vw, 3.5rem);
+  line-height: 1.05;
+}
+
+.invite-time {
+  margin-top: 0.375rem;
+  font-family: var(--font-serif);
+  font-size: 1.625rem;
+  font-style: italic;
+}
+
+.invite-facts {
+  margin-top: 1.75rem;
+  text-align: left;
+}
+
+.invite-facts > div {
+  display: grid;
+  grid-template-columns: 4.5rem 1fr;
+  gap: 1rem;
+  padding-block: 0.625rem;
+  border-top: 1px solid var(--line);
+}
+
+.invite-facts dt {
+  color: var(--muted);
+}
+
+.invite-facts dd {
+  overflow-wrap: anywhere;
+}
+
+.invite-stub {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 0.5rem;
+  padding-block: 1rem;
+  border-top: 1px dashed var(--color-gold);
+  text-align: left;
+}
+
+.invite-reference {
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.invite-copy {
+  min-width: 5.5rem;
+  min-height: 2.75rem;
+  cursor: pointer;
+  border: 1px solid var(--color-champagne);
+  color: var(--color-champagne);
+  font-weight: 500;
+  transition: background-color var(--press) ease, color var(--press) ease, transform var(--press) var(--ease-out);
+}
+
+.invite-copy:active {
+  transform: scale(0.97);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .invite-copy:hover {
+    background: var(--color-champagne);
+    color: var(--color-espresso);
+  }
+}
+
+@media (width >= 64rem) {
+  .sent {
+    grid-template-columns: 7fr 5fr;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sent-stage {
+    animation: invite 900ms var(--ease-out) both;
+  }
+}
+
+/* The card is handed over: it turns to face you */
+@keyframes invite {
+  from {
+    opacity: 0;
+    transform: perspective(1200px) translateY(3rem) rotateX(28deg) rotateY(-14deg);
+  }
+}

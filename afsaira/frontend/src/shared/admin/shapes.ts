@@ -80,11 +80,14 @@ export const showcaseUpload = z.discriminatedUnion("kind", [
 export const MOST_PICTURES = 12;
 /** A new product. Its files come along in the same order as `pictures`. */
 export const newProduct = z.strictObject({
-  id: uuid, permission, published: z.boolean(), details: productDetails,
+  id: uuid, published: z.boolean(), details: productDetails,
+  /** AFSAIRA made the piece and may show the pictures. A trial piece has a sample photograph instead. */
+  permission: z.boolean(), trial: z.boolean().default(false),
   /** Pieces for each size and colour, by their key, such as "M|" or "M|red". */
   stock: z.record(z.string().max(64), pieces),
   pictures: z.array(z.strictObject({ id: uuid, ...pictureWords })).min(1, "Add at least one picture.").max(MOST_PICTURES, `A product can have ${MOST_PICTURES} pictures.`),
-}).refine((value) => !value.published || value.details.price !== null, { path: ["details", "price"], message: "Set a price before you publish it." });
+}).refine((value) => value.trial !== value.permission, { path: ["permission"], message: "Please confirm this first." })
+  .refine((value) => !value.published || value.details.price !== null, { path: ["details", "price"], message: "Set a price before you publish it." });
 
 const order = z.array(id).min(1).max(200).refine((list) => new Set(list).size === list.length, "The order holds something twice.");
 const kind = z.enum(["gallery", "products"]);

@@ -661,6 +661,22 @@ test("gallery pictures reach visitors only once published", async () => {
   assert.ok(cloud.removed.includes(`afsaira/gallery/${id}`));
 });
 
+test("a sample piece can be put on sale to try the shop, and says so", async () => {
+  const id = randomUUID();
+  const form = new FormData();
+  form.set("details", JSON.stringify({
+    id, permission: false, trial: true, published: true, stock: { "M|": "3" }, pictures: [{ id: randomUUID(), view: "front", colour: "", alt: "" }],
+    details: { name: `Trial suit ${id.slice(0, 6)}`, text: "A stock photograph.", description: "", fabric: "", care: "", categories: ["salwar-suits"], garment: "suit", price: "1999", salePrice: "", sizes: ["M"], colours: [], featured: false, isNew: false },
+  }));
+  form.append("pictures", new Blob([jpeg], { type: "image/jpeg" }), "a.jpg");
+  assert.equal((await call("POST", "/api/products", form, { cookie: staff.website.cookie })).status, 201);
+  const { product } = await call("GET", `/api/products/${id}`).then(({ text }) => JSON.parse(text));
+  assert.deepEqual([product.trial, product.price, product.stock], [true, 1999, { "M|": 3 }]);
+  assert.equal((await get(`products/${id}`)).permission, false);
+  await call("DELETE", `/api/products/${id}`, undefined, { cookie: staff.website.cookie });
+  assert.equal(await get(`products/${id}`), undefined);
+});
+
 test("a product is built up by staff, and visitors see only what is published", async () => {
   const id = randomUUID();
   const name = `Test kurti ${id.slice(0, 6)}`;
@@ -678,6 +694,7 @@ test("a product is built up by staff, and visitors see only what is published", 
     assert.equal(wrong.status, 422, wrong.text);
     assert.ok(wrong.errors[field], `${field}: ${wrong.text}`);
   }
+  assert.ok((await make(staff.website, { trial: true })).errors.permission, "a trial piece is never said to be AFSAIRA's own work");
   assert.ok((await make(staff.website, {}, {}, Buffer.from("<svg onload=alert(1)>"))).status >= 400);
   assert.equal((await make(staff.website, {}, { categories: ["nowhere-at-all"] })).code, "no-category");
   assert.equal(await get(`products/${id}`), undefined, "nothing is kept of a refused product");

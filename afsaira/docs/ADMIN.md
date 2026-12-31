@@ -29,6 +29,8 @@ Your pieces go online under Admin > Products: add a photograph, then its price, 
 3. Razorpay is connected (step 8), or you allow cash on delivery under Settings.
 4. "The shop takes orders" is ticked under Settings, after the policies are in force.
 
+To try an order before your own pieces are photographed, open Admin > Products > "Try the shop with sample pieces". Type a price for the samples you want, choose the sizes and how many of each, and press "Put them on sale". They are then ordinary products that can be ordered, marked "Trial piece" in the list and on their page. Their pictures are stock photographs, so delete them before you invite real customers.
+
 How an order goes: bag → address → payment → confirmed → packed → on its way → delivered. An order paid online is confirmed only when Razorpay tells our server that the money is there. Its pieces are kept for 40 minutes; if no payment arrives they go back on sale. A cash order stays unpaid until somebody with Money access records the cash.
 
 ## Custom stitching

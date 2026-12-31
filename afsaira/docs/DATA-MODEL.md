@@ -72,6 +72,7 @@ Changed by staff with `website` access. Only published ones are shown.
 | Field | Type | Meaning |
 |---|---|---|
 | `published`, `featured`, `isNew` | true or false | |
+| `permission`, `trial` | true or false | AFSAIRA made the piece and may show its pictures, or it is a sample put on sale to try the shop. Exactly one is true |
 | `position` | number | Place in the shop |
 | `slug` | text | The address, `/product/…`. Fixed when the product is made |
 | `name`, `text`, `description`, `fabric`, `care` | text or null | |

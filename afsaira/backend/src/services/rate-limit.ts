@@ -4,6 +4,25 @@ import { database } from "./services";
 
 const HOUR = 3_600_000;
 
+let hour = 0;
+const looks = new Map<string, number>();
+/**
+ * For requests that only read, such as prices or free times. Counted in this
+ * program's memory: a count in the database makes visitors who look at the same
+ * moment wait for each other for seconds, and uses up its daily writes.
+ */
+export function withinLooks(kind: string, who: string, perVisitor: number) {
+  const now = Math.floor(Date.now() / HOUR);
+  if (now !== hour) {
+    hour = now;
+    looks.clear();
+  }
+  const key = `${kind}|${who}`;
+  const count = (looks.get(key) ?? 0) + 1;
+  looks.set(key, count);
+  return count <= perVisitor;
+}
+
 /**
  * Counts attempts for this hour (or for `hours`), per visitor and for the whole site. The
  * visitor's address is stored only as a scrambled code, and expires.
